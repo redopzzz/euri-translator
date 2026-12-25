@@ -41,7 +41,7 @@ after(async () => {
 });
 
 /** A page with simulated services. `check` answers the second check. */
-async function open(t, { screen = "phone", signedIn = true, path = "", onSound, check = () => ({}), init } = {}) {
+async function open(t, { screen = "phone", signedIn = true, path = "", check = () => ({}), init } = {}) {
   const context = await browser.newContext({ viewport: SCREENS[screen], permissions: ["microphone"] });
   t.after(() => context.close());
   const page = await context.newPage();
@@ -76,10 +76,7 @@ async function open(t, { screen = "phone", signedIn = true, path = "", onSound, 
     socket.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.setup) socket.send(JSON.stringify({ setupComplete: {} }));
-      else if (message.realtimeInput?.audio) {
-        sound += message.realtimeInput.audio.data.length;
-        onSound?.(socket, target);
-      }
+      else if (message.realtimeInput?.audio) sound += message.realtimeInput.audio.data.length;
     });
   });
   await page.goto(site.url + path);
@@ -208,25 +205,44 @@ describe("page", { concurrency: 4 }, () => {
     await signedOut.page.getByText("Sign in first").waitFor();
     assert.ok(await signedOut.page.isDisabled("#run"));
 
-    const answered = new Set();
-    const app = await open(t, {
-      path: "eval/",
-      check: () => ({ source: "テスト", translation: "Test" }),
-      onSound(socket, target) {
-        if (answered.has(socket)) return;
-        answered.add(socket);
-        const [text, languageCode] = target === "en" ? ["テスト", "ja"] : ["Test", "en"];
-        socket.send(JSON.stringify({ serverContent: { inputTranscription: { text, languageCode } } }));
-        socket.send(JSON.stringify({ serverContent: { outputTranscription: { text: "ok" } } }));
-      },
-    });
+    // Simulated services cannot reach into a worker, so replace its connections there and speed up its clock.
+    const simulated = () => {
+      const [wait, now, start] = [setTimeout, Date.now, Date.now()];
+      globalThis.setTimeout = (run, ms, ...args) => wait(run, ms / 40, ...args);
+      Date.now = () => start + (now() - start) * 40;
+      globalThis.fetch = async (url, { body }) => {
+        const { target } = JSON.parse(body);
+        return Response.json(url.endsWith("/pass") ? { token: target } : { source: "テスト", translation: "Test", model: "qa-model" });
+      };
+      globalThis.WebSocket = class {
+        static OPEN = 1;
+        readyState = 1;
+        constructor(url) {
+          this.target = new URL(url).searchParams.get("access_token");
+          queueMicrotask(() => this.onopen());
+        }
+        send(text) {
+          const say = (message) => queueMicrotask(() => this.onmessage({ data: JSON.stringify(message) }));
+          if (JSON.parse(text).setup) return say({ setupComplete: {} });
+          if (this.answered) return;
+          this.answered = true;
+          const [heard, languageCode] = this.target === "en" ? ["テスト", "ja"] : ["Test", "en"];
+          say({ serverContent: { inputTranscription: { text: heard, languageCode } } });
+          say({ serverContent: { outputTranscription: { text: "ok" } } });
+        }
+        close() {}
+      };
+    };
+    const code = await readFile(new URL("eval/worker.js", ROOT), "utf8");
+    const app = await open(t, { path: "eval/" });
+    await app.page.context().route("**/eval/worker.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", body: `${code}\n(${simulated})();` }),
+    );
     const files = JSON.parse(await readFile(new URL("eval/clips/clips.json", ROOT)));
-    await app.page.clock.install();
     await app.page.click("#run");
-    const timer = setInterval(() => app.page.clock.runFor(1000).catch(() => {}), 20);
-    t.after(() => clearInterval(timer));
     await app.page.getByText("Finished.").waitFor({ timeout: 60000 });
     const report = await app.page.textContent("#report");
+    assert.match(report, /qa-model/);
     for (const { name } of files) assert.ok(report.includes(name), name);
     for (const group of ["Japanese: 4", "English: 3", "With noise: 3", "Only noise: 1"]) assert.ok(report.includes(group), group);
     assert.deepEqual(app.errors, []);

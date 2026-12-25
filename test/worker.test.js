@@ -54,7 +54,7 @@ test("checks a sentence, and uses the second model when the first is over its li
   );
   const response = await call("johns-long-access-code", row, env, "/check");
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), checked);
+  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.5-flash-lite" });
   assert.equal(google.mock.callCount(), 2);
 });
 
@@ -81,6 +81,6 @@ test("check moves on to the second model when the first is too slow", async (t) 
     return answer(checked);
   });
   const response = await call("johns-long-access-code", { ...row, live: "I love it" }, env, "/check");
-  assert.deepEqual(await response.json(), checked);
+  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.5-flash-lite" });
   assert.deepEqual(seconds, [8, 12]);
 });
