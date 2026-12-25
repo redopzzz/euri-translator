@@ -31,31 +31,35 @@ const loudness = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sa
 const toPcm = (samples) =>
   new Uint8Array(Int16Array.from(samples, (sample) => Math.max(-1, Math.min(1, sample)) * 32767).buffer);
 
-async function loadClips() {
-  const list = await (await fetch("clips/clips.json")).json();
+/** Loads "clips" (read speech, clean and with noise) or "casual" (casual speech and trend words). */
+async function loadClips(set) {
+  const list = await (await fetch(`clips/${set}.json`)).json();
   const clips = [];
   for (const clip of list) {
     const file = await (await fetch(`clips/${clip.name}.flac`)).arrayBuffer();
     const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(file);
     const samples = sound.getChannelData(0);
-    clips.push({ ...clip, group: clip.lang === "ja" ? "Japanese" : "English", pcm: toPcm(samples) });
+    clips.push({ ...clip, group: clip.group ?? (clip.lang === "ja" ? "Japanese" : "English"), pcm: toPcm(samples) });
     if (NOISY.includes(clip.name)) {
       const added = noise(samples.length, loudness(samples) / SPEECH_TO_NOISE);
       const mixed = samples.map((sample, i) => sample + added[i]);
       clips.push({ ...clip, name: `${clip.name} + noise`, group: "With noise", pcm: toPcm(mixed) });
     }
   }
+  if (set === "casual") return clips;
   clips.push({ name: "only noise", group: "Only noise", lang: "ja", said: "", meaning: "", pcm: toPcm(noise(RATE * 6, 0.05)) });
   return clips;
 }
 
-async function run() {
-  $("run").disabled = true;
+const setButtons = (disabled) => ["run", "casual"].forEach((id) => ($(id).disabled = disabled));
+
+async function run(set) {
+  setButtons(true);
   $("report").textContent = "";
   $("progress").textContent = "Loading the recordings…";
   let worker;
   try {
-    const clips = await loadClips();
+    const clips = await loadClips(set);
     const results = [];
     const failed = [];
     worker = new Worker("worker.js", { type: "module" });
@@ -76,13 +80,14 @@ async function run() {
     $("progress").textContent = `Stopped: ${error.message}`;
   }
   worker?.terminate();
-  $("run").disabled = false;
+  setButtons(false);
 }
 
 if (code) {
-  $("run").addEventListener("click", run);
+  $("run").addEventListener("click", () => run("clips"));
+  $("casual").addEventListener("click", () => run("casual"));
 } else {
-  $("run").disabled = true;
+  setButtons(true);
   const link = Object.assign(document.createElement("a"), { href: "../", textContent: "Sign in first" });
   $("progress").replaceChildren(link, ", then open this page again.");
 }

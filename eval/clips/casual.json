@@ -1,0 +1,100 @@
+[
+  {
+    "name": "casual-01",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "それ、マジでやばくない？めっちゃウケるんだけど。",
+    "meaning": "Isn't that seriously crazy? That's hilarious."
+  },
+  {
+    "name": "casual-02",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "明日って行くんだっけ？てか、もう時間なくね？",
+    "meaning": "Wait, are we going tomorrow? Actually, aren't we out of time already?"
+  },
+  {
+    "name": "casual-03",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "食べとかなきゃって思ってたのに、忘れちゃってさ。",
+    "meaning": "I kept thinking I had to eat it, but then I forgot."
+  },
+  {
+    "name": "casual-04",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "あれ、どうなったんだっけ。ほら、例のやつ。",
+    "meaning": "What ever happened with that? You know, that thing."
+  },
+  {
+    "name": "casual-05",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "とりま駅で待ってて。ワンチャン間に合うかも。",
+    "meaning": "Just wait at the station for now. I might still make it."
+  },
+  {
+    "name": "casual-06",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "財布忘れた。詰んだわ。",
+    "meaning": "I forgot my wallet. I'm screwed."
+  },
+  {
+    "name": "casual-07",
+    "lang": "ja",
+    "group": "Casual Japanese",
+    "said": "それな。ガチでしんどい。",
+    "meaning": "Right? It's seriously exhausting."
+  },
+  {
+    "name": "casual-08",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "好きすぎて滅。ビジュ良すぎでしょ。",
+    "meaning": "I love them so much I could die. They look way too good."
+  },
+  {
+    "name": "casual-09",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "俺、完全にドパガキだわ。朝まで動画見ちゃった。",
+    "meaning": "I'm a total dopamine addict. I ended up watching videos until morning."
+  },
+  {
+    "name": "casual-10",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "そのうち仕事、ギュられるんじゃない？",
+    "meaning": "Won't your job get taken by AI sooner or later?"
+  },
+  {
+    "name": "casual-11",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "あの人、マジでメロい。",
+    "meaning": "That guy is seriously dreamy."
+  },
+  {
+    "name": "casual-12",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "昨日、風呂キャンしちゃった。",
+    "meaning": "I skipped my bath yesterday."
+  },
+  {
+    "name": "casual-13",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "チャッピーに聞いたら一瞬だったわ。",
+    "meaning": "I asked ChatGPT and got it instantly."
+  },
+  {
+    "name": "casual-14",
+    "lang": "ja",
+    "group": "Trend words",
+    "said": "新曲聴いて、めっちゃドパった。",
+    "meaning": "I listened to the new song and got such a rush."
+  }
+]

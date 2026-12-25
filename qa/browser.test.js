@@ -292,6 +292,10 @@ describe("page", { concurrency: 4 }, () => {
     assert.match(report, /qa-model/);
     for (const { name } of files) assert.ok(report.includes(name), name);
     for (const group of ["Japanese: 4", "English: 3", "With noise: 3", "Only noise: 1"]) assert.ok(report.includes(group), group);
+
+    await app.page.click("#casual");
+    await app.page.getByText("Trend words: 7 clips").waitFor({ timeout: 60000 });
+    assert.match(await app.page.textContent("#report"), /Casual Japanese: 7 clips/);
     assert.deepEqual(app.errors, []);
   });
 });
