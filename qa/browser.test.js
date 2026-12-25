@@ -136,17 +136,35 @@ describe("page", { concurrency: 4 }, () => {
     });
   }
 
-  test("removes a line that was only noise and keeps real speech", async (t) => {
-    const app = await open(t, {
-      check: ({ heard }) => (heard.includes("ガタン") ? { source: "", translation: "" } : { source: heard, translation: "Good morning." }),
-    });
+  test("never removes a line, even when the second check hears nothing", async (t) => {
+    const app = await open(t, { check: () => ({ source: "", translation: "" }) });
     await app.start();
     app.hear("en", "ja", "おはよう。", "Morning.");
-    await app.page.getByText("Good morning.").waitFor();
-    app.hear("en", "ja", "ガタンガタン。", "Clunk.");
-    await waitForRows(app.page, 2);
     await waitForRows(app.page, 1);
-    assert.match((await app.rows())[0], /Good morning\./);
+    await app.page.waitForTimeout(2200);
+    assert.match((await app.rows())[0], /Morning\./);
+  });
+
+  test("shows the microphone level, and says when it goes silent and comes back", async (t) => {
+    const app = await open(t, {
+      init: () => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const audio = new AudioContext();
+          const tone = new OscillatorNode(audio);
+          window.volume = new GainNode(audio, { gain: 0.5 });
+          const out = audio.createMediaStreamDestination();
+          tone.connect(window.volume).connect(out);
+          tone.start();
+          return out.stream;
+        };
+      },
+    });
+    await app.start();
+    await app.page.waitForFunction(() => document.querySelector("#level").value > 0.3);
+    await app.page.evaluate(() => (window.volume.gain.value = 0));
+    await app.status("Not hearing anything");
+    await app.page.evaluate(() => (window.volume.gain.value = 0.5));
+    await app.status("Listening");
     assert.deepEqual(app.errors, []);
   });
 
@@ -168,6 +186,7 @@ describe("page", { concurrency: 4 }, () => {
     app.hear("en", "en", "Hello there.", "Hello there.");
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".row").count(), 0, "the other language is ignored");
+    await app.status("Hearing English. Change the direction");
     await page.selectOption("#direction", "both");
     await app.status("Listening");
     assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"]);

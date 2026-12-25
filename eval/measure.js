@@ -77,7 +77,6 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
   const checked = await Promise.all(checks);
 
   const join = (items, field) => [...items].map((row) => row[field]).join(" ");
-  const spoken = [...rows].filter((row) => !row.noise);
   const before = [...rows].map((row) => live.get(row) ?? row);
   const result = {
     name,
@@ -85,7 +84,7 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
     said,
     meaning,
     live: { source: join(before, "source"), translation: join(before, "translation") },
-    checked: { source: join(spoken, "source"), translation: join(spoken, "translation") },
+    checked: { source: join(rows, "source"), translation: join(rows, "translation") },
     problems,
     models,
     allChecked: checked.length > 0 && checked.every(Boolean),

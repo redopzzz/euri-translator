@@ -8,7 +8,8 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 
 - Live translation: Japanese to English (the default), English to Japanese, or both at once. The choice is remembered on each device.
 - Second check of each sentence (a faster model takes over when the first is slow) for dialects and unclear words, with guesses marked.
-- Background sounds: the microphone reduces noise, and the second check removes lines where nobody was speaking.
+- Background sounds are reduced by the microphone and ignored by the second check.
+- A microphone level bar, a message when no sound arrives, and a hint when the speech does not match the direction.
 - Optional spoken translation.
 - Sign-in with a personal access code.
 - Accuracy and delay test, also as a page on the website (`eval/`).

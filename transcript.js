@@ -55,7 +55,7 @@ export class Transcript {
     if (!this.row && this.#closed && Date.now() - this.#closed.time < LATE_MS) {
       const { row } = this.#closed;
       this.#closed.time = Date.now();
-      if (row.checked || row.noise) return; // already replaced by the second check
+      if (row.checked) return; // already replaced by the second check
       row.translation += text;
       this.onRow(row);
       return;
