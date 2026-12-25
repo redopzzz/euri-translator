@@ -20,12 +20,17 @@
 
   <div id="app" hidden>
     <main id="log">
-      <p id="empty">Press Start, then speak Japanese or English.<br><span lang="ja">「Start」を押して、日本語か英語で話してください。</span></p>
+      <p id="empty">Press Start, then speak.<br><span lang="ja">「Start」を押して、話してください。</span></p>
       <div id="rows" aria-live="polite"></div>
     </main>
     <footer>
       <p id="legend" hidden><span class="guess">Words marked like this</span> were unclear and are guesses.</p>
       <p id="status" role="status"></p>
+      <select id="direction" aria-label="Translation direction">
+        <option value="en">Japanese → English</option>
+        <option value="ja">English → Japanese</option>
+        <option value="both">Both directions</option>
+      </select>
       <div class="buttons">
         <button id="voice" type="button" aria-pressed="false">Voice off</button>
         <button id="start" type="button">Start</button>

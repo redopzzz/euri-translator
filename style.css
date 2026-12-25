@@ -14,7 +14,7 @@ body {
   color: var(--ink);
   font: 1rem/1.5 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
 }
-button, input {
+button, input, select {
   font: inherit;
   color: inherit;
   min-height: 48px;
@@ -52,6 +52,7 @@ button:disabled { opacity: .6; cursor: default; }
 #legend { margin: 0; text-align: center; font-size: .875rem; }
 footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 #status { margin: 0 0 .5rem; min-height: 1.5em; text-align: center; color: var(--soft); }
+#direction { display: block; width: 100%; margin-bottom: .5rem; background: var(--bg); text-align: center; text-align-last: center; }
 .buttons { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .5rem; }
 .buttons button { padding: 0 .25rem; }
 #voice[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
