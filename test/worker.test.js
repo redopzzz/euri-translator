@@ -94,3 +94,11 @@ test("check tries again when Google is busy, then gives up", async (t) => {
   busy = 3;
   assert.equal((await call("johns-long-access-code", row, env, "/check")).status, 502);
 });
+
+test("check always shows laughs and crying with the same kanji", async (t) => {
+  const google = { sounds: "(笑)", source: "（笑）やめて（泣）", translation: "(Laughs) Stop it (crying) (really)" };
+  t.mock.method(globalThis, "fetch", async () => answer(google));
+  const { source, translation } = await (await call("johns-long-access-code", row, env, "/check")).json();
+  assert.equal(source, "(笑)やめて(泣)");
+  assert.equal(translation, "(笑) Stop it (泣) (really)");
+});
