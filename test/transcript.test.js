@@ -104,11 +104,25 @@ test("late last words join the closed row instead of starting a new one", (t) =>
 
 test("closes a complete sentence quickly, and waits longer for an unfinished one", (t) => {
   const { transcript, closed, wait } = setup(t, "en");
-  transcript.addSource("駅はどこですか？");
-  transcript.addTranslation("Where is the");
+  transcript.addSource("すみません、一番近い駅はどこですか？");
+  transcript.addTranslation("Excuse me, where is the");
   wait(1000);
   assert.equal(closed.length, 0);
-  transcript.addTranslation(" station?");
+  transcript.addTranslation(" nearest station?");
+  wait(600);
+  assert.equal(closed.length, 1);
+});
+
+test("keeps short sentences said one after another in one row", (t) => {
+  const { transcript, shown, closed, wait } = setup(t, "en");
+  transcript.addSource("あれ？");
+  transcript.addTranslation("Wait, what?");
+  wait(1000);
+  transcript.addSource("どうなったんだっけ？");
+  transcript.addTranslation(" What happened?");
+  wait(1000);
+  assert.equal(closed.length, 0);
+  assert.equal(shown().length, 1);
   wait(600);
   assert.equal(closed.length, 1);
 });

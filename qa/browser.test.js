@@ -150,7 +150,7 @@ describe("page", { concurrency: 4 }, () => {
     const names = ["佐藤=Sato", "鈴木 = Suzuki"];
     app.hear("en", "ja", "砂糖さんが来ました。", "Sugar came.");
     await page.waitForFunction(() => document.querySelectorAll(".row").length === 1);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2200);
     assert.deepEqual(checks[0].names, names);
 
     await page.reload();

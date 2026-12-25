@@ -10,6 +10,7 @@ const QUIET_MS = 1500; // a pause this long after a translation ends the row
 const DONE_MS = 500; // shorter when speech and translation both end like a sentence
 const WAIT_MS = 12000; // how long a row waits for its first translated words
 const LATE_MS = 5000; // how long after closing a row its last translated words may still arrive
+const SHORT_SPEECH = { ja: 15, en: 40 }; // up to this many characters, more may follow: "あれ？どうなった？"
 const LONG_SPEECH = { ja: 50, en: 130 }; // characters after which a sentence end closes the row
 
 /** Returns "ja", "en", or null when the text gives no clue (such as "…"). */
@@ -78,7 +79,8 @@ export class Transcript {
   #patience() {
     const { source, translation } = this.row;
     if (!translation) return WAIT_MS;
-    return SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
+    const short = source.trim().length <= SHORT_SPEECH[detectLanguage(source) ?? "ja"];
+    return !short && SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
   }
 
   #append(field, text) {
