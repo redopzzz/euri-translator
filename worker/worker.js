@@ -68,9 +68,8 @@ const areNames = (names) =>
   Array.isArray(names) &&
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
-const spellings = (names) => names.flatMap((name) => name.split(/[=,、，]/)).map((part) => part.trim()).filter(Boolean);
 
-function passRequest(target, names) {
+function passRequest(target) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   return {
     uses: 1,
@@ -82,10 +81,8 @@ function passRequest(target, names) {
         responseModalities: ["AUDIO"],
         translationConfig: { targetLanguageCode: target, echoTargetLanguage: false },
       },
-      inputAudioTranscription: {
-        languageCodes: ["ja", "en"],
-        ...(names.length && { customVocabulary: spellings(names) }),
-      },
+      // The live model accepts customVocabulary but ignores it (tried 2026-12-25), so names are left to /check.
+      inputAudioTranscription: { languageCodes: ["ja", "en"] },
       outputAudioTranscription: {},
     },
   };
@@ -152,8 +149,8 @@ async function askGoogle(path, body, env, seconds = 15) {
 
 const refused = (status) => reply(502, { error: `Google refused the request (${status}).` });
 
-async function pass({ target, names = [] }, env) {
-  const { ok, status, result } = await askGoogle("auth_tokens", passRequest(target, names), env);
+async function pass({ target }, env) {
+  const { ok, status, result } = await askGoogle("auth_tokens", passRequest(target), env);
   return ok && result.name ? reply(200, { token: result.name }) : refused(status);
 }
 
@@ -164,11 +161,12 @@ const withKanji = (text) =>
     .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|sobbing)\s*[)）]/gi, "(泣)");
 
 async function check(input, env) {
-  const { audio, heard, live = "", context } = input;
+  const { audio, heard, live = "", context, names = [] } = input;
   const isText = (value, max) => typeof value === "string" && value.length <= max;
   if (!isText(audio, MAX_AUDIO) || !isText(heard, MAX_TEXT) || !isText(live, MAX_TEXT) || !isText(context, MAX_TEXT)) {
     return reply(400, { error: "The recording or text is missing or too long." });
   }
+  if (!areNames(names)) return reply(400, { error: "The list of names is too long." });
   const body = checkRequest(input);
   let last;
   let used;
@@ -201,7 +199,6 @@ export default {
     if (!action) return reply(404, { error: "Not found." });
     const input = await request.json().catch(() => null);
     if (!Object.hasOwn(LANGUAGES, input?.target)) return reply(400, { error: "Unknown language." });
-    if (!areNames(input.names ?? [])) return reply(400, { error: "The list of names is too long." });
     return action(input, env);
   },
 };

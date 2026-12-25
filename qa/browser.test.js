@@ -47,7 +47,6 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
   const page = await context.newPage();
   const errors = [];
   const passes = [];
-  const names = [];
   const sockets = [];
   let sound = 0;
   page.on("pageerror", (error) => errors.push(error.message));
@@ -69,7 +68,6 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     const body = request.postDataJSON();
     if (request.url().endsWith("/check")) return route.fulfill({ headers, json: check(body) });
     passes.push(body.target);
-    names.push(body.names);
     return route.fulfill({ headers, json: { token: body.target } });
   });
   await page.routeWebSocket(/generativelanguage/, (socket) => {
@@ -88,7 +86,6 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     page,
     errors,
     passes,
-    names,
     sockets,
     status,
     sound: () => sound,
@@ -139,21 +136,18 @@ describe("page", { concurrency: 4 }, () => {
     });
   }
 
-  test("saves names on the device and uses them for the live text and the second check", async (t) => {
+  test("saves names on the device and uses them for the second check at once", async (t) => {
     const checks = [];
     const app = await open(t, { check: (body) => (checks.push(body), {}) });
     const { page } = app;
     await app.start();
-    assert.deepEqual(app.names, [[]]);
     await page.click("#names");
     await page.fill("#namesText", " 佐藤＝Sato \n\n鈴木 = Suzuki\n");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(wide, false, "nothing is cut off at the side");
     await page.click("#namesSave");
     await page.waitForFunction(() => !document.querySelector("#namesBox").open);
-    await app.status("Listening");
     const names = ["佐藤=Sato", "鈴木 = Suzuki"];
-    assert.deepEqual(app.names, [[], names]);
     app.hear("en", "ja", "砂糖さんが来ました。", "Sugar came.");
     await page.waitForFunction(() => document.querySelectorAll(".row").length === 1);
     await page.waitForTimeout(1500);

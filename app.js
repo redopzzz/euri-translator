@@ -92,6 +92,8 @@ async function start() {
       else stop(`Stopped: ${error.message}`);
     };
     const service = new Service(SERVICE_URL, localStorage.getItem(CODE_KEY));
+    service.names = savedNames();
+    run.service = service;
     const recording = new Recording();
     const checker = new Checker(service, recording);
     const on = {
@@ -105,7 +107,6 @@ async function start() {
     };
     run.connect = () => {
       run.sessions.forEach((session) => session.stop());
-      service.names = readNames(localStorage.getItem(NAMES_KEY));
       const direction = $("direction").value;
       const targets = direction === "both" ? ["en", "ja"] : [direction];
       run.sessions = targets.map((target) => new Session(service, target, on));
@@ -268,13 +269,6 @@ async function finishRow(row, checker) {
   renderRow(row);
 }
 
-/** Applies a changed setting right away while listening. */
-function reconnect() {
-  if (!running?.connect) return;
-  setStatus("Connecting…");
-  running.connect();
-}
-
 /* ---------- Names ---------- */
 
 const MAX_NAMES = 100; // the same limits as in worker/worker.js
@@ -286,6 +280,7 @@ const readNames = (text) =>
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+const savedNames = () => readNames(localStorage.getItem(NAMES_KEY));
 
 $("names").addEventListener("click", () => {
   $("namesText").value = localStorage.getItem(NAMES_KEY) ?? "";
@@ -301,7 +296,7 @@ $("namesSave").addEventListener("click", () => {
   }
   localStorage.setItem(NAMES_KEY, names.join("\n"));
   $("namesBox").close();
-  reconnect();
+  if (running?.service) running.service.names = savedNames();
 });
 
 /* ---------- Buttons ---------- */
@@ -309,7 +304,9 @@ $("namesSave").addEventListener("click", () => {
 $("start").addEventListener("click", () => (running ? stop() : start()));
 $("direction").addEventListener("change", () => {
   localStorage.setItem(DIRECTION_KEY, $("direction").value);
-  reconnect();
+  if (!running?.connect) return;
+  setStatus("Connecting…");
+  running.connect();
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
