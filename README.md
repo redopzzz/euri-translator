@@ -7,7 +7,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
-- **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so they are recognized and spelled right. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
+- **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.

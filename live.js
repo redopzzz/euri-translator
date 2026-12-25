@@ -27,7 +27,7 @@ export class Service {
 
   /** A short-lived pass to the live model, locked to one direction. */
   async pass(target) {
-    return (await this.#post("/pass", { target, names: this.names })).token;
+    return (await this.#post("/pass", { target })).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
