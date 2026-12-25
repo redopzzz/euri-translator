@@ -43,12 +43,16 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 
 ## Measuring accuracy
 
+Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/** and press **Run the test**. It plays real recordings with known translations through the app's own code, clean and with added noise. It reports how much was heard wrong, how close the translation is to a human one (chrF, 0 to 100), and the delay. It uses part of the daily free limit.
+
+For more recordings, use the command line:
+
 ```
 eval/prepare.sh 10
 SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js
 ```
 
-This plays real recordings with known translations through the app's own code and reports how much was heard wrong, how close the translation is to a human one, and the delay. The recordings are standard Japanese; `eval/run.js` explains how to add dialect recordings.
+The recordings are standard Japanese and English from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
 
 ## Changing the code
 

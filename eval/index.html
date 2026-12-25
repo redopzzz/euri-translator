@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Accuracy test - euri-translator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main id="eval">
+    <h1>Accuracy test</h1>
+    <p>Plays recorded Japanese and English through the real translator, clean and with noise, and scores the result. It takes about 2 minutes and uses part of the daily free limit. The microphone is not used.</p>
+    <button id="run" type="button">Run the test</button>
+    <p id="progress" role="status"></p>
+    <pre id="report"></pre>
+    <p>Recordings: <a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a> by Google, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  </main>
+  <script type="module" src="page.js"></script>
+</body>
+</html>

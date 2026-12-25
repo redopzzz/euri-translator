@@ -24,7 +24,7 @@ let site;
 
 before(async () => {
   const server = createServer(async ({ url }, response) => {
-    const path = url === "/" ? "/index.html" : url;
+    const path = url.replace(/\/$/, "/index.html");
     const file = await readFile(new URL(`.${path}`, ROOT)).catch(() => null);
     response.writeHead(file ? 200 : 404, { "Content-Type": TYPES[extname(path)] ?? "text/plain" }).end(file);
   });
@@ -41,7 +41,7 @@ after(async () => {
 });
 
 /** A page with simulated services. `check` answers the second check. */
-async function open(t, { screen = "phone", signedIn = true, check = () => ({}), init } = {}) {
+async function open(t, { screen = "phone", signedIn = true, path = "", onSound, check = () => ({}), init } = {}) {
   const context = await browser.newContext({ viewport: SCREENS[screen], permissions: ["microphone"] });
   t.after(() => context.close());
   const page = await context.newPage();
@@ -76,10 +76,13 @@ async function open(t, { screen = "phone", signedIn = true, check = () => ({}), 
     socket.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.setup) socket.send(JSON.stringify({ setupComplete: {} }));
-      else if (message.realtimeInput?.audio) sound += message.realtimeInput.audio.data.length;
+      else if (message.realtimeInput?.audio) {
+        sound += message.realtimeInput.audio.data.length;
+        onSound?.(socket, target);
+      }
     });
   });
-  await page.goto(site.url);
+  await page.goto(site.url + path);
 
   const status = (text) => page.waitForFunction((want) => document.querySelector("#status").textContent.includes(want), text);
   return {
@@ -199,4 +202,33 @@ describe("page", { concurrency: 4 }, () => {
       assert.deepEqual(app.errors, []);
     });
   }
+
+  test("the accuracy test needs a sign-in, then plays every clip and reports scores", async (t) => {
+    const signedOut = await open(t, { signedIn: false, path: "eval/" });
+    await signedOut.page.getByText("Sign in first").waitFor();
+    assert.ok(await signedOut.page.isDisabled("#run"));
+
+    const answered = new Set();
+    const app = await open(t, {
+      path: "eval/",
+      check: () => ({ source: "テスト", translation: "Test" }),
+      onSound(socket, target) {
+        if (answered.has(socket)) return;
+        answered.add(socket);
+        const [text, languageCode] = target === "en" ? ["テスト", "ja"] : ["Test", "en"];
+        socket.send(JSON.stringify({ serverContent: { inputTranscription: { text, languageCode } } }));
+        socket.send(JSON.stringify({ serverContent: { outputTranscription: { text: "ok" } } }));
+      },
+    });
+    const files = JSON.parse(await readFile(new URL("eval/clips/clips.json", ROOT)));
+    await app.page.clock.install();
+    await app.page.click("#run");
+    const timer = setInterval(() => app.page.clock.runFor(1000).catch(() => {}), 20);
+    t.after(() => clearInterval(timer));
+    await app.page.getByText("Finished.").waitFor({ timeout: 60000 });
+    const report = await app.page.textContent("#report");
+    for (const { name } of files) assert.ok(report.includes(name), name);
+    for (const group of ["Japanese: 4", "English: 3", "With noise: 3", "Only noise: 1"]) assert.ok(report.includes(group), group);
+    assert.deepEqual(app.errors, []);
+  });
 });

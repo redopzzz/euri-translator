@@ -11,6 +11,6 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Background sounds: the microphone reduces noise, and the second check removes lines where nobody was speaking.
 - Optional spoken translation.
 - Sign-in with a personal access code.
-- Accuracy and delay test.
+- Accuracy and delay test, also as a page on the website (`eval/`).
 - Automatic code and browser tests on every pull request.
 - Clear instructions when the microphone is blocked or the browser does not ask for it.
