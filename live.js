@@ -30,7 +30,7 @@ export class Service {
 
   /** A second, careful translation of one finished row, made from its recording. */
   check(request) {
-    return this.#post("/check", request, AbortSignal.timeout(20000));
+    return this.#post("/check", request, AbortSignal.timeout(22000));
   }
 
   async #post(path, body, signal) {
@@ -212,6 +212,7 @@ export class Checker {
         target: row.target,
         audio: this.recording.clip(row.startedAt, row.heardAt),
         heard: row.source,
+        live: row.translation,
         context,
       });
       if (source === "" && translation === "") {

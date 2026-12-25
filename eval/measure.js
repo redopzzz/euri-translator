@@ -8,6 +8,12 @@ const CHUNK_BYTES = 3200; // 100 ms
 const SETTLE_MS = 20000; // longest wait for the last words and the check
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** Milliseconds of quiet before the first loud sound. */
+function startOfSpeech(pcm) {
+  const samples = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2);
+  return Math.max(0, samples.findIndex((sample) => Math.abs(sample) > 1600)) / 16;
+}
+
 /** Plays one clip { name, lang, said, meaning, pcm } at normal speed and scores it. */
 export async function measure(service, { name, lang, said, meaning, pcm }) {
   const problems = [];
@@ -31,6 +37,7 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
     session = new Session(watched, lang === "ja" ? "en" : "ja", {
       row: (row) => {
         rows.add(row);
+        if (live.has(row) && !row.checked) live.set(row, { ...row }); // its last words came late
         lastChange = Date.now();
         if (row.translation) firstWords ??= Date.now();
       },
@@ -46,6 +53,7 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
   });
 
   const started = Date.now();
+  const speechStart = started + startOfSpeech(pcm);
   const silence = new Uint8Array(CHUNK_BYTES);
   let spokenUntil = 0;
   for (let i = 0; ; i++) {
@@ -76,7 +84,7 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
     checked: { source: join(spoken, "source"), translation: join(spoken, "translation") },
     problems,
     allChecked: checked.length > 0 && checked.every(Boolean),
-    firstWordsSeconds: firstWords ? (firstWords - started) / 1000 : null,
+    firstWordsSeconds: firstWords ? Math.max(0, firstWords - speechStart) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
   };
   for (const stage of ["live", "checked"]) {
@@ -102,7 +110,7 @@ export function summary(results) {
       lines.push(`  ${stage.padEnd(8)} heard wrong ${error}%   chrF ${average(set, (result) => result[stage].chrF)}`);
     }
     const [first, final] = ["firstWordsSeconds", "finalSeconds"].map((name) => average(set, (result) => result[name]));
-    lines.push(`  first words after ${first} s, final text ${final} s after speech ends`);
+    lines.push(`  first words ${first} s after speech starts, final text ${final} s after speech ends`);
     lines.push(`  second check worked on ${set.filter((result) => result.allChecked).length} of ${set.length}`);
   }
   return lines.join("\n");

@@ -70,3 +70,17 @@ test("stops requests over the limit before looking at the code", async (t) => {
   const limited = { ...env, LIMIT: { limit: async () => ({ success: false }) } };
   assert.equal((await call("johns-long-access-code", undefined, limited)).status, 429);
 });
+
+test("check moves on to the second model when the first is too slow", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const seconds = [];
+  t.mock.method(AbortSignal, "timeout", (ms) => (seconds.push(ms / 1000), new AbortController().signal));
+  const checked = { source: "好き", translation: "I like it" };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("3.8-flash")) throw new DOMException("slow", "TimeoutError");
+    return answer(checked);
+  });
+  const response = await call("johns-long-access-code", { ...row, live: "I love it" }, env, "/check");
+  assert.deepEqual(await response.json(), checked);
+  assert.deepEqual(seconds, [8, 12]);
+});

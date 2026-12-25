@@ -5,7 +5,6 @@ import { Service } from "../live.js";
 import { details, measure, summary } from "./measure.js";
 
 const RATE = 16000;
-const AT_ONCE = 3;
 const NOISY = ["ja-1530", "ja-1596", "en-1562"]; // played a second time with noise
 const SPEECH_TO_NOISE = 2; // speech is twice as strong as the noise (6 dB): a loud street or café
 
@@ -56,23 +55,22 @@ async function run() {
   $("report").textContent = "";
   $("progress").textContent = "Loading the recordings…";
   try {
-    const waiting = await loadClips();
-    const total = waiting.length;
+    const clips = await loadClips();
+    const total = clips.length;
     const results = [];
     const failed = [];
     const service = new Service(SERVICE_URL, code);
     const show = () => ($("progress").textContent = `${results.length + failed.length} of ${total} done`);
     show();
-    const worker = async () => {
-      for (let clip; (clip = waiting.shift()); show()) {
-        try {
-          results.push({ ...(await measure(service, clip)), group: clip.group });
-        } catch (error) {
-          failed.push(`${clip.name}: ${error.message}`);
-        }
+    // One at a time, like a real conversation: several at once make Google slower.
+    for (const clip of clips) {
+      try {
+        results.push({ ...(await measure(service, clip)), group: clip.group });
+      } catch (error) {
+        failed.push(`${clip.name}: ${error.message}`);
       }
-    };
-    await Promise.all(Array.from({ length: AT_ONCE }, worker));
+      show();
+    }
     $("progress").textContent = failed.length ? `Finished, but ${failed.length} of ${total} failed.` : "Finished.";
     $("report").textContent = [summary(results), ...failed.map((line) => `failed: ${line}`), ...results.map(details)].join("\n\n");
   } catch (error) {

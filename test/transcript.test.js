@@ -81,3 +81,23 @@ test("closes each visible row once, and never a hidden one", (t) => {
   wait(20000);
   assert.deepEqual(closed.map(({ source }) => source), ["おおきに"]);
 });
+
+test("late last words join the closed row instead of starting a new one", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const rows = new Set();
+  const closed = [];
+  const transcript = new Transcript("ja", (row) => rows.add(row), (row) => closed.push(row));
+  transcript.addSource("Find food and mates.", "en");
+  transcript.addTranslation("食べ物や");
+  t.mock.timers.tick(2000);
+  assert.equal(closed.length, 1);
+  transcript.addTranslation("配偶者を見つける。");
+  assert.equal(rows.size, 1);
+  assert.equal(closed[0].translation, "食べ物や配偶者を見つける。");
+  closed[0].checked = true;
+  transcript.addTranslation("余分");
+  assert.equal(closed[0].translation, "食べ物や配偶者を見つける。");
+  transcript.addSource("Next one.", "en");
+  transcript.addTranslation("次。");
+  assert.equal(rows.size, 2);
+});
