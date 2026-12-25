@@ -2,10 +2,11 @@ import { SERVICE_URL } from "./config.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 
 const CODE_KEY = "translator-code";
+const DIRECTION_KEY = "translator-direction";
 const $ = (id) => document.getElementById(id);
 
 let audio; // AudioContext, created on the first Start
-let running = null; // { sessions, stream, source, mic, lock }
+let running = null; // { sessions, connect, stream, source, mic, lock }
 let playUntil = 0;
 let voiceOn = false;
 
@@ -100,7 +101,13 @@ async function start() {
       reconnecting: () => running === run && setStatus("Reconnecting…"),
       fail: onFail,
     };
-    run.sessions = ["en", "ja"].map((target) => new Session(service, target, on));
+    run.connect = () => {
+      run.sessions.forEach((session) => session.stop());
+      const direction = $("direction").value;
+      const targets = direction === "both" ? ["en", "ja"] : [direction];
+      run.sessions = targets.map((target) => new Session(service, target, on));
+    };
+    run.connect();
 
     run.source = audio.createMediaStreamSource(run.stream);
     run.mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0 });
@@ -221,6 +228,12 @@ async function finishRow(row, checker) {
 }
 
 $("start").addEventListener("click", () => (running ? stop() : start()));
+$("direction").addEventListener("change", () => {
+  localStorage.setItem(DIRECTION_KEY, $("direction").value);
+  if (!running?.connect) return;
+  setStatus("Connecting…");
+  running.connect();
+});
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
@@ -228,4 +241,5 @@ $("voice").addEventListener("click", () => {
   $("voice").setAttribute("aria-pressed", voiceOn);
 });
 
+$("direction").value = localStorage.getItem(DIRECTION_KEY) ?? "en";
 showScreen();

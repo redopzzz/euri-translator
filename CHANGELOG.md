@@ -6,7 +6,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 
 ## 1.0.0 (not released yet)
 
-- Live translation between Japanese and English, both directions at once.
+- Live translation: Japanese to English (the default), English to Japanese, or both at once. The choice is remembered on each device.
 - Second check of each sentence for dialects and unclear words, with guesses marked.
 - Optional spoken translation.
 - Sign-in with a personal access code.
