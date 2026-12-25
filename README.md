@@ -7,6 +7,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
+- A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
@@ -19,7 +20,7 @@ phone / PC  ──access code──▶  sign-in service (Cloudflare)  ── hol
      │      ◀──15-minute pass──
      │
      ├──sound──▶  Gemini 3.5 Live Translate   first text while talking
-     └──finished sentence──▶  sign-in service ──▶  Gemini 3.8 Flash   corrected text
+     └──finished sentence──▶  sign-in service ──▶  Gemini 3.5 Flash-Lite   corrected text
 ```
 
 This repository and website are public, so neither contains a password or key. Without a valid access code the page can do nothing.

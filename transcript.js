@@ -7,6 +7,7 @@ const LATIN = /\p{Script=Latin}/u;
 const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
 
 const QUIET_MS = 1500; // a pause this long after a translation ends the row
+const DONE_MS = 500; // shorter when speech and translation both end like a sentence
 const WAIT_MS = 12000; // how long a row waits for its first translated words
 const LATE_MS = 5000; // how long after closing a row its last translated words may still arrive
 const LONG_SPEECH = { ja: 50, en: 130 }; // characters after which a sentence end closes the row
@@ -73,11 +74,18 @@ export class Transcript {
     this.onClose(row);
   }
 
+  /** How long to wait for more text before closing the row. */
+  #patience() {
+    const { source, translation } = this.row;
+    if (!translation) return WAIT_MS;
+    return SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
+  }
+
   #append(field, text) {
     this.row ??= { target: this.target, source: "", translation: "" };
     this.row[field] += text;
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => this.close(), this.row.translation ? QUIET_MS : WAIT_MS);
+    this.#timer = setTimeout(() => this.close(), this.#patience());
     if (this.active) this.onRow(this.row);
   }
 }
