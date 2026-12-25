@@ -3,6 +3,7 @@ import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./l
 
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
+const NAMES_KEY = "translator-names"; // one per line
 const $ = (id) => document.getElementById(id);
 
 let audio; // AudioContext, created on the first Start
@@ -104,6 +105,7 @@ async function start() {
     };
     run.connect = () => {
       run.sessions.forEach((session) => session.stop());
+      service.names = readNames(localStorage.getItem(NAMES_KEY));
       const direction = $("direction").value;
       const targets = direction === "both" ? ["en", "ja"] : [direction];
       run.sessions = targets.map((target) => new Session(service, target, on));
@@ -266,12 +268,48 @@ async function finishRow(row, checker) {
   renderRow(row);
 }
 
-$("start").addEventListener("click", () => (running ? stop() : start()));
-$("direction").addEventListener("change", () => {
-  localStorage.setItem(DIRECTION_KEY, $("direction").value);
+/** Applies a changed setting right away while listening. */
+function reconnect() {
   if (!running?.connect) return;
   setStatus("Connecting…");
   running.connect();
+}
+
+/* ---------- Names ---------- */
+
+const MAX_NAMES = 100; // the same limits as in worker/worker.js
+const MAX_NAME = 80;
+
+const readNames = (text) =>
+  (text ?? "")
+    .replaceAll("＝", "=")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+$("names").addEventListener("click", () => {
+  $("namesText").value = localStorage.getItem(NAMES_KEY) ?? "";
+  $("namesError").textContent = "";
+  $("namesBox").showModal();
+});
+$("namesCancel").addEventListener("click", () => $("namesBox").close());
+$("namesSave").addEventListener("click", () => {
+  const names = readNames($("namesText").value);
+  if (names.length > MAX_NAMES || names.some((name) => name.length > MAX_NAME)) {
+    $("namesError").textContent = `Use at most ${MAX_NAMES} names, each up to ${MAX_NAME} characters.`;
+    return;
+  }
+  localStorage.setItem(NAMES_KEY, names.join("\n"));
+  $("namesBox").close();
+  reconnect();
+});
+
+/* ---------- Buttons ---------- */
+
+$("start").addEventListener("click", () => (running ? stop() : start()));
+$("direction").addEventListener("change", () => {
+  localStorage.setItem(DIRECTION_KEY, $("direction").value);
+  reconnect();
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {

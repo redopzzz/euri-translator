@@ -14,7 +14,7 @@ body {
   color: var(--ink);
   font: 1rem/1.5 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
 }
-button, input, select {
+button, input, select, textarea {
   font: inherit;
   color: inherit;
   min-height: 48px;
@@ -36,7 +36,7 @@ button:disabled { opacity: .6; cursor: default; }
 }
 #login h1 { margin: 0 0 .75rem; font-size: 1.75rem; }
 #loginError { margin: 0; min-height: 1.5em; }
-#login button, #start { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+#login button, #start, #namesSave { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
 #app { height: 100dvh; display: flex; flex-direction: column; }
 #log { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
@@ -53,10 +53,18 @@ button:disabled { opacity: .6; cursor: default; }
 footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 #status { margin: 0 0 .5rem; min-height: 1.5em; text-align: center; color: var(--soft); }
 #level { display: block; width: 100%; height: .5rem; margin-bottom: .5rem; }
-#direction { display: block; width: 100%; margin-bottom: .5rem; background: var(--bg); text-align: center; text-align-last: center; }
+.settings { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-bottom: .5rem; }
+#direction { min-width: 0; background: var(--bg); text-align: center; text-align-last: center; }
 .buttons { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .5rem; }
 .buttons button { padding: 0 .25rem; }
 #voice[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+
+#namesBox { width: min(30rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; background: var(--bg); color: inherit; }
+#namesBox::backdrop { background: rgb(0 0 0 / .5); }
+#namesBox h2 { margin: 0; font-size: 1.25rem; }
+#namesBox p { margin: .5rem 0; color: var(--soft); font-size: .875rem; }
+#namesText { display: block; width: 100%; padding: .75rem 1rem; resize: vertical; }
+#namesBox div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 
 #eval { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
 #eval a { color: inherit; }

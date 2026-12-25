@@ -27,17 +27,30 @@
       <p id="legend" hidden><span class="guess">Words marked like this</span> were unclear and are guesses.</p>
       <p id="status" role="status"></p>
       <meter id="level" aria-label="Microphone level" max="1"></meter>
-      <select id="direction" aria-label="Translation direction">
-        <option value="en">Japanese → English</option>
-        <option value="ja">English → Japanese</option>
-        <option value="both">Both directions</option>
-      </select>
+      <div class="settings">
+        <select id="direction" aria-label="Translation direction">
+          <option value="en">Japanese → English</option>
+          <option value="ja">English → Japanese</option>
+          <option value="both">Both directions</option>
+        </select>
+        <button id="names" type="button">Names</button>
+      </div>
       <div class="buttons">
         <button id="voice" type="button" aria-pressed="false">Voice off</button>
         <button id="start" type="button">Start</button>
         <button id="signOut" type="button">Sign out</button>
       </div>
     </footer>
+    <dialog id="namesBox" aria-labelledby="namesTitle">
+      <h2 id="namesTitle">Names</h2>
+      <p id="namesHelp">People you often mention, one per line, with the English spelling after =. Add short names after a comma. The list stays on this device and is sent only while translating.</p>
+      <textarea id="namesText" rows="8" aria-labelledby="namesTitle" aria-describedby="namesHelp" placeholder="長谷川, はせさん = Hasegawa" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <p id="namesError" role="alert"></p>
+      <div>
+        <button id="namesCancel" type="button">Cancel</button>
+        <button id="namesSave" type="button">Save</button>
+      </div>
+    </dialog>
   </div>
   <script type="module" src="app.js"></script>
 </body>
