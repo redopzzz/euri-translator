@@ -52,9 +52,9 @@ $("login").addEventListener("submit", async (event) => {
 
 const MIC_HELP = {
   missing: "This app cannot use the microphone. Open this page in Chrome or Safari.",
-  waiting: "Allow the microphone. No question on screen? Open this page in Chrome or Safari.",
+  waiting: "Allow the microphone. No question on screen? On iPhone: Settings > Apps > your browser > Microphone.",
   NotAllowedError:
-    "The microphone is blocked. Allow it for this site in your browser's settings, or open this page in Chrome or Safari.",
+    "The microphone is blocked. Allow it in your browser's settings. On iPhone: Settings > Apps > your browser > Microphone.",
   NotFoundError: "No microphone was found.",
   NotReadableError: "Another app is using the microphone. Close it, then press Start.",
 };
