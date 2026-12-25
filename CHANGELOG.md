@@ -11,6 +11,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Background sounds are reduced by the microphone and ignored by the second check.
 - A microphone level bar, a message when no sound arrives, and a hint when the speech does not match the direction.
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
+- A list of names, saved on the device, so people are recognized and spelled right.
 - Optional spoken translation.
 - Sign-in with a personal access code.
 - Accuracy and delay test, also as a page on the website (`eval/`).

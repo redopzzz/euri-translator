@@ -18,6 +18,8 @@ const MAX_CLIP_CHUNKS = 250;
 export class SignInError extends Error {}
 
 export class Service {
+  names = []; // people who may be mentioned, such as "長谷川, はせさん = Hasegawa"
+
   constructor(url, code) {
     this.url = url;
     this.code = code;
@@ -25,12 +27,12 @@ export class Service {
 
   /** A short-lived pass to the live model, locked to one direction. */
   async pass(target) {
-    return (await this.#post("/pass", { target })).token;
+    return (await this.#post("/pass", { target, names: this.names })).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
   check(request) {
-    return this.#post("/check", request, AbortSignal.timeout(22000));
+    return this.#post("/check", { ...request, names: this.names }, AbortSignal.timeout(22000));
   }
 
   async #post(path, body, signal) {

@@ -102,3 +102,21 @@ test("check always shows laughs and crying with the same kanji", async (t) => {
   assert.equal(source, "(笑)やめて(泣)");
   assert.equal(translation, "(笑) Stop it (泣) (really)");
 });
+
+test("passes names on to both models, and refuses a list that is too long", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async (url) =>
+    url.includes("auth_tokens") ? Response.json({ name: "x" }) : answer({ source: "佐藤さん", translation: "Sato" }),
+  );
+  const sent = (index) => JSON.parse(google.mock.calls[index].arguments[1].body);
+  const names = ["長谷川, はせさん = Hasegawa", "Smith"];
+  await call("johns-long-access-code", { target: "en", names });
+  const { inputAudioTranscription } = sent(0).bidiGenerateContentSetup;
+  assert.deepEqual(inputAudioTranscription.customVocabulary, ["長谷川", "はせさん", "Hasegawa", "Smith"]);
+  await call("johns-long-access-code", { ...row, names }, env, "/check");
+  assert.match(sent(1).contents[0].parts[1].text, /長谷川, はせさん = Hasegawa\nSmith/);
+
+  for (const bad of [Array(101).fill("佐藤"), ["x".repeat(81)], [1], "佐藤"]) {
+    assert.equal((await call("johns-long-access-code", { target: "en", names: bad })).status, 400);
+  }
+  assert.equal(google.mock.callCount(), 2);
+});
