@@ -12,12 +12,17 @@
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
-const CHECK_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]; // the second is used when the first is over its limit or slow
+// Tried in this order until one answers. The first is the best but has a small daily limit;
+// the second is sometimes busy for a moment, so it gets another try.
+const CHECKS = [
+  { model: "gemini-3.8-flash", seconds: 8 },
+  { model: "gemini-3.5-flash-lite", seconds: 6 },
+  { model: "gemini-3.5-flash-lite", seconds: 6 },
+];
 const MIN_CODE_LENGTH = 16;
 const LANGUAGES = { en: "English", ja: "Japanese" };
 const MAX_AUDIO = 1_200_000; // base64 characters, about 28 seconds
 const MAX_TEXT = 4000;
-const CHECK_SECONDS = [8, 12]; // how long each check model may take
 
 const reply = (status, body) =>
   new Response(body && JSON.stringify(body), {
@@ -142,8 +147,8 @@ async function check(input, env) {
   const body = checkRequest(input);
   let last;
   let used;
-  for (const [i, model] of CHECK_MODELS.entries()) {
-    last = await askGoogle(`models/${model}:generateContent`, body, env, CHECK_SECONDS[i]);
+  for (const { model, seconds } of CHECKS) {
+    last = await askGoogle(`models/${model}:generateContent`, body, env, seconds);
     used = model;
     if (last.ok) break;
   }

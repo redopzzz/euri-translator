@@ -82,5 +82,15 @@ test("check moves on to the second model when the first is too slow", async (t) 
   });
   const response = await call("johns-long-access-code", { ...row, live: "I love it" }, env, "/check");
   assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.5-flash-lite" });
-  assert.deepEqual(seconds, [8, 12]);
+  assert.deepEqual(seconds, [8, 6]);
+});
+
+test("check tries again when the second model is busy, then gives up", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const checked = { source: "好き", translation: "I like it" };
+  let busy = 2;
+  t.mock.method(globalThis, "fetch", async () => (busy-- > 0 ? Response.json({}, { status: 503 }) : answer(checked)));
+  assert.equal((await call("johns-long-access-code", row, env, "/check")).status, 200);
+  busy = 3;
+  assert.equal((await call("johns-long-access-code", row, env, "/check")).status, 502);
 });
