@@ -48,6 +48,8 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 
 Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/** and press **Run the test**. It plays real recordings with known translations through the app's own code, clean and with added noise. It reports how much was heard wrong, how close the translation is to a human one (chrF, 0 to 100), and the delay. It uses part of the daily free limit.
 
+**Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice.
+
 For more recordings, use the command line:
 
 ```
