@@ -52,4 +52,9 @@ This plays real recordings with known translations through the app's own code an
 
 ## Changing the code
 
-There is nothing to build and nothing to install. Run the tests with `node --test` (Node 22 or newer). Record every change in [CHANGELOG.md](CHANGELOG.md).
+There is nothing to build. The page itself needs nothing installed.
+
+- `npm test` checks the code (Node 22 or newer).
+- `npm run qa` uses the real page in a browser like a person would, with Google simulated. [`qa/browser.test.js`](qa/browser.test.js) says what to install.
+
+GitHub runs both on every pull request. **Merge only when both pass and the change has a test that proves it.** Record every change in [CHANGELOG.md](CHANGELOG.md).

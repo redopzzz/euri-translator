@@ -12,4 +12,5 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Optional spoken translation.
 - Sign-in with a personal access code.
 - Accuracy and delay test.
+- Automatic code and browser tests on every pull request.
 - Clear instructions when the microphone is blocked or the browser does not ask for it.
