@@ -50,11 +50,11 @@ test("checks a sentence, and uses the second model when the first is over its li
   t.mock.method(console, "error", () => {});
   const checked = { source: "めっちゃ好きやねん", translation: "I really [[love]] it" };
   const google = t.mock.method(globalThis, "fetch", async (url) =>
-    url.includes("flash-lite") ? Response.json({}, { status: 429 }) : answer(checked),
+    url.includes("3.5-flash-lite") ? Response.json({}, { status: 429 }) : answer(checked),
   );
   const response = await call("johns-long-access-code", row, env, "/check");
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.8-flash" });
+  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.1-flash-lite" });
   assert.equal(google.mock.callCount(), 2);
 });
 
@@ -77,12 +77,12 @@ test("check moves on to the second model when the first is too slow", async (t) 
   t.mock.method(AbortSignal, "timeout", (ms) => (seconds.push(ms / 1000), new AbortController().signal));
   const checked = { source: "好き", translation: "I like it" };
   t.mock.method(globalThis, "fetch", async (url) => {
-    if (url.includes("flash-lite")) throw new DOMException("slow", "TimeoutError");
+    if (url.includes("3.5-flash-lite")) throw new DOMException("slow", "TimeoutError");
     return answer(checked);
   });
   const response = await call("johns-long-access-code", { ...row, live: "I love it" }, env, "/check");
-  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.8-flash" });
-  assert.deepEqual(seconds, [6, 8]);
+  assert.deepEqual(await response.json(), { ...checked, model: "gemini-3.1-flash-lite" });
+  assert.deepEqual(seconds, [6, 6]);
 });
 
 test("check tries again when Google is busy, then gives up", async (t) => {
@@ -116,4 +116,13 @@ test("passes names on to the second check, and refuses a list that is too long",
     assert.equal((await call("johns-long-access-code", { ...row, names: bad }, env, "/check")).status, 400);
   }
   assert.equal(google.mock.callCount(), 1);
+});
+
+test("each check model is different, so a used-up free limit never stops the others", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const google = t.mock.method(globalThis, "fetch", async () => Response.json({}, { status: 429 }));
+  assert.equal((await call("johns-long-access-code", row, env, "/check")).status, 502);
+  const urls = google.mock.calls.map(({ arguments: [url] }) => url);
+  assert.equal(urls.length, 3);
+  assert.equal(new Set(urls).size, 3);
 });

@@ -12,12 +12,13 @@
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
-// Tried in this order until one answers. The first is two to three times faster and scored
-// about as well in eval/, but is sometimes busy. The second has a small daily limit.
+// Tried in this order until one answers. Each model has its own free limit, so the next one
+// takes over at once when a limit is used up. Free limits on 2026-12-25: the two Flash-Lite
+// models 500 a day and 15 a minute each, Flash 20 a day.
 const CHECKS = [
   { model: "gemini-3.5-flash-lite", seconds: 6 },
+  { model: "gemini-3.1-flash-lite", seconds: 6 },
   { model: "gemini-3.8-flash", seconds: 8 },
-  { model: "gemini-3.5-flash-lite", seconds: 6 },
 ];
 const MIN_CODE_LENGTH = 16;
 const LANGUAGES = { en: "English", ja: "Japanese" };
