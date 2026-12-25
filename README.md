@@ -1,8 +1,8 @@
-# Translator
+# euri-translator
 
 Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/translator/**, enter your access code, press **Start** and talk. It works out which language is being spoken. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. It works out which language is being spoken. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
 - **Voice**: also speaks the translation. Use headphones, or the microphone may hear it and translate it again.
