@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Translator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login" hidden>
+    <h1>Translator</h1>
+    <label for="code">Access code</label>
+    <input id="code" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <p id="loginError" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <main id="log">
+      <p id="empty">Press Start, then speak Japanese or English.<br><span lang="ja">「Start」を押して、日本語か英語で話してください。</span></p>
+      <div id="rows" aria-live="polite"></div>
+    </main>
+    <footer>
+      <p id="legend" hidden><span class="guess">Words marked like this</span> were unclear and are guesses.</p>
+      <p id="status" role="status"></p>
+      <div class="buttons">
+        <button id="voice" type="button" aria-pressed="false">Voice off</button>
+        <button id="start" type="button">Start</button>
+        <button id="signOut" type="button">Sign out</button>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+// Groups speech and translation into rows. One Transcript exists per direction.
+// The model hears everything, so each direction must ignore speech that is
+// already in its own target language.
+
+const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+const LATIN = /\p{Script=Latin}/u;
+const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
+
+const QUIET_MS = 1500; // a pause this long after a translation ends the row
+const WAIT_MS = 12000; // how long a row waits for its first translated words
+const LONG_SPEECH = { ja: 50, en: 130 }; // characters after which a sentence end closes the row
+
+/** Returns "ja", "en", or null when the text gives no clue (such as "…"). */
+export function detectLanguage(text, code = "") {
+  if (JAPANESE.test(text) || code.startsWith("ja")) return "ja";
+  return LATIN.test(text) ? "en" : null;
+}
+
+export class Transcript {
+  heard = null; // language of the latest speech
+  row = null;
+  #timer;
+
+  /** `onRow(row)` runs when a visible row changes, `onClose(row)` once when it is complete. */
+  constructor(target, onRow, onClose) {
+    this.target = target;
+    this.onRow = onRow;
+    this.onClose = onClose;
+  }
+
+  /** True when the latest speech needs translating in this direction. */
+  get active() {
+    return Boolean(this.row?.source) || (this.heard !== null && this.heard !== this.target);
+  }
+
+  addSource(text, code) {
+    // A row without speech, heard in the target language, is the model repeating the speaker.
+    if (this.heard === this.target && !this.row?.source) this.row = null;
+    this.heard = detectLanguage(text, code) ?? this.heard;
+    if (this.heard === null || this.heard === this.target) return;
+
+    this.#append("source", text);
+    this.row.startedAt ??= Date.now();
+    this.row.heardAt = Date.now();
+    const { length } = this.row.source;
+    const limit = LONG_SPEECH[this.heard];
+    if (length > limit * 3 || (length > limit && SENTENCE_END.test(this.row.source))) this.close();
+  }
+
+  addTranslation(text) {
+    this.#append("translation", text);
+  }
+
+  close() {
+    clearTimeout(this.#timer);
+    const row = this.row;
+    const visible = this.active;
+    this.row = null;
+    if (row && visible) this.onClose(row);
+  }
+
+  #append(field, text) {
+    this.row ??= { target: this.target, source: "", translation: "" };
+    this.row[field] += text;
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.close(), this.row.translation ? QUIET_MS : WAIT_MS);
+    if (this.active) this.onRow(this.row);
+  }
+}

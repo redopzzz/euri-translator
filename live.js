@@ -1,0 +1,224 @@
+// Talks to the sign-in service and to the live translation model.
+// Used by the page (app.js) and by the accuracy test (eval/run.js).
+
+import { Transcript } from "./transcript.js";
+
+const SOCKET_URL =
+  "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+const MAX_WAITING = 150; // keep up to 15 s of speech while connecting
+const MAX_FAILURES = 5;
+const LAST_WORDS_MS = 5000; // how long a finished connection may still deliver text
+
+const RATE = 16000;
+const CHUNK_MS = 100;
+const RECORDING_CHUNKS = 600; // keep the last minute in memory for the second check
+const LEAD_MS = 3000; // text arrives after the sound, so start the clip earlier
+const MAX_CLIP_CHUNKS = 250;
+
+export class SignInError extends Error {}
+
+export class Service {
+  constructor(url, code) {
+    this.url = url;
+    this.code = code;
+  }
+
+  /** A short-lived pass to the live model, locked to one direction. */
+  async pass(target) {
+    return (await this.#post("/pass", { target })).token;
+  }
+
+  /** A second, careful translation of one finished row, made from its recording. */
+  check(request) {
+    return this.#post("/check", request, AbortSignal.timeout(20000));
+  }
+
+  async #post(path, body, signal) {
+    const response = await fetch(this.url.replace(/\/$/, "") + path, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${encodeURIComponent(this.code)}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (response.status === 401) throw new SignInError("That access code is not valid.");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error ?? `The sign-in service failed (${response.status}).`);
+    return result;
+  }
+}
+
+/** The last minute of sound, so a finished sentence can be heard again. */
+export class Recording {
+  chunks = []; // { time, bytes }
+
+  add(bytes, time = Date.now()) {
+    this.chunks.push({ time, bytes });
+    if (this.chunks.length > RECORDING_CHUNKS) this.chunks.shift();
+  }
+
+  /** Returns the sound between two times as a base64 WAV file. */
+  clip(from, to) {
+    const parts = this.chunks
+      .filter(({ time }) => time >= from - LEAD_MS && time <= to + CHUNK_MS)
+      .slice(-MAX_CLIP_CHUNKS)
+      .map(({ bytes }) => bytes);
+    const size = parts.reduce((sum, part) => sum + part.length, 0);
+    const wav = new Uint8Array(44 + size);
+    const view = new DataView(wav.buffer);
+    const ascii = (offset, text) => [...text].forEach((char, i) => view.setUint8(offset + i, char.charCodeAt(0)));
+    ascii(0, "RIFF");
+    view.setUint32(4, 36 + size, true);
+    ascii(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, RATE, true);
+    view.setUint32(28, RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    ascii(36, "data");
+    view.setUint32(40, size, true);
+    let offset = 44;
+    for (const part of parts) {
+      wav.set(part, offset);
+      offset += part.length;
+    }
+    return toBase64(wav);
+  }
+}
+
+export function toBase64(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+
+/** One live translation direction. Reconnects by itself until stopped. */
+export class Session {
+  socket = null; // set only while ready to receive sound
+  waiting = [];
+  failures = 0;
+  connecting = false;
+  stopped = false;
+
+  /** `on` has: row, close, voice, ready, reconnecting, fail. */
+  constructor(service, target, on) {
+    this.service = service;
+    this.target = target;
+    this.on = on;
+    this.transcript = new Transcript(target, on.row, on.close);
+    this.#connect();
+  }
+
+  send(chunk) {
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify({ realtimeInput: { audio: { data: chunk, mimeType: `audio/pcm;rate=${RATE}` } } }));
+    } else {
+      this.waiting.push(chunk);
+      if (this.waiting.length > MAX_WAITING) this.waiting.shift();
+    }
+  }
+
+  stop() {
+    this.stopped = true;
+    const { socket, newest } = this;
+    if (newest !== socket) newest?.close();
+    if (!socket) return;
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+    setTimeout(() => socket.close(), LAST_WORDS_MS);
+  }
+
+  async #connect() {
+    if (this.connecting || this.stopped) return;
+    this.connecting = true;
+    try {
+      const token = await this.service.pass(this.target);
+      if (!this.stopped) this.#open(token);
+    } catch (error) {
+      this.connecting = false;
+      if (error instanceof SignInError) this.on.fail(error);
+      else this.#retry(error.message);
+    }
+  }
+
+  #open(token) {
+    const socket = (this.newest = new WebSocket(`${SOCKET_URL}?access_token=${encodeURIComponent(token)}`));
+    socket.binaryType = "arraybuffer";
+    // The real settings are locked inside the pass; the protocol still needs a first message.
+    socket.onopen = () => socket.send(JSON.stringify({ setup: {} }));
+    socket.onmessage = ({ data }) => {
+      this.#receive(socket, JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data)));
+    };
+    socket.onclose = ({ reason }) => {
+      if (this.newest === socket) this.connecting = false;
+      if (this.socket === socket) this.socket = null;
+      else if (this.newest !== socket) return; // an old connection that was already replaced
+      this.#retry(reason);
+    };
+  }
+
+  #receive(socket, message) {
+    if (message.setupComplete) {
+      const old = this.socket;
+      this.socket = socket;
+      this.connecting = false;
+      this.failures = 0;
+      for (const chunk of this.waiting.splice(0)) this.send(chunk);
+      if (old) setTimeout(() => old.close(), LAST_WORDS_MS);
+      this.on.ready();
+    }
+    // Google ends each connection after about 10 minutes and warns first.
+    if (message.goAway) this.#connect();
+
+    const content = message.serverContent;
+    if (!content) return;
+    const { inputTranscription: heard, outputTranscription: translated } = content;
+    if (heard?.text) this.transcript.addSource(heard.text, heard.languageCode);
+    if (translated?.text) this.transcript.addTranslation(translated.text);
+    for (const part of content.modelTurn?.parts ?? []) {
+      if (part.inlineData && this.transcript.active) this.on.voice(part.inlineData.data);
+    }
+  }
+
+  async #retry(reason) {
+    if (this.stopped) return;
+    if (++this.failures >= MAX_FAILURES) {
+      this.on.fail(new Error(reason || "The connection was lost."));
+      return;
+    }
+    if (!this.socket) this.on.reconnecting();
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (this.failures - 1)));
+    this.#connect();
+  }
+}
+
+const CONTEXT_ROWS = 4;
+
+/** Checks finished rows against the recording. Keeps recent rows as context. */
+export class Checker {
+  history = [];
+
+  constructor(service, recording) {
+    this.service = service;
+    this.recording = recording;
+  }
+
+  /** Improves `row` in place. Returns false when the live version has to stay. */
+  async improve(row) {
+    const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
+    this.history = [...this.history, row].slice(-CONTEXT_ROWS);
+    try {
+      const { source, translation } = await this.service.check({
+        target: row.target,
+        audio: this.recording.clip(row.startedAt, row.heardAt),
+        heard: row.source,
+        context,
+      });
+      if (!source || !translation) return false;
+      Object.assign(row, { source, translation, checked: true });
+      return true;
+    } catch {
+      return false; // over the free limit or offline
+    }
+  }
+}

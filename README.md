@@ -1,2 +1,54 @@
-# translator
-Minimal live Japanese and English speech translator
+# Translator
+
+Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
+
+Open **https://redopzzz.github.io/translator/**, enter your access code, press **Start** and talk. It works out which language is being spoken. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+
+- <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
+- **Voice**: also speaks the translation. Use headphones, or the microphone may hear it and translate it again.
+- Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
+
+No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.
+
+## How it works
+
+```
+phone / PC  ──access code──▶  sign-in service (Cloudflare)  ── holds the Google key
+     │      ◀──15-minute pass──
+     │
+     ├──sound──▶  Gemini 3.5 Live Translate   first text while talking
+     └──finished sentence──▶  sign-in service ──▶  Gemini 3.8 Flash   corrected text
+```
+
+This repository and website are public, so neither contains a password or key. Without a valid access code the page can do nothing.
+
+## Setup (once)
+
+1. **Google key.** Create a free key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+2. **Sign-in service.** In the [Cloudflare dashboard](https://dash.cloudflare.com/) (free account) open **Workers & Pages**, choose **Create application**, import this GitHub repository, keep the name `translator`, and deploy.
+3. **Secrets.** In that Worker open **Settings → Variables and Secrets → Add**, type **Secret**, and add both, then deploy:
+   - `GEMINI_API_KEY`: the key from step 1
+   - `ACCESS_CODES`: one long random code per person, separated by commas. Codes under 16 characters are ignored.
+4. **Connect the page.** Put the Worker address (`https://translator.….workers.dev`) in [`config.js`](config.js).
+5. **Publish.** On GitHub open **Settings → Pages**, choose **Deploy from a branch**, `main`, `/ (root)`.
+
+To remove someone, delete their code from `ACCESS_CODES`. A pass they already hold stops within 15 minutes.
+
+## Cost and privacy
+
+- On Google's free tier it costs nothing, but Google may use the speech to improve its products, and there are daily limits (shown in AI Studio). When the second check runs out, the live text still works.
+- With billing turned on, Google does not use the speech that way. Live translation is about $0.04 a minute per direction, and the app listens in both directions.
+- The app does not save recordings or text. The last minute of sound stays in memory for the second check.
+
+## Measuring accuracy
+
+```
+eval/prepare.sh 10
+SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js
+```
+
+This plays real recordings with known translations through the app's own code and reports how much was heard wrong, how close the translation is to a human one, and the delay. The recordings are standard Japanese; `eval/run.js` explains how to add dialect recordings.
+
+## Changing the code
+
+There is nothing to build and nothing to install. Run the tests with `node --test` (Node 22 or newer). Record every change in [CHANGELOG.md](CHANGELOG.md).
