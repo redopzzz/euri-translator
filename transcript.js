@@ -8,6 +8,7 @@ const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
 
 const QUIET_MS = 1500; // a pause this long after a translation ends the row
 const WAIT_MS = 12000; // how long a row waits for its first translated words
+const LATE_MS = 5000; // how long after closing a row its last translated words may still arrive
 const LONG_SPEECH = { ja: 50, en: 130 }; // characters after which a sentence end closes the row
 
 /** Returns "ja", "en", or null when the text gives no clue (such as "…"). */
@@ -19,6 +20,7 @@ export function detectLanguage(text, code = "") {
 export class Transcript {
   heard = null; // language of the latest speech
   row = null;
+  #closed = null; // { row, time } of the latest closed row, until new speech starts
   #timer;
 
   /** `onRow(row)` runs when a visible row changes, `onClose(row)` once when it is complete. */
@@ -37,6 +39,7 @@ export class Transcript {
     // A row without speech, heard in the target language, is the model repeating the speaker.
     if (this.heard === this.target && !this.row?.source) this.row = null;
     this.heard = detectLanguage(text, code) ?? this.heard;
+    this.#closed = null;
     if (this.heard === null || this.heard === this.target) return;
 
     this.#append("source", text);
@@ -48,6 +51,15 @@ export class Transcript {
   }
 
   addTranslation(text) {
+    // The last words can arrive after a pause closed the row. They still belong to it.
+    if (!this.row && this.#closed && Date.now() - this.#closed.time < LATE_MS) {
+      const { row } = this.#closed;
+      this.#closed.time = Date.now();
+      if (row.checked || row.noise) return; // already replaced by the second check
+      row.translation += text;
+      this.onRow(row);
+      return;
+    }
     this.#append("translation", text);
   }
 
@@ -56,7 +68,9 @@ export class Transcript {
     const row = this.row;
     const visible = this.active;
     this.row = null;
-    if (row && visible) this.onClose(row);
+    if (!row || !visible) return;
+    this.#closed = { row, time: Date.now() };
+    this.onClose(row);
   }
 
   #append(field, text) {
