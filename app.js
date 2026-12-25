@@ -223,6 +223,7 @@ function fillLine(line, text) {
 
 async function finishRow(row, checker) {
   if (row.source) await checker.improve(row);
+  if (row.noise) return row.element?.remove();
   row.done = true;
   renderRow(row);
 }

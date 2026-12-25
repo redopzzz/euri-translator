@@ -1,0 +1,202 @@
+// Opens the real page in Chromium and uses it like a person would.
+// Google and the sign-in service are simulated, so this needs no key and proves
+// nothing about translation quality: eval/run.js measures that.
+//
+// Needs Playwright:  npm install --no-save playwright && npx playwright install chromium
+// Run:               npm run qa
+
+import test, { after, before, describe } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname } from "node:path";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ROOT = new URL("../", import.meta.url);
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const SERVICE = "https://qa.example.workers.dev";
+const CODE = "a-good-access-code";
+const SCREENS = { phone: { width: 375, height: 667 }, desktop: { width: 1280, height: 800 } };
+
+let browser;
+let site;
+
+before(async () => {
+  const server = createServer(async ({ url }, response) => {
+    const path = url === "/" ? "/index.html" : url;
+    const file = await readFile(new URL(`.${path}`, ROOT)).catch(() => null);
+    response.writeHead(file ? 200 : 404, { "Content-Type": TYPES[extname(path)] ?? "text/plain" }).end(file);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  site = { server, url: `http://127.0.0.1:${server.address().port}/` };
+  browser = await chromium.launch({
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  });
+});
+
+after(async () => {
+  await browser?.close();
+  site?.server.close();
+});
+
+/** A page with simulated services. `check` answers the second check. */
+async function open(t, { screen = "phone", signedIn = true, check = () => ({}), init } = {}) {
+  const context = await browser.newContext({ viewport: SCREENS[screen], permissions: ["microphone"] });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const errors = [];
+  const passes = [];
+  const sockets = [];
+  let sound = 0;
+  page.on("pageerror", (error) => errors.push(error.message));
+  if (signedIn) {
+    await page.addInitScript((code) => {
+      if (!sessionStorage.getItem("qa")) localStorage.setItem("translator-code", code);
+      sessionStorage.setItem("qa", "1");
+    }, CODE);
+  }
+  if (init) await page.addInitScript(init);
+  await page.route("**/config.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: `export const SERVICE_URL = "${SERVICE}";` }),
+  );
+  await page.route(`${SERVICE}/**`, (route) => {
+    const request = route.request();
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type" };
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (request.headers().authorization !== `Bearer ${CODE}`) return route.fulfill({ status: 401, headers, json: {} });
+    const body = request.postDataJSON();
+    if (request.url().endsWith("/check")) return route.fulfill({ headers, json: check(body) });
+    passes.push(body.target);
+    return route.fulfill({ headers, json: { token: body.target } });
+  });
+  await page.routeWebSocket(/generativelanguage/, (socket) => {
+    const target = new URL(socket.url()).searchParams.get("access_token");
+    sockets.push({ target, socket });
+    socket.onMessage((text) => {
+      const message = JSON.parse(text);
+      if (message.setup) socket.send(JSON.stringify({ setupComplete: {} }));
+      else if (message.realtimeInput?.audio) sound += message.realtimeInput.audio.data.length;
+    });
+  });
+  await page.goto(site.url);
+
+  const status = (text) => page.waitForFunction((want) => document.querySelector("#status").textContent.includes(want), text);
+  return {
+    page,
+    errors,
+    passes,
+    sockets,
+    status,
+    sound: () => sound,
+    rows: () => page.locator(".row").allInnerTexts(),
+    async start() {
+      await page.click("#start");
+      await status("Listening");
+    },
+    /** What the live model sends for one spoken sentence. */
+    hear(target, lang, source, translation) {
+      const { socket } = sockets.findLast((item) => item.target === target);
+      const send = (serverContent) => socket.send(JSON.stringify({ serverContent }));
+      send({ inputTranscription: { text: source, languageCode: lang } });
+      send({ outputTranscription: { text: translation } });
+    },
+  };
+}
+
+const waitForRows = (page, count) =>
+  page.waitForFunction((want) => document.querySelectorAll(".row").length === want, count);
+
+describe("page", { concurrency: 4 }, () => {
+  for (const screen of Object.keys(SCREENS)) {
+    test(`signs in, translates, marks guesses and signs out (${screen})`, async (t) => {
+      const checked = { source: "この[[電車]]、混んどるなあ。", translation: "This [[train]] is crowded." };
+      const app = await open(t, { screen, signedIn: false, check: () => checked });
+      const { page } = app;
+      await page.fill("#code", "wrong");
+      await page.click("#login button");
+      await page.getByText("not valid").waitFor();
+      await page.fill("#code", CODE);
+      await page.click("#login button");
+      await app.start();
+      app.hear("en", "ja", "このでんしゃ、混んどるなあ。", "This is crowded.");
+      await page.locator(".guess", { hasText: "train" }).waitFor();
+      assert.match((await app.rows())[0], /This train is crowded\./);
+      assert.ok(await page.isVisible("#legend"));
+      await page.waitForTimeout(500);
+      assert.ok(app.sound() > 0, "sound reaches the live model");
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+      assert.equal(wide, false, "nothing is cut off at the side");
+      await page.click("#start");
+      assert.equal(await page.textContent("#start"), "Start");
+      await page.click("#signOut");
+      assert.ok(await page.isVisible("#login"));
+      assert.equal(await page.locator(".row").count(), 0);
+      assert.deepEqual(app.errors, []);
+    });
+  }
+
+  test("removes a line that was only noise and keeps real speech", async (t) => {
+    const app = await open(t, {
+      check: ({ heard }) => (heard.includes("ガタン") ? { source: "", translation: "" } : { source: heard, translation: "Good morning." }),
+    });
+    await app.start();
+    app.hear("en", "ja", "おはよう。", "Morning.");
+    await app.page.getByText("Good morning.").waitFor();
+    app.hear("en", "ja", "ガタンガタン。", "Clunk.");
+    await waitForRows(app.page, 2);
+    await waitForRows(app.page, 1);
+    assert.match((await app.rows())[0], /Good morning\./);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("keeps the live text when the second check fails", async (t) => {
+    const app = await open(t, { check: () => ({ error: "over the limit" }) });
+    await app.start();
+    app.hear("en", "ja", "おはよう。", "Morning.");
+    await waitForRows(app.page, 1);
+    await app.page.waitForTimeout(2200);
+    assert.match((await app.rows())[0], /Morning\./);
+  });
+
+  test("starts with Japanese to English, switches while listening and remembers it", async (t) => {
+    const app = await open(t);
+    const { page } = app;
+    assert.equal(await page.inputValue("#direction"), "en");
+    await app.start();
+    assert.deepEqual(app.passes, ["en"]);
+    app.hear("en", "en", "Hello there.", "Hello there.");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".row").count(), 0, "the other language is ignored");
+    await page.selectOption("#direction", "both");
+    await app.status("Listening");
+    assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"]);
+    await page.reload();
+    assert.equal(await page.inputValue("#direction"), "both");
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("reconnects before Google ends a connection", async (t) => {
+    const app = await open(t);
+    await app.start();
+    app.sockets[0].socket.send(JSON.stringify({ goAway: { timeLeft: "50s" } }));
+    await app.page.waitForTimeout(800);
+    assert.equal(app.sockets.length, 2);
+    app.hear("en", "ja", "まだ聞こえる？", "Can you still hear me?");
+    await waitForRows(app.page, 1);
+  });
+
+  const noMicrophone = {
+    "is blocked": [() => (navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("x", "NotAllowedError"); }), "is blocked"],
+    "is missing": [() => Object.defineProperty(navigator, "mediaDevices", { value: undefined }), "cannot use the microphone"],
+    "is never asked for": [() => (navigator.mediaDevices.getUserMedia = () => new Promise(() => {})), "Allow the microphone"],
+  };
+  for (const [name, [init, message]] of Object.entries(noMicrophone)) {
+    test(`explains what to do when the microphone ${name}`, async (t) => {
+      const app = await open(t, { init });
+      await app.page.click("#start");
+      await app.status(message);
+      assert.deepEqual(app.errors, []);
+    });
+  }
+});

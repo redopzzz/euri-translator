@@ -203,7 +203,7 @@ export class Checker {
     this.recording = recording;
   }
 
-  /** Improves `row` in place. Returns false when the live version has to stay. */
+  /** Improves `row` in place, or marks it as noise. Returns false when the live version has to stay. */
   async improve(row) {
     const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
     this.history = [...this.history, row].slice(-CONTEXT_ROWS);
@@ -214,6 +214,11 @@ export class Checker {
         heard: row.source,
         context,
       });
+      if (source === "" && translation === "") {
+        row.noise = true; // nobody was speaking
+        this.history = this.history.filter((item) => item !== row);
+        return true;
+      }
       if (!source || !translation) return false;
       Object.assign(row, { source, translation, checked: true });
       return true;
