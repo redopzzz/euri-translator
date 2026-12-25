@@ -12,7 +12,7 @@ const LAST_WORDS_MS = 5000; // how long a finished connection may still deliver 
 const RATE = 16000;
 const CHUNK_MS = 100;
 const RECORDING_CHUNKS = 600; // keep the last minute in memory for the second check
-const LEAD_MS = 3000; // text arrives after the sound, so start the clip earlier
+const LEAD_MS = 6000; // text arrives 3 to 5 s after the sound, so start the clip earlier
 const MAX_CLIP_CHUNKS = 250;
 
 export class SignInError extends Error {}
@@ -101,7 +101,7 @@ export class Session {
   connecting = false;
   stopped = false;
 
-  /** `on` has: row, close, voice, ready, reconnecting, fail. */
+  /** `on` has: row, close, voice, ready, reconnecting, fail, and optionally heard(language). */
   constructor(service, target, on) {
     this.service = service;
     this.target = target;
@@ -173,7 +173,10 @@ export class Session {
     const content = message.serverContent;
     if (!content) return;
     const { inputTranscription: heard, outputTranscription: translated } = content;
-    if (heard?.text) this.transcript.addSource(heard.text, heard.languageCode);
+    if (heard?.text) {
+      this.transcript.addSource(heard.text, heard.languageCode);
+      this.on.heard?.(this.transcript.heard);
+    }
     if (translated?.text) this.transcript.addTranslation(translated.text);
     for (const part of content.modelTurn?.parts ?? []) {
       if (part.inlineData && this.transcript.active) this.on.voice(part.inlineData.data);
@@ -203,7 +206,7 @@ export class Checker {
     this.recording = recording;
   }
 
-  /** Improves `row` in place, or marks it as noise. Returns false when the live version has to stay. */
+  /** Improves `row` in place. Returns false when the live version has to stay. */
   async improve(row) {
     const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
     this.history = [...this.history, row].slice(-CONTEXT_ROWS);
@@ -215,11 +218,6 @@ export class Checker {
         live: row.translation,
         context,
       });
-      if (source === "" && translation === "") {
-        row.noise = true; // nobody was speaking
-        this.history = this.history.filter((item) => item !== row);
-        return true;
-      }
       if (!source || !translation) return false;
       Object.assign(row, { source, translation, checked: true });
       return true;

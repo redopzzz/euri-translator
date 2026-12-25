@@ -83,7 +83,7 @@ async function start() {
     if (running !== run) return release(run);
 
     const onReady = () => {
-      if (running === run && run.sessions.every((session) => session.socket)) setStatus("Listening…");
+      if (running === run && run.sessions.every((session) => session.socket)) setStatus(listening());
     };
     const onFail = (error) => {
       if (running !== run) return;
@@ -98,6 +98,7 @@ async function start() {
       close: (row) => finishRow(row, checker),
       voice: play,
       ready: onReady,
+      heard: (language) => running === run && setStatus(listening(language)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
       fail: onFail,
     };
@@ -113,10 +114,12 @@ async function start() {
     run.mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0 });
     run.mic.port.onmessage = ({ data }) => {
       const bytes = new Uint8Array(data);
+      run.sound(new Int16Array(data));
       recording.add(bytes);
       const chunk = toBase64(bytes);
       for (const session of run.sessions) session.send(chunk);
     };
+    run.sound = watchSound(run);
     run.source.connect(run.mic);
     run.stream.getAudioTracks()[0].onended = () => running === run && stop("The microphone was disconnected.");
     keepScreenOn();
@@ -135,11 +138,47 @@ function stop(message = "") {
 }
 
 function release(run) {
+  clearInterval(run.watch);
+  $("level").value = 0;
   run.source?.disconnect();
   if (run.mic) run.mic.port.onmessage = null;
   run.stream?.getTracks().forEach((track) => track.stop());
   run.sessions.forEach((session) => session.stop());
   run.lock?.release();
+}
+
+const NO_SOUND_MS = 6000;
+const SILENT = 30; // of 32768: quieter than any speech
+
+/** Shows how loud the microphone is, and says so when no sound arrives. */
+function watchSound(run) {
+  let lastSound = Date.now();
+  let warned = false;
+  run.watch = setInterval(() => {
+    if (Date.now() - lastSound < NO_SOUND_MS) return;
+    // Phones pause the microphone for calls, Siri or a changed microphone mode.
+    audio.resume();
+    $("level").value = 0;
+    warned = true;
+    setStatus("Not hearing anything. If someone is talking, press Stop, then Start.");
+  }, 1000);
+  return (samples) => {
+    let loudest = 0;
+    for (const sample of samples) loudest = Math.max(loudest, Math.abs(sample));
+    $("level").value = Math.sqrt(loudest / 32768);
+    if (loudest < SILENT) return;
+    lastSound = Date.now();
+    if (warned) setStatus(listening());
+    warned = false;
+  };
+}
+
+/** The status line while listening. `heard` is the language of the latest speech. */
+function listening(heard) {
+  const target = $("direction").value;
+  if (target === "both") return "Listening…";
+  const [from, to] = target === "en" ? ["Japanese", "English"] : ["English", "Japanese"];
+  return heard === target ? `Hearing ${to}. Change the direction below to translate it.` : `Listening for ${from}…`;
 }
 
 async function keepScreenOn() {
@@ -223,7 +262,6 @@ function fillLine(line, text) {
 
 async function finishRow(row, checker) {
   if (row.source) await checker.improve(row);
-  if (row.noise) return row.element?.remove();
   row.done = true;
   renderRow(row);
 }
