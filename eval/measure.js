@@ -17,13 +17,17 @@ function startOfSpeech(pcm) {
 /** Plays one clip { name, lang, said, meaning, pcm } at normal speed and scores it. */
 export async function measure(service, { name, lang, said, meaning, pcm }) {
   const problems = [];
+  const models = [];
   const watched = {
     pass: (target) => service.pass(target),
     check: (request) =>
-      service.check(request).catch((error) => {
-        problems.push(error.message);
-        throw error;
-      }),
+      service.check(request).then(
+        (answer) => (models.push(answer.model), answer),
+        (error) => {
+          problems.push(error.message);
+          throw error;
+        },
+      ),
   };
   const recording = new Recording();
   const checker = new Checker(watched, recording);
@@ -83,6 +87,7 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
     live: { source: join(before, "source"), translation: join(before, "translation") },
     checked: { source: join(spoken, "source"), translation: join(spoken, "translation") },
     problems,
+    models,
     allChecked: checked.length > 0 && checked.every(Boolean),
     firstWordsSeconds: firstWords ? Math.max(0, firstWords - speechStart) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
@@ -117,7 +122,7 @@ export function summary(results) {
 }
 
 /** One clip in full: what was said, what the app showed, and any errors. */
-export function details({ name, said, meaning, live, checked, problems }) {
+export function details({ name, said, meaning, live, checked, models, problems, firstWordsSeconds, finalSeconds }) {
   return [
     name,
     `  said     ${said || "(nobody speaks)"}`,
@@ -125,6 +130,7 @@ export function details({ name, said, meaning, live, checked, problems }) {
     `  correct  ${meaning}`,
     `  live     ${live.translation}`,
     `  checked  ${checked.translation}`,
+    `  model    ${models.join(", ") || "none"}, first words ${firstWordsSeconds?.toFixed(1)} s, final ${finalSeconds?.toFixed(1)} s`,
     ...problems.map((problem) => `  problem  ${problem}`),
   ].join("\n");
 }

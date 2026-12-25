@@ -1,8 +1,7 @@
 // The accuracy test in the browser. It uses the sign-in from the main page.
 
 import { SERVICE_URL } from "../config.js";
-import { Service } from "../live.js";
-import { details, measure, summary } from "./measure.js";
+import { details, summary } from "./measure.js";
 
 const RATE = 16000;
 const NOISY = ["ja-1530", "ja-1596", "en-1562"]; // played a second time with noise
@@ -54,28 +53,29 @@ async function run() {
   $("run").disabled = true;
   $("report").textContent = "";
   $("progress").textContent = "Loading the recordings…";
+  let worker;
   try {
     const clips = await loadClips();
-    const total = clips.length;
     const results = [];
     const failed = [];
-    const service = new Service(SERVICE_URL, code);
-    const show = () => ($("progress").textContent = `${results.length + failed.length} of ${total} done`);
-    show();
-    // One at a time, like a real conversation: several at once make Google slower.
-    for (const clip of clips) {
-      try {
-        results.push({ ...(await measure(service, clip)), group: clip.group });
-      } catch (error) {
-        failed.push(`${clip.name}: ${error.message}`);
-      }
-      show();
-    }
-    $("progress").textContent = failed.length ? `Finished, but ${failed.length} of ${total} failed.` : "Finished.";
+    worker = new Worker("worker.js", { type: "module" });
+    await new Promise((finish, stop) => {
+      worker.onerror = () => stop(new Error("the test could not run in this browser"));
+      worker.onmessage = ({ data }) => {
+        if (data.finished) return finish();
+        if (data.result) results.push(data.result);
+        else failed.push(data.failed);
+        $("progress").textContent = `${results.length + failed.length} of ${clips.length} done`;
+      };
+      worker.postMessage({ url: SERVICE_URL, code, clips });
+      $("progress").textContent = `0 of ${clips.length} done`;
+    });
+    $("progress").textContent = failed.length ? `Finished, but ${failed.length} of ${clips.length} failed.` : "Finished.";
     $("report").textContent = [summary(results), ...failed.map((line) => `failed: ${line}`), ...results.map(details)].join("\n\n");
   } catch (error) {
     $("progress").textContent = `Stopped: ${error.message}`;
   }
+  worker?.terminate();
   $("run").disabled = false;
 }
 

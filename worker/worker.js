@@ -141,15 +141,17 @@ async function check(input, env) {
   }
   const body = checkRequest(input);
   let last;
+  let used;
   for (const [i, model] of CHECK_MODELS.entries()) {
     last = await askGoogle(`models/${model}:generateContent`, body, env, CHECK_SECONDS[i]);
+    used = model;
     if (last.ok) break;
   }
   if (!last.ok) return refused(last.status);
   try {
     const parts = last.result.candidates[0].content.parts;
     const { source, translation } = JSON.parse(parts.map((part) => part.text ?? "").join(""));
-    return reply(200, { source, translation });
+    return reply(200, { source, translation, model: used });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }
