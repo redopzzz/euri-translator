@@ -1,0 +1,13 @@
+# Versions
+
+Version numbers follow [Semantic Versioning](https://semver.org): fixes raise the last number, new features the middle one, and changes that need a new setup the first.
+
+To release: add an entry here, change `version` in `package.json`, merge to `main`, then create a GitHub release with the tag `vX.Y.Z`.
+
+## 1.0.0 (not released yet)
+
+- Live translation between Japanese and English, both directions at once.
+- Second check of each sentence for dialects and unclear words, with guesses marked.
+- Optional spoken translation.
+- Sign-in with a personal access code.
+- Accuracy and delay test.

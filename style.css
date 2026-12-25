@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfbfa, #141516);
+  --ink: light-dark(#17191c, #f1f1ef);
+  --soft: light-dark(#5f656d, #a0a6ae);
+  --line: light-dark(#dcdedf, #303336);
+  --accent: #c8321f;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+}
+button, input {
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  padding: 0 1rem;
+}
+button { cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#login {
+  display: grid;
+  gap: .75rem;
+  max-width: 22rem;
+  margin: 0 auto;
+  padding: 22vh 1.25rem 2rem;
+}
+#login h1 { margin: 0 0 .75rem; font-size: 1.75rem; }
+#loginError { margin: 0; min-height: 1.5em; }
+#login button, #start { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+#app { height: 100dvh; display: flex; flex-direction: column; }
+#log { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+#rows, #empty, footer { width: 100%; max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
+#empty { padding-top: 30vh; text-align: center; color: var(--soft); }
+.row { padding: 1rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.row p { margin: 0; }
+.source { color: var(--soft); }
+.translation { font-size: clamp(1.35rem, 1.1rem + 1.4vw, 1.9rem); line-height: 1.4; }
+.guess { text-decoration: underline dotted var(--accent) 2px; text-underline-offset: .2em; }
+.guess::after { content: "?"; color: var(--accent); }
+
+#legend { margin: 0; text-align: center; font-size: .875rem; }
+footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
+#status { margin: 0 0 .5rem; min-height: 1.5em; text-align: center; color: var(--soft); }
+.buttons { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .5rem; }
+.buttons button { padding: 0 .25rem; }
+#voice[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }

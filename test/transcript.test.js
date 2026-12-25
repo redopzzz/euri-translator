@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Transcript, detectLanguage } from "../transcript.js";
+
+function setup(t, target) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const rows = new Set();
+  const closed = [];
+  const transcript = new Transcript(target, (row) => rows.add(row), (row) => closed.push(row));
+  const shown = () => [...rows].map(({ source, translation }) => [source, translation]);
+  return { transcript, shown, closed, wait: (ms) => t.mock.timers.tick(ms) };
+}
+
+test("detects the spoken language", () => {
+  assert.equal(detectLanguage("駅はどこですか"), "ja");
+  assert.equal(detectLanguage("AI", "ja-JP"), "ja");
+  assert.equal(detectLanguage("Hello"), "en");
+  assert.equal(detectLanguage("…"), null);
+});
+
+test("pairs speech with its translation", (t) => {
+  const { transcript, shown } = setup(t, "en");
+  transcript.addSource("駅は");
+  transcript.addSource("どこ？");
+  transcript.addTranslation("Where is ");
+  transcript.addTranslation("the station?");
+  assert.deepEqual(shown(), [["駅はどこ？", "Where is the station?"]]);
+});
+
+test("hides speech already in the target language, even if the model repeats it", (t) => {
+  const { transcript, shown } = setup(t, "en");
+  transcript.addSource("Hello there");
+  transcript.addTranslation("Hello there");
+  assert.deepEqual(shown(), []);
+  assert.equal(transcript.active, false);
+});
+
+test("a quick reply in the other language does not cut off a translation", (t) => {
+  const { transcript, shown } = setup(t, "en");
+  transcript.addSource("ありがとう");
+  transcript.addSource("No problem");
+  transcript.addTranslation("Thank you");
+  assert.deepEqual(shown(), [["ありがとう", "Thank you"]]);
+});
+
+test("waits for a slow translation but starts a new row after a pause", (t) => {
+  const { transcript, shown, wait } = setup(t, "ja");
+  transcript.addSource("Good morning.");
+  wait(8000);
+  transcript.addTranslation("おはようございます。");
+  wait(4000);
+  transcript.addSource("How are you?");
+  assert.deepEqual(shown(), [["Good morning.", "おはようございます。"], ["How are you?", ""]]);
+});
+
+test("a hidden repeat does not leak into the next row", (t) => {
+  const { transcript, shown, wait } = setup(t, "en");
+  transcript.addSource("Hello");
+  transcript.addTranslation("Hello");
+  wait(500);
+  transcript.addSource("こんにちは");
+  transcript.addTranslation("Good afternoon");
+  assert.deepEqual(shown(), [["こんにちは", "Good afternoon"]]);
+});
+
+test("closes long speech at a sentence end, so it is checked without waiting for a pause", (t) => {
+  const { transcript, shown, closed } = setup(t, "en");
+  transcript.addSource(`${"とても長い話".repeat(10)}。`);
+  assert.equal(closed.length, 1);
+  transcript.addSource("次の文");
+  assert.equal(shown().length, 2);
+});
+
+test("closes each visible row once, and never a hidden one", (t) => {
+  const { transcript, closed, wait } = setup(t, "en");
+  transcript.addSource("おおきに");
+  transcript.addTranslation("Thanks");
+  wait(20000);
+  transcript.addSource("Hello");
+  transcript.addTranslation("Hello");
+  wait(20000);
+  assert.deepEqual(closed.map(({ source }) => source), ["おおきに"]);
+});

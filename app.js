@@ -1,0 +1,215 @@
+import { SERVICE_URL } from "./config.js";
+import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
+
+const CODE_KEY = "translator-code";
+const $ = (id) => document.getElementById(id);
+
+let audio; // AudioContext, created on the first Start
+let running = null; // { sessions, stream, source, mic, lock }
+let playUntil = 0;
+let voiceOn = false;
+
+/* ---------- Sign-in ---------- */
+
+function showScreen(message = "") {
+  const signedIn = Boolean(localStorage.getItem(CODE_KEY));
+  $("login").hidden = signedIn;
+  $("app").hidden = !signedIn;
+  $("loginError").textContent = SERVICE_URL ? message : "Setup is not finished: add the service address to config.js.";
+}
+
+function signOut(message) {
+  for (const session of running?.sessions ?? []) session.transcript.onRow = session.transcript.onClose = () => {};
+  stop();
+  localStorage.removeItem(CODE_KEY);
+  $("rows").replaceChildren();
+  $("empty").hidden = false;
+  $("legend").hidden = true;
+  showScreen(message);
+}
+
+$("login").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!SERVICE_URL) return;
+  const button = $("login").querySelector("button");
+  button.disabled = true;
+  $("loginError").textContent = "";
+  try {
+    const code = $("code").value.trim();
+    await new Service(SERVICE_URL, code).pass("en");
+    localStorage.setItem(CODE_KEY, code);
+    $("code").value = "";
+    showScreen();
+  } catch (error) {
+    $("loginError").textContent =
+      error instanceof TypeError ? "Could not reach the sign-in service. Check your connection." : error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+/* ---------- Start and stop ---------- */
+
+async function start() {
+  const run = (running = { sessions: [] });
+  setButton();
+  setStatus("Starting…");
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot use the microphone here.");
+    audio ??= new AudioContext();
+    audio.resume(); // must happen during the tap, or phones stay silent
+    run.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    audio.micReady ??= audio.audioWorklet.addModule("mic-worklet.js");
+    await audio.micReady;
+    if (running !== run) return release(run);
+
+    const onReady = () => {
+      if (running === run && run.sessions.every((session) => session.socket)) setStatus("Listening…");
+    };
+    const onFail = (error) => {
+      if (running !== run) return;
+      if (error instanceof SignInError) signOut(error.message);
+      else stop(`Stopped: ${error.message}`);
+    };
+    const service = new Service(SERVICE_URL, localStorage.getItem(CODE_KEY));
+    const recording = new Recording();
+    const checker = new Checker(service, recording);
+    const on = {
+      row: renderRow,
+      close: (row) => finishRow(row, checker),
+      voice: play,
+      ready: onReady,
+      reconnecting: () => running === run && setStatus("Reconnecting…"),
+      fail: onFail,
+    };
+    run.sessions = ["en", "ja"].map((target) => new Session(service, target, on));
+
+    run.source = audio.createMediaStreamSource(run.stream);
+    run.mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0 });
+    run.mic.port.onmessage = ({ data }) => {
+      const bytes = new Uint8Array(data);
+      recording.add(bytes);
+      const chunk = toBase64(bytes);
+      for (const session of run.sessions) session.send(chunk);
+    };
+    run.source.connect(run.mic);
+    run.stream.getAudioTracks()[0].onended = () => running === run && stop("The microphone was disconnected.");
+    keepScreenOn();
+  } catch (error) {
+    if (running !== run) return release(run);
+    stop(error.name === "NotAllowedError" ? "Allow the microphone in your browser, then press Start." : error.message);
+  }
+}
+
+function stop(message = "") {
+  const run = running;
+  running = null;
+  if (run) release(run);
+  setButton();
+  setStatus(message);
+}
+
+function release(run) {
+  run.source?.disconnect();
+  if (run.mic) run.mic.port.onmessage = null;
+  run.stream?.getTracks().forEach((track) => track.stop());
+  run.sessions.forEach((session) => session.stop());
+  run.lock?.release();
+}
+
+async function keepScreenOn() {
+  const run = running;
+  try {
+    const lock = await navigator.wakeLock?.request("screen");
+    if (running === run) run.lock = lock;
+    else lock?.release();
+  } catch {
+    // Not supported or refused: the screen may turn off, nothing else breaks.
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !running) return;
+  audio?.resume();
+  keepScreenOn();
+});
+
+/* ---------- Sound ---------- */
+
+// Plays the translated voice: 24 kHz, 16-bit, mono.
+function play(base64) {
+  if (!voiceOn) return;
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
+  const buffer = audio.createBuffer(1, samples.length, 24000);
+  buffer.copyToChannel(samples, 0);
+  const node = audio.createBufferSource();
+  node.buffer = buffer;
+  node.connect(audio.destination);
+  playUntil = Math.max(playUntil, audio.currentTime + 0.05);
+  node.start(playUntil);
+  playUntil += buffer.duration;
+}
+
+/* ---------- Screen ---------- */
+
+function setStatus(text) {
+  $("status").textContent = text;
+}
+
+function setButton() {
+  $("start").textContent = running ? "Stop" : "Start";
+}
+
+function renderRow(row) {
+  const log = $("log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  if (!row.element) {
+    row.element = document.createElement("div");
+    row.element.className = "row";
+    for (const [name, lang] of [["source", row.target === "en" ? "ja" : "en"], ["translation", row.target]]) {
+      const line = document.createElement("p");
+      line.className = name;
+      line.lang = lang;
+      row.element.append(line);
+    }
+    $("empty").hidden = true;
+    $("rows").append(row.element);
+  }
+  fillLine(row.element.children[0], row.source);
+  fillLine(row.element.children[1], row.translation || (row.done ? "" : "…"));
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+// The second check wraps words it had to guess in [[ ]]. Show those as guesses.
+function fillLine(line, text) {
+  line.replaceChildren(
+    ...text.trim().split(/\[\[(.+?)\]\]/s).map((part, i) => {
+      if (i % 2 === 0) return part;
+      const guess = document.createElement("span");
+      guess.className = "guess";
+      guess.title = "Unclear in the recording: this is a guess";
+      guess.textContent = part;
+      return guess;
+    }),
+  );
+  if (line.querySelector(".guess")) $("legend").hidden = false;
+}
+
+async function finishRow(row, checker) {
+  if (row.source) await checker.improve(row);
+  row.done = true;
+  renderRow(row);
+}
+
+$("start").addEventListener("click", () => (running ? stop() : start()));
+$("signOut").addEventListener("click", () => signOut());
+$("voice").addEventListener("click", () => {
+  voiceOn = !voiceOn;
+  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn);
+});
+
+showScreen();
