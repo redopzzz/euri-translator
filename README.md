@@ -10,6 +10,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. With both directions on, use headphones, or the microphone may hear it and translate it again.
+- Casual speech, slang and trend words are understood by the second check. The list of trend words is in [`worker/slang.js`](worker/slang.js); update it when new words appear.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
 No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.

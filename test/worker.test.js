@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { SLANG } from "../worker/slang.js";
 import worker from "../worker/worker.js";
 
 const env = { GEMINI_API_KEY: "key", ACCESS_CODES: "short, johns-long-access-code,日本語でもいい長いアクセスコード" };
@@ -125,4 +126,15 @@ test("each check model is different, so a used-up free limit never stops the oth
   const urls = google.mock.calls.map(({ arguments: [url] }) => url);
   assert.equal(urls.length, 3);
   assert.equal(new Set(urls).size, 3);
+});
+
+test("knows Japanese slang when translating from Japanese, and leaves the list out otherwise", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "メロい", translation: "Dreamy" }));
+  for (const target of ["en", "ja"]) await call("johns-long-access-code", { ...row, target }, env, "/check");
+  const [fromJapanese, fromEnglish] = google.mock.calls.map(
+    ({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text,
+  );
+  assert.match(fromJapanese, /ドパガキ: /);
+  assert.doesNotMatch(fromEnglish, /ドパガキ/);
+  for (const line of SLANG.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
