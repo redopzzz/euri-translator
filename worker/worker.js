@@ -9,6 +9,8 @@
 //   GEMINI_API_KEY  your Google AI Studio key
 //   ACCESS_CODES    one code per person, separated by commas, 16+ characters each
 
+import { SLANG } from "./slang.js";
+
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
@@ -100,6 +102,11 @@ Return, in this order:
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
 Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Tohoku, Tsugaru, Kagoshima, Hiroshima, Nagoya or Okinawan. Keep the dialect words in "source" as spoken. Translate what they mean in that dialect, not what a similar standard word means.
+
+Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${target === "en" ? `
+
+Slang and trend words, as "word: meaning". The rough transcript often writes a new word as an ordinary one that sounds alike. Use a meaning only when that word was really said in that sense, and fit it into natural English:
+${SLANG}` : " Use current everyday Japanese, and slang only when the speaker uses slang."}
 
 Unclear words: when a word is mumbled, cut off or covered by noise, work out the most likely word from the sound, the sentence and the earlier lines. Put each such guess in double square brackets in "source" and "translation", for example [[station]]. Mark only real guesses.
 
