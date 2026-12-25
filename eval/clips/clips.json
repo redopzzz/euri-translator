@@ -1,0 +1,44 @@
+[
+  {
+    "name": "ja-1530",
+    "lang": "ja",
+    "said": "ここは火曜日に伐採される予定だったが、裁判所による緊急判決によって救われました。",
+    "meaning": "It had been scheduled to be cut down on Tuesday, but was saved after an emergency court ruling."
+  },
+  {
+    "name": "ja-1554",
+    "lang": "ja",
+    "said": "彼はWi-Fiで鳴るドアベルを作ったそうです。",
+    "meaning": "He built a WiFi door bell, he said."
+  },
+  {
+    "name": "ja-1596",
+    "lang": "ja",
+    "said": "自然主義者や哲学者たちは、古典書、特にラテン語で書かれた聖書に注目していました。",
+    "meaning": "Naturalists and philosophers focused on classical texts and, in particular, on the Bible in Latin."
+  },
+  {
+    "name": "ja-1619",
+    "lang": "ja",
+    "said": "しかし、カタルーニャ語が第一公用語として法律で定められているため、ほとんどの標識がカタルーニャ語のみで表示されています。",
+    "meaning": "However, most signs are indicated only in Catalan because it is established by law as the first official language."
+  },
+  {
+    "name": "en-1544",
+    "lang": "en",
+    "said": "Insects were the first animals to take to the air. Their ability to fly helped them evade enemies more easily and find food and mates more efficiently.",
+    "meaning": "昆虫は空を飛んだ最初の動物でした。空を飛ぶ能力は、敵を回避したり、餌や仲間を効率よく見つけるのに役立ちました。"
+  },
+  {
+    "name": "en-1562",
+    "lang": "en",
+    "said": "This became common practice, but the iron caused more wear on the wooden wheels of the wagons.",
+    "meaning": "これが一般的になりましたが、鉄は馬車の木製車輪の摩耗が進む原因になりました。"
+  },
+  {
+    "name": "en-1638",
+    "lang": "en",
+    "said": "Safaris are perhaps the greatest tourism draw in Africa and the highlight for many visitors.",
+    "meaning": "サファリはおそらくアフリカで最高の観光名所であり、多くの観光客にとって観光の目玉です。"
+  }
+]

@@ -56,3 +56,7 @@ footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 .buttons { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .5rem; }
 .buttons button { padding: 0 .25rem; }
 #voice[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+
+#eval { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
+#eval a { color: inherit; }
+#report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
