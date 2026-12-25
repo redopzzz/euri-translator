@@ -5,6 +5,7 @@ Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
 Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
+- Background sounds such as music, traffic or machines are filtered. A line that came only from noise disappears after the second check. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - **Voice**: also speaks the translation. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
@@ -37,7 +38,7 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 ## Cost and privacy
 
 - On Google's free tier it costs nothing, but Google may use the speech to improve its products, and there are daily limits (shown in AI Studio). When the second check runs out, the live text still works.
-- With billing turned on, Google does not use the speech that way. Live translation is about $0.04 a minute per direction, and the app listens in both directions.
+- With billing turned on, Google does not use the speech that way. Live translation is about $0.04 a minute for each direction that is turned on.
 - The app does not save recordings or text. The last minute of sound stays in memory for the second check.
 
 ## Measuring accuracy

@@ -70,6 +70,7 @@ async function play([file, lang, said, meaning]) {
   const checked = await Promise.all(checks);
 
   const join = (items, field) => [...items].map((row) => row[field]).join(" ");
+  const spoken = [...rows].filter((row) => !row.noise);
   const before = [...rows].map((row) => live.get(row) ?? row);
   return {
     file,
@@ -77,7 +78,7 @@ async function play([file, lang, said, meaning]) {
     said,
     meaning,
     live: { source: join(before, "source"), translation: join(before, "translation") },
-    checked: { source: join(rows, "source"), translation: join(rows, "translation") },
+    checked: { source: join(spoken, "source"), translation: join(spoken, "translation") },
     allChecked: checked.length > 0 && checked.every(Boolean),
     firstWordsSeconds: firstWords ? (firstWords - started) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
