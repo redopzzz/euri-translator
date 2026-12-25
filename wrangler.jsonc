@@ -5,5 +5,9 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   // At most 60 requests a minute from one address, which also stops code guessing.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }]
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  // Test copies that Cloudflare builds for pull requests. They have no secrets, so they refuse everyone.
+  "previews": {
+    "ratelimits": [{ "name": "LIMIT", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }]
+  }
 }

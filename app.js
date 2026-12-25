@@ -50,17 +50,33 @@ $("login").addEventListener("submit", async (event) => {
 
 /* ---------- Start and stop ---------- */
 
+const MIC_HELP = {
+  missing: "This app cannot use the microphone. Open this page in Chrome or Safari.",
+  waiting: "Allow the microphone. No question on screen? On iPhone: Settings > Apps > your browser > Microphone.",
+  NotAllowedError:
+    "The microphone is blocked. Allow it in your browser's settings. On iPhone: Settings > Apps > your browser > Microphone.",
+  NotFoundError: "No microphone was found.",
+  NotReadableError: "Another app is using the microphone. Close it, then press Start.",
+};
+
 async function start() {
   const run = (running = { sessions: [] });
   setButton();
   setStatus("Starting…");
   try {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot use the microphone here.");
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error(MIC_HELP.missing);
     audio ??= new AudioContext();
     audio.resume(); // must happen during the tap, or phones stay silent
-    run.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
+    // Some in-app browsers never ask and never answer, so explain what to do.
+    const noQuestion = setTimeout(() => running === run && setStatus(MIC_HELP.waiting), 4000);
+    try {
+      run.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } finally {
+      clearTimeout(noQuestion);
+    }
+    if (running === run) setStatus("Connecting…");
     audio.micReady ??= audio.audioWorklet.addModule("mic-worklet.js");
     await audio.micReady;
     if (running !== run) return release(run);
@@ -99,7 +115,7 @@ async function start() {
     keepScreenOn();
   } catch (error) {
     if (running !== run) return release(run);
-    stop(error.name === "NotAllowedError" ? "Allow the microphone in your browser, then press Start." : error.message);
+    stop(MIC_HELP[error.name] ?? error.message);
   }
 }
 
