@@ -213,6 +213,10 @@ describe("page", { concurrency: 4 }, () => {
     await page.check("#personAgreed");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(wide, false, "nothing is cut off at the side");
+    await page.click("#personCancel");
+    await page.locator(".person", { hasText: "Person 2" }).click(); // spoke only once
+    await page.fill("#personName", "Mori");
+    await page.check("#personAgreed");
     await page.click("#personSave");
     await page.getByText("Not enough speech yet").waitFor();
     await page.click("#personCancel");
