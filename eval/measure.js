@@ -2,6 +2,7 @@
 // Used by run.js (command line) and page.js (browser).
 
 import { Checker, Recording, Session, toBase64 } from "../live.js";
+import { Timeline } from "../voices/timeline.js";
 import { chrF, hearingError } from "./score.js";
 
 const CHUNK_BYTES = 3200; // 100 ms
@@ -15,7 +16,7 @@ function startOfSpeech(pcm) {
 }
 
 /** Plays one clip { name, lang, said, meaning, pcm } at normal speed and scores it. */
-export async function measure(service, { name, lang, said, meaning, pcm }) {
+export async function measure(service, { name, lang, said, meaning, must = [], pcm }) {
   const problems = [];
   const models = [];
   const watched = {
@@ -87,6 +88,10 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
     checked: { source: join(rows, "source"), translation: join(rows, "translation") },
     problems,
     models,
+    unsure: [...rows].some((row) => row.unsure),
+    // Facts that must be right, such as numbers and "not". Each is a pattern to find in the translation.
+    missing: must.filter((fact) => !new RegExp(fact, "i").test(plain(join(rows, "translation")))),
+    facts: must.length,
     allChecked: checked.length > 0 && checked.every(Boolean),
     firstWordsSeconds: firstWords ? Math.max(0, firstWords - speechStart) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
@@ -98,6 +103,8 @@ export async function measure(service, { name, lang, said, meaning, pcm }) {
   }
   return result;
 }
+
+const plain = (text) => text.replace(/\[\[|\]\]/g, "").replaceAll("’", "'");
 
 const average = (items, pick) => {
   const values = items.map(pick).filter((value) => value !== null);
@@ -115,13 +122,16 @@ export function summary(results) {
     }
     const [first, final] = ["firstWordsSeconds", "finalSeconds"].map((name) => average(set, (result) => result[name]));
     lines.push(`  first words ${first} s after speech starts, final text ${final} s after speech ends`);
-    lines.push(`  second check worked on ${set.filter((result) => result.allChecked).length} of ${set.length}`);
+    const count = (pick) => set.reduce((sum, result) => sum + pick(result), 0);
+    const facts = count((result) => result.facts);
+    if (facts) lines.push(`  facts right ${facts - count(({ missing }) => missing.length)} of ${facts}`);
+    lines.push(`  second check worked on ${set.filter((result) => result.allChecked).length} of ${set.length}, marked not sure ${set.filter((result) => result.unsure).length}`);
   }
   return lines.join("\n");
 }
 
 /** One clip in full: what was said, what the app showed, and any errors. */
-export function details({ name, said, meaning, live, checked, models, problems, firstWordsSeconds, finalSeconds }) {
+export function details({ name, unsure, missing, said, meaning, live, checked, models, problems, firstWordsSeconds, finalSeconds }) {
   return [
     name,
     `  said     ${said || "(nobody speaks)"}`,
@@ -130,6 +140,83 @@ export function details({ name, said, meaning, live, checked, models, problems, 
     `  live     ${live.translation}`,
     `  checked  ${checked.translation}`,
     `  model    ${models.join(", ") || "none"}, first words ${firstWordsSeconds?.toFixed(1)} s, final ${finalSeconds?.toFixed(1)} s`,
+    ...(missing.length ? [`  WRONG    ${missing.join("   ")}`] : []),
+    ...(unsure ? ["  marked   not sure"] : []),
     ...problems.map((problem) => `  problem  ${problem}`),
   ].join("\n");
+}
+
+const GAP_MS = 1200; // quiet between two people
+const LAST_WORDS_MS = 8000;
+
+/**
+ * Plays a talk between several people, one clip { name, said, person, pcm } after another, and
+ * checks who the app thinks said each line. Leaves out the second check, so it does not use its limit.
+ */
+export async function measureTalk(service, clips) {
+  const timeline = new Timeline();
+  const voices = new Worker(new URL("../voices/worker.js", import.meta.url), { type: "module" });
+  let problem = "";
+  voices.onmessage = ({ data }) => (data.failed ? (problem = data.failed) : (timeline.pieces = data.pieces));
+  const rows = new Set();
+  let session;
+  await new Promise((ready, fail) => {
+    session = new Session(service, "en", {
+      row: (row) => rows.add(row),
+      close: (row) => row.words && timeline.measure(row.words[0], row.words.previous),
+      voice() {},
+      ready,
+      reconnecting() {},
+      fail,
+    });
+  });
+  const quiet = new Uint8Array(GAP_MS * 32); // 32 bytes for each ms
+  const parts = [...clips.flatMap(({ pcm }) => [pcm, quiet]), new Uint8Array(LAST_WORDS_MS * 32)];
+  const sound = new Uint8Array(await new Blob(parts).arrayBuffer());
+  const started = Date.now();
+  for (let i = 0; i * CHUNK_BYTES < sound.length; i++) {
+    const chunk = sound.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
+    session.send(toBase64(chunk));
+    voices.postMessage({ samples: chunk.buffer, time: Date.now() });
+    await sleep(started + (i + 1) * 100 - Date.now());
+  }
+  session.stop();
+  voices.terminate();
+
+  // The line belongs to the clip whose text is most like it, whatever the timing says.
+  const lines = [...rows].filter(({ words }) => words).map((row) => {
+    const likeness = clips.map(({ said }) => chrF(said, row.source));
+    const { person } = clips[likeness.indexOf(Math.max(...likeness))];
+    const times = row.words.map(({ time }) => ((time - started) / 1000).toFixed(1));
+    return { person, label: timeline.who(row.words), source: row.source, times };
+  });
+  const { right, none } = matchLabels(lines);
+  let at = 0;
+  const heard = clips.map(({ name, person, pcm }) => {
+    const from = at;
+    at += (pcm.length + quiet.length) / 32000;
+    return `  sound  ${person}  ${from.toFixed(1)} to ${(from + pcm.length / 32000).toFixed(1)} s  ${name}`;
+  });
+  const seconds = (time) => ((time - started) / 1000).toFixed(1);
+  return [
+    `Who is speaking: ${right} of ${lines.length} lines right, ${none} without a label, ${lines.length - right - none} wrong`,
+    `  text delay ${(timeline.delay / 1000).toFixed(1)} s, measured ${timeline.delays.length} times`,
+    ...(problem ? [`  problem  ${problem}`] : []),
+    ...heard,
+    ...timeline.pieces.map(({ from, to, person }) => `  voice  ${person ?? "?"}  ${seconds(from)} to ${seconds(to)} s`),
+    ...lines.map(({ person, label, source, times }) => `  line   ${person} -> ${label ?? "?"}  ${source}  [${times.join(" ")}]`),
+  ].join("\n");
+}
+
+/** Counts lines { person, label } with the right label. Each person's own label is the one they got most often. */
+export function matchLabels(lines) {
+  const labels = new Map(); // label -> person
+  const pairs = Map.groupBy(lines.filter(({ label }) => label !== null), ({ label, person }) => `${label} ${person}`);
+  for (const [{ label, person }] of [...pairs.values()].sort((a, b) => b.length - a.length)) {
+    if (!labels.has(label) && ![...labels.values()].includes(person)) labels.set(label, person);
+  }
+  return {
+    right: lines.filter(({ label, person }) => label !== null && labels.get(label) === person).length,
+    none: lines.filter(({ label }) => label === null).length,
+  };
 }

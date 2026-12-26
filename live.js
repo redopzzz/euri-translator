@@ -20,6 +20,8 @@ export class SignInError extends Error {}
 export class Service {
   names = []; // people who may be mentioned, such as "長谷川, はせさん = Hasegawa"
 
+  trial = false; // asks for what is still being tried out in worker/worker.js; only used by eval/
+
   constructor(url, code) {
     this.url = url;
     this.code = code;
@@ -32,7 +34,7 @@ export class Service {
 
   /** A second, careful translation of one finished row, made from its recording. */
   check(request) {
-    return this.#post("/check", { ...request, names: this.names }, AbortSignal.timeout(22000));
+    return this.#post("/check", { ...request, names: this.names, trial: this.trial }, AbortSignal.timeout(22000));
   }
 
   async #post(path, body, signal) {

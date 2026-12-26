@@ -429,6 +429,19 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#casual");
     await app.page.getByText("Trend words: 7 clips").waitFor({ timeout: 60000 });
     assert.match(await app.page.textContent("#report"), /Casual Japanese: 7 clips/);
+
+    await app.page.check("#trial");
+    await app.page.click("#work");
+    await app.page.getByText("Yes or no: 6 clips").waitFor({ timeout: 60000 });
+    const work = await app.page.textContent("#report");
+    assert.match(work, /TRIAL VERSION/);
+    assert.match(work, /facts right 0 of/, "the simulated answer has none of the facts");
+
+    await app.page.click("#talk");
+    await app.page.getByText("Who is speaking: ").waitFor({ timeout: 60000 });
+    const talk = await app.page.textContent("#report");
+    assert.match(talk, /sound {2}C .* work-12/);
+    assert.doesNotMatch(talk, /problem|TRIAL/);
     assert.deepEqual(app.errors, []);
   });
 });
