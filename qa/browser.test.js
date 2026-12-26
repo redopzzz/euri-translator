@@ -122,7 +122,11 @@ describe("page", { concurrency: 4 }, () => {
       app.hear("en", "ja", "このでんしゃ、混んどるなあ。", "This is crowded.");
       await page.locator(".guess", { hasText: "train" }).waitFor();
       assert.match((await app.rows())[0], /This train is crowded\./);
-      assert.ok(await page.isVisible("#legend"));
+      assert.match((await app.rows())[0], /Not sure/);
+      await page.getByText("Say it again").click();
+      assert.equal(await page.textContent("#againText"), "もう一度お願いします");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await page.click("#againClose");
       await page.waitForTimeout(500);
       assert.ok(app.sound() > 0, "sound reaches the live model");
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -201,8 +205,56 @@ describe("page", { concurrency: 4 }, () => {
     await app.start();
     app.hear("en", "ja", "おはよう。", "Morning.");
     await waitForRows(app.page, 1);
-    await app.page.waitForTimeout(2200);
+    await app.page.getByText("Not checked").waitFor();
     assert.match((await app.rows())[0], /Morning\./);
+  });
+
+  test("does not mark a checked line, and asks an English speaker in English", async (t) => {
+    let unsure = false;
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live, unsure }) });
+    const { page } = app;
+    await page.selectOption("#direction", "ja");
+    await app.start();
+    app.hear("ja", "en", "Good morning.", "おはよう。");
+    await waitForRows(page, 1);
+    await page.waitForTimeout(2200);
+    assert.equal(await page.locator(".doubt").count(), 0);
+    unsure = true;
+    app.hear("ja", "en", "Fifteen or fifty?", "15ですか？");
+    await page.getByText("Not sure").waitFor();
+    await page.getByText("Say it again").click();
+    assert.equal(await page.textContent("#againText"), "Could you say that again, please?");
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("tells when a new version is ready, even when the browser opened an old copy", async (t) => {
+    let style = "body { color: red }";
+    const server = createServer(async ({ url }, response) => {
+      const path = url === "/" ? "/index.html" : url;
+      const file = path === "/style.css" ? style : await readFile(new URL(`.${path}`, ROOT)).catch(() => "");
+      response.writeHead(200, { "Content-Type": TYPES[extname(path)], "Cache-Control": "max-age=600" }).end(file);
+    });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    const context = await browser.newContext();
+    t.after(async () => {
+      await context.close();
+      server.close();
+    });
+    const page = await context.newPage();
+    const color = () => page.evaluate(() => getComputedStyle(document.body).color);
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    await page.goto(url);
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator("#update").getAttribute("hidden"), "");
+
+    style = "body { color: blue }";
+    await page.goto("about:blank");
+    await page.goto(url);
+    assert.equal(await color(), "rgb(255, 0, 0)", "the browser opened its old copy");
+    await page.click("#refresh");
+    await page.waitForFunction(() => getComputedStyle(document.body).color === "rgb(0, 0, 255)");
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator("#update").getAttribute("hidden"), "");
   });
 
   test("starts with Japanese to English, switches while listening and remembers it", async (t) => {

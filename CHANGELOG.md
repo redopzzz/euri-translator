@@ -12,6 +12,8 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - A microphone level bar, a message when no sound arrives, and a hint when the speech does not match the direction.
 - Casual spoken Japanese and the trend words of 2026 are translated by meaning.
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
+- Doubtful lines are marked "Not sure" or "Not checked", with a button that asks the speaker to say it again.
+- A notice when a new version of the page is ready.
 - A list of names, saved on the device, so people are recognized and spelled right.
 - Optional spoken translation.
 - Sign-in with a personal access code.
