@@ -1,6 +1,7 @@
 import { SERVICE_URL } from "./config.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
+import { Voices } from "./voices/voices.js";
 
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
@@ -11,6 +12,8 @@ let audio; // AudioContext, created on the first Start
 let running = null; // { sessions, connect, stream, source, mic, lock }
 let playUntil = 0;
 let voiceOn = false;
+let voices = null; // tells speakers apart, created on the first Start
+let rows = []; // finished and current lines on screen, oldest first
 
 /* ---------- Sign-in ---------- */
 
@@ -26,6 +29,9 @@ function signOut(message) {
   stop();
   localStorage.removeItem(CODE_KEY);
   $("rows").replaceChildren();
+  voices?.stop();
+  voices = null;
+  rows = [];
   $("empty").hidden = false;
   showScreen(message);
 }
@@ -96,9 +102,15 @@ async function start() {
     run.service = service;
     const recording = new Recording();
     const checker = new Checker(service, recording);
+    // Needs a 17 MB download the first time, so not when the phone is set to save data.
+    if (!navigator.connection?.saveData) voices ??= new Voices(showSpeakers);
     const on = {
       row: renderRow,
-      close: (row) => finishRow(row, checker),
+      close: (row) => {
+        voices?.measure(row);
+        if (voices) showSpeakers();
+        finishRow(row, checker);
+      },
       voice: play,
       ready: onReady,
       heard: (language) => running === run && setStatus(listening(language)),
@@ -119,6 +131,7 @@ async function start() {
       const bytes = new Uint8Array(data);
       run.sound(new Int16Array(data));
       recording.add(bytes);
+      voices?.add(data, Date.now());
       const chunk = toBase64(bytes);
       for (const session of run.sessions) session.send(chunk);
     };
@@ -234,6 +247,7 @@ function renderRow(row) {
   if (!row.element) {
     row.element = document.createElement("div");
     row.element.className = "row";
+    rows.push(row);
     for (const [name, lang] of [["source", row.target === "en" ? "ja" : "en"], ["translation", row.target]]) {
       const line = document.createElement("p");
       line.className = name;
@@ -286,6 +300,58 @@ function showDoubt(row) {
   row.element.classList.toggle("unsure", unsure);
 }
 $("againClose").addEventListener("click", () => $("againBox").close());
+
+/* ---------- Who is speaking ---------- */
+
+const COLORS = 6; // see .person in style.css
+
+/** Labels the lines once a second person speaks, or when a saved person is recognized. */
+function showSpeakers() {
+  const speakers = voices.speakers(rows);
+  const known = speakers.filter(Boolean);
+  const several = new Set(known.map(({ person }) => person)).size > 1 || known.some(({ name }) => name);
+  rows.forEach((row, i) => {
+    const speaker = several ? speakers[i] : null;
+    row.label?.toggleAttribute("hidden", !speaker);
+    if (!speaker) return;
+    if (!row.label) {
+      row.label = document.createElement("button");
+      row.label.type = "button";
+      row.label.addEventListener("click", () => openPerson(row.speaker));
+      row.element.append(row.label); // the style sheet shows it above the text
+    }
+    row.speaker = speaker;
+    row.label.className = `person color${(speaker.number - 1) % COLORS}`;
+    row.label.textContent = speaker.name ?? `Person ${speaker.number}`;
+  });
+}
+
+let chosen; // the speaker in the open box
+
+function openPerson(speaker) {
+  chosen = speaker;
+  $("personName").value = speaker.name ?? "";
+  $("personAgreed").checked = Boolean(speaker.name);
+  $("personForget").hidden = !speaker.name;
+  $("personError").textContent = "";
+  $("personBox").showModal();
+}
+$("personCancel").addEventListener("click", () => $("personBox").close());
+$("personForget").addEventListener("click", () => {
+  voices.forget(chosen.name);
+  $("personBox").close();
+});
+$("personSave").addEventListener("click", () => {
+  const name = $("personName").value.trim();
+  const problem =
+    (!name && "Type a name.") ||
+    (!$("personAgreed").checked && "Ask this person first, then tick the box.") ||
+    (!voices.canSave(chosen.person) && "Not enough speech yet. Let this person talk a little more, then try again.");
+  $("personError").textContent = problem || "";
+  if (problem) return;
+  voices.save(chosen.person, name, chosen.name);
+  $("personBox").close();
+});
 
 async function finishRow(row, checker) {
   if (row.source) await checker.improve(row);

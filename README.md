@@ -11,6 +11,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
+- **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Casual speech, slang and trend words are understood by the second check. The list of trend words is in [`worker/slang.js`](worker/slang.js); update it when new words appear.
@@ -47,6 +48,7 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 - On Google's free tier it costs nothing, but Google may use the speech to improve its products, and there are daily limits (shown in AI Studio). When the second check runs out, the live text still works.
 - With billing turned on, Google does not use the speech that way. Live translation is about $0.04 a minute for each direction that is turned on.
 - The app does not save recordings or text. The last minute of sound stays in memory for the second check.
+- Voices are compared on the device itself, by a small model that is downloaded once (about 17 MB). A saved voice is a list of 192 numbers (about 2 KB), not a recording. It never leaves the device. It is still personal data: delete it when it is no longer needed. Safari may clear it when the page is not used for some time; opening the page from an icon on the Home Screen makes that less likely.
 
 ## Measuring accuracy
 

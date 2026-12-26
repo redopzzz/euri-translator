@@ -22,6 +22,7 @@ export function detectLanguage(text, code = "") {
 export class Transcript {
   heard = null; // language of the latest speech
   row = null;
+  wordsAt = undefined; // when the latest words arrived, in any language
   #closed = null; // { row, time } of the latest closed row, until new speech starts
   #timer;
 
@@ -42,9 +43,14 @@ export class Transcript {
     if (this.heard === this.target && !this.row?.source) this.row = null;
     this.heard = detectLanguage(text, code) ?? this.heard;
     this.#closed = null;
+    const previous = this.wordsAt;
+    this.wordsAt = Date.now();
     if (this.heard === null || this.heard === this.target) return;
 
     this.#append("source", text);
+    // Kept to find out later who was speaking at that moment.
+    this.row.words ??= Object.assign([], { previous });
+    this.row.words.push({ time: this.wordsAt, length: text.trim().length, lang: this.heard });
     this.row.startedAt ??= Date.now();
     this.row.heardAt = Date.now();
     const { length } = this.row.source;

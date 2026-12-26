@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = new URL("../", import.meta.url);
-const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".wasm": "application/wasm" };
 const SERVICE = "https://qa.example.workers.dev";
 const CODE = "a-good-access-code";
 const SCREENS = { phone: { width: 375, height: 667 }, desktop: { width: 1280, height: 800 } };
@@ -165,6 +165,87 @@ describe("page", { concurrency: 4 }, () => {
     await page.getByText("at most 100 names").waitFor();
     await page.click("#namesCancel");
     assert.equal(await page.evaluate(() => localStorage.getItem("translator-names")), names.join("\n"));
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("shows who is speaking with real voices, and knows a saved person again", async (t) => {
+    // Plays recordings of two different people as the microphone, about 4 s each, with pauses.
+    const init = () => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const out = audio.createMediaStreamDestination();
+        const load = async (name) => audio.decodeAudioData(await (await fetch(`eval/clips/${name}.flac`)).arrayBuffer());
+        const clips = { a: await load("ja-1530"), b: await load("en-1544") };
+        window.talk = (who, from) => {
+          const source = new AudioBufferSourceNode(audio, { buffer: clips[who] });
+          source.connect(out);
+          source.start(0, from, 4);
+        };
+        return out.stream;
+      };
+    };
+    const app = await open(t, { init, check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const { page } = app;
+    const labels = () => page.locator(".row").evaluateAll((rows) => rows.map((row) => row.querySelector(".person:not([hidden])")?.textContent ?? null));
+    /** One person talks for 4 s, and the text arrives 1.5 s later. */
+    const turn = async (who, from) => {
+      await page.evaluate(([name, start]) => window.talk(name, start), [who, from]);
+      await page.waitForTimeout(5500);
+      app.hear("en", "ja", "これは四秒ぐらいの長さで話している文章の例です。", "An example.");
+      await page.waitForTimeout(1500);
+    };
+    await app.start();
+    await turn("a", 1);
+    await page.waitForTimeout(1000);
+    assert.deepEqual(await labels(), [null], "one person needs no label");
+    await turn("b", 0.5);
+    await turn("a", 5);
+    await page.waitForFunction(() => document.querySelectorAll(".person").length === 3);
+    assert.deepEqual(await labels(), ["Person 1", "Person 2", "Person 1"]);
+
+    await page.locator(".person").first().click();
+    await page.click("#personSave");
+    await page.getByText("Type a name.").waitFor();
+    await page.fill("#personName", "Hasegawa");
+    await page.click("#personSave");
+    await page.getByText("Ask this person first").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("translator-people")), null, "nothing is saved without a yes");
+    await page.check("#personAgreed");
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    assert.equal(wide, false, "nothing is cut off at the side");
+    await page.click("#personCancel");
+    await page.locator(".person", { hasText: "Person 2" }).click(); // spoke only once
+    await page.fill("#personName", "Mori");
+    await page.check("#personAgreed");
+    await page.click("#personSave");
+    await page.getByText("Not enough speech yet").waitFor();
+    await page.click("#personCancel");
+    await turn("a", 1);
+    await page.locator(".person").first().click();
+    await page.fill("#personName", "Hasegawa");
+    await page.check("#personAgreed");
+    await page.click("#personSave");
+    assert.deepEqual(await labels(), ["Hasegawa", "Person 2", "Hasegawa", "Hasegawa"]);
+
+    await page.reload();
+    await app.start();
+    await turn("a", 3);
+    await page.locator(".person", { hasText: "Hasegawa" }).waitFor();
+    await page.locator(".person").click();
+    await page.click("#personForget");
+    assert.equal(await page.evaluate(() => localStorage.getItem("translator-people")), "[]");
+    assert.deepEqual(await labels(), [null]);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("translates as before when voices cannot be told apart on this device", async (t) => {
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    await app.page.route("**/voiceprint.onnx", (route) => route.abort());
+    await app.start();
+    app.hear("en", "ja", "おはよう。", "Morning.");
+    await waitForRows(app.page, 1);
+    await app.page.waitForTimeout(2200);
+    assert.match((await app.rows())[0], /Morning\./);
     assert.deepEqual(app.errors, []);
   });
 

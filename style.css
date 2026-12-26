@@ -37,7 +37,7 @@ button:disabled { opacity: .6; cursor: default; }
 }
 #login h1 { margin: 0 0 .75rem; font-size: 1.75rem; }
 #loginError { margin: 0; min-height: 1.5em; }
-#login button, #start, #namesSave { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+#login button, #start, #namesSave, #personSave { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
 #app { height: 100dvh; display: flex; flex-direction: column; }
 #log { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
@@ -50,6 +50,16 @@ button:disabled { opacity: .6; cursor: default; }
 .guess { text-decoration: underline dotted var(--accent) 2px; text-underline-offset: .2em; }
 .guess::after { content: "?"; color: var(--accent); }
 
+.row { display: flex; flex-direction: column; }
+.person { order: -1; align-self: start; min-height: 44px; margin: -.5rem 0 0; padding: 0 .5rem 0 0; border: 0; color: var(--person); font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; text-align: start; }
+.person::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-inline-end: .4em; border-radius: 50%; background: currentColor; }
+.color0 { --person: light-dark(#0b5cad, #7db8ff); }
+.color1 { --person: light-dark(#9a4300, #ffb066); }
+.color2 { --person: light-dark(#1b6e3c, #74d69a); }
+.color3 { --person: light-dark(#8a2a86, #ee9be9); }
+.color4 { --person: light-dark(#00697a, #63d3e6); }
+.color5 { --person: light-dark(#6a5400, #e3c94f); }
+
 footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 #status { margin: 0 0 .5rem; min-height: 1.5em; text-align: center; color: var(--soft); }
 #level { display: block; width: 100%; height: .5rem; margin-bottom: .5rem; }
@@ -59,12 +69,18 @@ footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 .buttons button { padding: 0 .25rem; }
 #voice[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
 
-#namesBox { width: min(30rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; background: var(--bg); color: inherit; }
-#namesBox::backdrop { background: rgb(0 0 0 / .5); }
-#namesBox h2 { margin: 0; font-size: 1.25rem; }
-#namesBox p { margin: .5rem 0; color: var(--soft); font-size: .875rem; }
+.box { width: min(30rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; background: var(--bg); color: inherit; }
+.box::backdrop { background: rgb(0 0 0 / .5); }
+.box h2 { margin: 0; font-size: 1.25rem; }
+.box p { margin: .5rem 0; color: var(--soft); font-size: .875rem; }
 #namesText { display: block; width: 100%; padding: .75rem 1rem; resize: vertical; }
-#namesBox div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.box div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
+#personBox label { display: block; font-size: .875rem; }
+#personName { width: 100%; margin: .25rem 0; }
+#personBox .tick { display: flex; align-items: center; gap: .6rem; min-height: 48px; }
+.tick input { min-height: 0; width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--accent); }
+#personForget { width: 100%; margin-top: .5rem; color: var(--doubt); }
 
 .doubt { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .5rem; }
 .doubt span { font-weight: 600; }
