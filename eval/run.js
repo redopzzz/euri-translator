@@ -23,7 +23,7 @@ const service = new Service(SERVICE_URL, ACCESS_CODE);
 const results = [];
 for (const [name, lang, said, meaning] of clips) {
   const pcm = new Uint8Array(readFileSync(resolve(dirname(list), name)));
-  const result = await measure(service, { name, lang, said, meaning, pcm });
+  const result = await measure(service, null, { name, lang, said, meaning, pcm });
   results.push(result);
   console.log(`\n${details(result)}`);
 }

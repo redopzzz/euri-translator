@@ -6,7 +6,7 @@ import { measure, measureTalk } from "./measure.js";
 
 onmessage = async ({ data: { url, code, clips, talk, trial } }) => {
   const service = new Service(url, code);
-  service.trial = trial;
+  const other = trial ? Object.assign(new Service(url, code), { trial: true }) : null;
   if (talk) {
     try {
       postMessage({ talk: await measureTalk(service, clips) });
@@ -18,7 +18,7 @@ onmessage = async ({ data: { url, code, clips, talk, trial } }) => {
   // One at a time, like a real conversation: several at once make Google slower.
   for (const clip of clips) {
     try {
-      postMessage({ result: { ...(await measure(service, clip)), group: clip.group } });
+      postMessage({ result: { ...(await measure(service, other, clip)), group: clip.group } });
     } catch (error) {
       postMessage({ failed: `${clip.name}: ${error.message}` });
     }

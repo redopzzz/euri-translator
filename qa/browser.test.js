@@ -291,8 +291,8 @@ describe("page", { concurrency: 4 }, () => {
   });
 
   test("does not mark a checked line, and asks an English speaker in English", async (t) => {
-    let unsure = false;
-    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live, unsure }) });
+    let guess = false;
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: guess ? `[[${live}]]` : live }) });
     const { page } = app;
     await page.selectOption("#direction", "ja");
     await app.start();
@@ -300,7 +300,7 @@ describe("page", { concurrency: 4 }, () => {
     await waitForRows(page, 1);
     await page.waitForTimeout(2200);
     assert.equal(await page.locator(".doubt").count(), 0);
-    unsure = true;
+    guess = true;
     app.hear("ja", "en", "Fifteen or fifty?", "15ですか？");
     await page.getByText("Not sure").waitFor();
     await page.getByText("Say it again").click();
@@ -391,8 +391,9 @@ describe("page", { concurrency: 4 }, () => {
       globalThis.setTimeout = (run, ms, ...args) => wait(run, ms / 40, ...args);
       Date.now = () => start + (now() - start) * 40;
       globalThis.fetch = async (url, { body }) => {
-        const { target } = JSON.parse(body);
-        return Response.json(url.endsWith("/pass") ? { token: target } : { source: "テスト", translation: "Test", model: "qa-model" });
+        const { target, trial } = JSON.parse(body);
+        if (url.endsWith("/pass")) return Response.json({ token: target });
+        return Response.json({ source: trial ? "トライ" : "テスト", translation: trial ? "Trial" : "Test", model: "qa-model" });
       };
       globalThis.WebSocket = class {
         static OPEN = 1;
@@ -434,19 +435,20 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#work");
     await app.page.getByText("Yes or no: 6 clips").waitFor({ timeout: 60000 });
     const work = await app.page.textContent("#report");
-    assert.match(work, /work, TRIAL VERSION/);
-    assert.match(work, /facts right 0 of/, "the simulated answer has none of the facts");
+    assert.match(work, /work, with trial version/);
+    assert.match(work, /checked +heard wrong .*facts right 0 of/);
+    assert.match(work, /trial +トライ\n/, "each version shows its own answer");
 
     await app.page.click("#talk");
     await app.page.getByText("Who is speaking: ").waitFor({ timeout: 60000 });
     const talk = await app.page.textContent("#report");
     assert.match(talk, /sound {2}C .* work-12/);
-    assert.doesNotMatch(talk, /problem|TRIAL/);
+    assert.doesNotMatch(talk, /problem|trial/);
 
     await app.page.click("#all");
     await app.page.locator("#copy").waitFor({ timeout: 90000 });
     const titles = (await app.page.textContent("#report")).match(/=== .* ===/g);
-    assert.deepEqual(titles, ["=== talk ===", "=== work ===", "=== work, TRIAL VERSION ===", "=== clips, TRIAL VERSION ==="]);
+assert.deepEqual(titles, ["clips", "new", "work", "casual"].map((set) => `=== ${set}, with trial version ===`));
     assert.deepEqual(app.errors, []);
   });
 });

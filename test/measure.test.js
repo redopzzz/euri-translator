@@ -11,7 +11,8 @@ test("counts who is speaking, whatever numbers the voices got", () => {
 });
 
 test("every fact in the work test is found in its own correct translation", async () => {
-  const clips = JSON.parse(await readFile(new URL("../eval/clips/work.json", import.meta.url)));
+  const read = async (name) => JSON.parse(await readFile(new URL(`../eval/clips/${name}.json`, import.meta.url)));
+  const clips = [...(await read("work")), ...(await read("new"))];
   for (const { meaning, must } of clips) {
     assert.ok(must.length > 0);
     for (const fact of must) assert.match(meaning, new RegExp(fact, "i"));
