@@ -89,6 +89,7 @@
     "said": "内Rは0.5じゃなくて、0.8にしてください。",
     "meaning": "Please make the inside radius 0.8, not 0.5.",
     "must": [
+      "inside|inner|internal",
       "0?\\.8\\b",
       "0?\\.5\\b",
       "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"

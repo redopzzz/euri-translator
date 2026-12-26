@@ -113,7 +113,7 @@ $("copy").addEventListener("click", async () => {
 if (code) {
   const buttons = { run: "clips", casual: "casual", work: "work", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
-  $("all").addEventListener("click", () => run(["clips", true], ["new", true], ["work", true], ["casual", true]));
+  $("all").addEventListener("click", () => run(...["clips", "new", "work", "casual"].map((set) => [set, $("trial").checked])));
 } else {
   setButtons(true);
   const link = Object.assign(document.createElement("a"), { href: "../", textContent: "Sign in first" });

@@ -9,13 +9,13 @@ export const WORK = `
 板厚, 厚み, t: thickness; t1.6: 1.6 mm thick
 展開, 展開図: flat pattern (the part before bending)
 曲げ: bend; 曲げ戻し: bend back; 曲げ線: bend line
-内R / 外R: inside / outside bend radius
+内R (うちアール) / 外R (そとアール): inside / outside bend radius (not うち, our)
 曲げ伸び, 伸び値: bend allowance; K係数, Y係数: K-factor, Y-factor
 V幅: die opening (V width); ヤゲン: V-die
 ヘミング: hem; Z曲げ, 段曲げ: offset bend
 抜き, 抜く: to punch or cut out; ブランク: blank
 タレパン: turret punch press; ベンダー, ブレーキプレス: press brake (not a vendor, not a brake); シャーリング: shear
-金型: tooling, die; パンチ: punch; ダイ: die
+金型: tooling, die; パンチ: punch; ダイ: die (not 台, stand); パンチやダイを変える: to change the tooling (not 買う, buy)
 追い抜き, ニブリング: nibbling
 ネスティング: nesting; 定尺: standard-size sheet; 端材: offcut; 歩留まり: material yield
 ミクロジョイント, ミクロ: micro-joint; 共通切断, 共切り: common-line cutting
