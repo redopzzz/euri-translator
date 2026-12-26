@@ -4,7 +4,10 @@ Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
 
 Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
-- <ins>Dotted underline and `?`</ins>: the word was unclear, so this is a guess.
+- **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
+- **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
+- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English version) so they can repeat it.
+- **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.

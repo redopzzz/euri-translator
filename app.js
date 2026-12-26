@@ -1,5 +1,6 @@
 import { SERVICE_URL } from "./config.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
+import { watchVersion } from "./version.js";
 
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
@@ -26,7 +27,6 @@ function signOut(message) {
   localStorage.removeItem(CODE_KEY);
   $("rows").replaceChildren();
   $("empty").hidden = false;
-  $("legend").hidden = true;
   showScreen(message);
 }
 
@@ -260,13 +260,41 @@ function fillLine(line, text) {
       return guess;
     }),
   );
-  if (line.querySelector(".guess")) $("legend").hidden = false;
 }
+
+const AGAIN = { ja: "もう一度お願いします", en: "Could you say that again, please?" };
+
+/** Says under a finished line when it may be wrong, and offers to ask the speaker again. */
+function showDoubt(row) {
+  const unsure = row.unsure || /\[\[.+?\]\]/s.test(row.source + row.translation);
+  if (!unsure && row.checked) return;
+  const [source] = row.element.children;
+  const doubt = document.createElement("div");
+  doubt.className = "doubt";
+  const label = document.createElement("span");
+  label.textContent = unsure ? "Not sure" : "Not checked";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Say it again";
+  button.addEventListener("click", () => {
+    $("againText").textContent = AGAIN[source.lang];
+    $("againText").lang = source.lang;
+    $("againBox").showModal();
+  });
+  doubt.append(label, button);
+  row.element.append(doubt);
+  row.element.classList.toggle("unsure", unsure);
+}
+$("againClose").addEventListener("click", () => $("againBox").close());
 
 async function finishRow(row, checker) {
   if (row.source) await checker.improve(row);
   row.done = true;
+  const log = $("log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
   renderRow(row);
+  if (row.source) showDoubt(row);
+  if (atBottom) log.scrollTop = log.scrollHeight;
 }
 
 /* ---------- Names ---------- */
@@ -317,3 +345,6 @@ $("voice").addEventListener("click", () => {
 
 $("direction").value = localStorage.getItem(DIRECTION_KEY) ?? "en";
 showScreen();
+
+$("refresh").addEventListener("click", () => location.reload());
+watchVersion(() => ($("update").hidden = false));
