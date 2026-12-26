@@ -7,7 +7,7 @@
 
 export const SLANG = `
 ギュられる: to lose one's job to AI
-ドパる: to get a rush, to be hyped and hooked on something
+ドパる, ドパった: to get a rush, to be hyped and hooked on something
 ドパガキ: a dopamine addict, someone hooked on short videos
 セロガキ: the opposite of ドパガキ, someone who lives calmly with sunlight, walks and sleep
 〜すぎて滅 (めつ): so ... I could die

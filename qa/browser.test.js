@@ -439,6 +439,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.match(work, /checked +heard wrong .*facts right 0 of/);
     assert.match(work, /trial +トライ\n/, "each version shows its own answer");
 
+    await app.page.uncheck("#trial");
     await app.page.click("#talk");
     await app.page.getByText("Who is speaking: ").waitFor({ timeout: 60000 });
     const talk = await app.page.textContent("#report");
@@ -448,7 +449,7 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#all");
     await app.page.locator("#copy").waitFor({ timeout: 90000 });
     const titles = (await app.page.textContent("#report")).match(/=== .* ===/g);
-assert.deepEqual(titles, ["clips", "new", "work", "casual"].map((set) => `=== ${set}, with trial version ===`));
+    assert.deepEqual(titles, ["clips", "new", "work", "casual"].map((set) => `=== ${set} ===`));
     assert.deepEqual(app.errors, []);
   });
 });

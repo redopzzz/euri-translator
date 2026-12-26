@@ -135,6 +135,7 @@
     "must": [
       "\\bdies?\\b",
       "punch",
+      "chang|swap|replac",
       "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
       "need|have to|must|has to"
     ]
