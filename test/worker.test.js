@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
+import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
 const env = { GEMINI_API_KEY: "key", ACCESS_CODES: "short, johns-long-access-code,日本語でもいい長いアクセスコード" };
@@ -49,7 +50,7 @@ const answer = (value) => Response.json({ candidates: [{ content: { parts: [{ te
 
 test("checks a sentence, and uses the second model when the first is over its limit", async (t) => {
   t.mock.method(console, "error", () => {});
-  const checked = { source: "めっちゃ好きやねん", translation: "I really [[love]] it" };
+  const checked = { source: "めっちゃ好きやねん", translation: "I really [[love]] it", unsure: false };
   const google = t.mock.method(globalThis, "fetch", async (url) =>
     url.includes("3.5-flash-lite") ? Response.json({}, { status: 429 }) : answer(checked),
   );
@@ -76,7 +77,7 @@ test("check moves on to the second model when the first is too slow", async (t) 
   t.mock.method(console, "error", () => {});
   const seconds = [];
   t.mock.method(AbortSignal, "timeout", (ms) => (seconds.push(ms / 1000), new AbortController().signal));
-  const checked = { source: "好き", translation: "I like it" };
+  const checked = { source: "好き", translation: "I like it", unsure: false };
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("3.5-flash-lite")) throw new DOMException("slow", "TimeoutError");
     return answer(checked);
@@ -88,7 +89,7 @@ test("check moves on to the second model when the first is too slow", async (t) 
 
 test("check tries again when Google is busy, then gives up", async (t) => {
   t.mock.method(console, "error", () => {});
-  const checked = { source: "好き", translation: "I like it" };
+  const checked = { source: "好き", translation: "I like it", unsure: false };
   let busy = 2;
   t.mock.method(globalThis, "fetch", async () => (busy-- > 0 ? Response.json({}, { status: 503 }) : answer(checked)));
   assert.equal((await call("johns-long-access-code", row, env, "/check")).status, 200);
@@ -137,4 +138,21 @@ test("knows Japanese slang when translating from Japanese, and leaves the list o
   assert.match(fromJapanese, /ドパガキ: /);
   assert.doesNotMatch(fromEnglish, /ドパガキ/);
   for (const line of SLANG.split("\n")) assert.match(line, /^\S.*: \S/, line);
+});
+
+test("a trial adds work words, care with numbers and how this person talks; a normal check does not", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "バカ穴", translation: "Clearance hole", unsure: true }));
+  const style = "バカ穴でいいっすわ";
+  await call("johns-long-access-code", { ...row, style }, env, "/check");
+  const result = await call("johns-long-access-code", { ...row, style, trial: true }, env, "/check");
+  assert.equal((await result.json()).unsure, true);
+  const [normal, trial] = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body));
+  const all = (body) => JSON.stringify(body);
+  for (const text of ["clearance hole", "missed \\\"not\\\"", style, "unsure"]) {
+    assert.ok(all(trial).includes(text), text);
+    assert.ok(!all(normal).includes(text), text);
+  }
+  assert.deepEqual(trial.generationConfig.responseSchema.propertyOrdering, ["sounds", "source", "translation", "unsure"]);
+  assert.equal((await call("johns-long-access-code", { ...row, style: "x".repeat(1001) }, env, "/check")).status, 400);
+  for (const line of WORK.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });

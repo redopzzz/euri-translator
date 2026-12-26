@@ -78,7 +78,7 @@ footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
 
 #personBox label { display: block; font-size: .875rem; }
 #personName { width: 100%; margin: .25rem 0; }
-#personBox .tick { display: flex; align-items: center; gap: .6rem; min-height: 48px; }
+#personBox .tick, .tick { display: flex; align-items: center; gap: .6rem; min-height: 48px; }
 .tick input { min-height: 0; width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--accent); }
 #personForget { width: 100%; margin-top: .5rem; color: var(--doubt); }
 

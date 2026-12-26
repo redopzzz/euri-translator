@@ -1,0 +1,170 @@
+[
+  {
+    "name": "work-01",
+    "lang": "ja",
+    "group": "Numbers",
+    "said": "この板厚は1.6ミリで、公差はプラマイ0.1です。",
+    "meaning": "This sheet is 1.6 mm thick, and the tolerance is plus or minus 0.1.",
+    "must": [
+      "1\\.6",
+      "0?\\.1\\b",
+      "±|plus or minus|plus/minus|\\+/-"
+    ]
+  },
+  {
+    "name": "work-02",
+    "lang": "ja",
+    "group": "Work words",
+    "said": "バカ穴は8.5パイで開けといて。",
+    "meaning": "Make the clearance hole 8.5 mm in diameter.",
+    "must": [
+      "clearance",
+      "8\\.5"
+    ]
+  },
+  {
+    "name": "work-03",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "ここは曲げないで、そのまま出して。",
+    "meaning": "Don't bend this one. Send it out as it is.",
+    "must": [
+      "bend|fold",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|without"
+    ]
+  },
+  {
+    "name": "work-04",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "ネスティングは終わったけど、ミクロジョイントはまだ付けてない。",
+    "meaning": "The nesting is done, but I haven't added the micro-joints yet.",
+    "must": [
+      "nest",
+      "micro.?joint",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|\\byet\\b"
+    ]
+  },
+  {
+    "name": "work-05",
+    "lang": "ja",
+    "group": "Work words",
+    "said": "展開図を直したので、クレオで再生してください。",
+    "meaning": "I fixed the flat pattern, so please regenerate it in Creo.",
+    "must": [
+      "flat pattern|unfold|development|developed",
+      "Creo",
+      "regenerat"
+    ]
+  },
+  {
+    "name": "work-06",
+    "lang": "ja",
+    "group": "Numbers",
+    "said": "コンマ2ミリ足りないから、作り直しになります。",
+    "meaning": "It's 0.2 mm short, so it has to be remade.",
+    "must": [
+      "0?\\.2\\b",
+      "short|small|lack|enough|under|missing",
+      "again|re-?(make|made|do|work|build)|over|redo"
+    ]
+  },
+  {
+    "name": "work-07",
+    "lang": "ja",
+    "group": "Numbers",
+    "said": "品番はAの1024の3です。",
+    "meaning": "The part number is A-1024-3.",
+    "must": [
+      "1024",
+      "\\b3\\b",
+      "\\bA\\b",
+      "part|item|product"
+    ]
+  },
+  {
+    "name": "work-08",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "内Rは0.5じゃなくて、0.8にしてください。",
+    "meaning": "Please make the inside radius 0.8, not 0.5.",
+    "must": [
+      "0?\\.8\\b",
+      "0?\\.5\\b",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  },
+  {
+    "name": "work-09",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "チェックリストの15番、まだチェック入ってないです。",
+    "meaning": "Item 15 on the checklist hasn't been checked yet.",
+    "must": [
+      "\\b15",
+      "checklist|check list",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "work-10",
+    "lang": "ja",
+    "group": "Work words",
+    "said": "サーバーが落ちてるんで、共有フォルダに入れません。",
+    "meaning": "The server is down, so I can't get into the shared folder.",
+    "must": [
+      "server",
+      "down|crash",
+      "shared? (folder|drive)",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|unable|cannot"
+    ]
+  },
+  {
+    "name": "work-11",
+    "lang": "ja",
+    "group": "Work words",
+    "said": "M5のタップは、裏じゃなくて表から立てて。",
+    "meaning": "Tap the M5 hole from the front, not the back.",
+    "must": [
+      "M5",
+      "tap",
+      "front|top|face",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  },
+  {
+    "name": "work-12",
+    "lang": "ja",
+    "group": "Numbers",
+    "said": "材料はSUS304の2ミリ、50枚お願いします。",
+    "meaning": "The material is 2 mm SUS304, 50 sheets please.",
+    "must": [
+      "304",
+      "\\b(2|two)\\b",
+      "\\b(50|fifty)\\b"
+    ]
+  },
+  {
+    "name": "work-13",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "レーザーじゃなくて、タレパンで抜いて。",
+    "meaning": "Punch it on the turret press, not the laser.",
+    "must": [
+      "turret",
+      "laser",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  },
+  {
+    "name": "work-14",
+    "lang": "ja",
+    "group": "Yes or no",
+    "said": "バリ取りは、しなくていいです。",
+    "meaning": "You don't need to deburr it.",
+    "must": [
+      "burr",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|unnecessary|skip"
+    ]
+  }
+]
