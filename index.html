@@ -49,7 +49,20 @@
       <p id="againHelp">Show this to the speaker.</p>
       <button id="againClose" type="button">Close</button>
     </dialog>
-    <dialog id="namesBox" aria-labelledby="namesTitle">
+    <dialog id="personBox" class="box" aria-labelledby="personTitle">
+      <h2 id="personTitle">Who is this?</h2>
+      <p>Save this voice to see the name next time. The voice stays on this device and is never sent.</p>
+      <label for="personName">Name</label>
+      <input id="personName" maxlength="40" autocomplete="off">
+      <label class="tick"><input id="personAgreed" type="checkbox"> This person agreed that I save their voice</label>
+      <p id="personError" role="alert"></p>
+      <div>
+        <button id="personCancel" type="button">Cancel</button>
+        <button id="personSave" type="button">Save</button>
+      </div>
+      <button id="personForget" type="button">Delete this voice</button>
+    </dialog>
+    <dialog id="namesBox" class="box" aria-labelledby="namesTitle">
       <h2 id="namesTitle">Names</h2>
       <p id="namesHelp">People you often mention, one per line, with the English spelling after =. Add short names after a comma. The list stays on this device and is sent only while translating.</p>
       <textarea id="namesText" rows="8" aria-labelledby="namesTitle" aria-describedby="namesHelp" placeholder="長谷川, はせさん = Hasegawa" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
