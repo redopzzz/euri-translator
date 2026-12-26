@@ -22,13 +22,13 @@ V幅: die opening (V width); ヤゲン: V-die
 さん幅: web width between cut parts
 バカ穴: clearance hole; キリ, キリ穴: drilled hole (9キリ is a 9 mm drilled hole, 2-9キリ is two of them); 長穴: slotted hole; 下穴: pilot hole; めくら穴, 止まり穴: blind hole; 通し穴: through hole
 タップ: threaded hole, tap; バーリング: burring (extruded hole); 皿, 皿穴, 皿もみ: countersink (not a plate); ザグリ: counterbore
-バリ, カエリ: burr; バリ取り: deburring; 面取り: chamfer; 糸面: tiny edge break; C面: 45-degree chamfer
+バリ, カエリ: burr; バリ取り: deburring (not やり取り, exchange); 面取り: chamfer; 糸面: tiny edge break; C面: 45-degree chamfer
 半抜き, ハーフパンチ: half-shear; ダボ: locating dimple; ノックアウト: knockout
 逃げ, リリーフ: relief, clearance (not escape); 切欠き: notch; ぬすみ: relief cut
 カシメ: clinching; 圧入: press fit; スポット: spot weld; ナメ付け: fusion weld without filler
 ケガキ: scribing (not けが, injury); 現合, 現物合わせ: fitted to the actual part; 共穴: hole drilled through both parts together; 取り代: machining allowance; 現物: the actual part; 面一, ツライチ: flush
 公差: tolerance (not 交差, crossing); 干渉: interference, parts hitting each other; プラマイ: plus or minus; はめあい: fit; ガタ: play, looseness
-図番: drawing number (not 順番, order); 作番, 工番: job number; 品番: part number; 版, リビジョン: revision; 員数: quantity per assembly; 部品表: BOM
+図番: drawing number (not 順番, order); 照号: item number, the balloon number on a drawing; 作番, 工番: job number; 品番: part number; 版, リビジョン: revision; 員数: quantity per assembly; 部品表: BOM
 SPCC, SECC, SUS (サス), アルミ, ボンデ: names of sheet materials, keep the code; ステン: stainless steel
 勝手: hand, the left or right version of a part (勝手に in ordinary talk: without permission); 反対勝手, 勝手違い: opposite hand, mirrored
 山折り: mountain fold; 谷折り: valley fold; 定盤: surface plate; 治具: jig; 電食: galvanic corrosion

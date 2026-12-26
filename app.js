@@ -280,7 +280,7 @@ const AGAIN = { ja: "もう一度お願いします", en: "Could you say that ag
 
 /** Says under a finished line when it may be wrong, and offers to ask the speaker again. */
 function showDoubt(row) {
-  const unsure = row.unsure || /\[\[.+?\]\]/s.test(row.source + row.translation);
+  const unsure = /\[\[.+?\]\]/s.test(row.source + row.translation);
   if (!unsure && row.checked) return;
   const [source] = row.element.children;
   const doubt = document.createElement("div");

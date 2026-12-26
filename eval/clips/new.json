@@ -1,0 +1,142 @@
+[
+  {
+    "name": "new-01",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "皿もみは4箇所、M4でお願いします。",
+    "meaning": "Four countersinks for M4, please.",
+    "must": [
+      "countersink|countersunk",
+      "\\b(4|four)\\b",
+      "M4"
+    ]
+  },
+  {
+    "name": "new-02",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "この部品、左右で勝手違いだから気をつけて。",
+    "meaning": "This part is mirrored left and right, so be careful.",
+    "must": [
+      "opposite|mirror|left.?(and|/|or).?right|handed",
+      "careful|watch|attention|mind"
+    ]
+  },
+  {
+    "name": "new-03",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "外注さんに出した分、納期はいつですか。",
+    "meaning": "When is the delivery date for the parts we outsourced?",
+    "must": [
+      "outsourc|subcontract|contractor|vendor|supplier",
+      "when|date|deadline|due"
+    ]
+  },
+  {
+    "name": "new-04",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "SPCCの1.2ミリで、200枚です。",
+    "meaning": "It's 1.2 mm SPCC, 200 sheets.",
+    "must": [
+      "SPCC",
+      "1\\.2",
+      "\\b200\\b|two hundred"
+    ]
+  },
+  {
+    "name": "new-05",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "先に仮付けして、本溶接はしないでください。",
+    "meaning": "Tack weld it first, and don't do the final weld.",
+    "must": [
+      "tack|temporar",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "new-06",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "図面のリビジョンが古いままになってます。",
+    "meaning": "The drawing is still on the old revision.",
+    "must": [
+      "revision|\\brev|version",
+      "old|outdated|out of date"
+    ]
+  },
+  {
+    "name": "new-07",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "黒皮じゃなくて、ミガキ材を使って。",
+    "meaning": "Use cold-finished stock, not the one with mill scale.",
+    "must": [
+      "mill scale|hot.?roll|black",
+      "cold|polish|bright|finish",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  },
+  {
+    "name": "new-08",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "エクセルのB列にフィルターかけて、17行目を消して。",
+    "meaning": "Put a filter on column B in Excel and delete row 17.",
+    "must": [
+      "column B|B column",
+      "filter",
+      "\\b17"
+    ]
+  },
+  {
+    "name": "new-09",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "NASにつながらないので、IPアドレスを確認してもらえますか。",
+    "meaning": "I can't connect to the NAS, so could you check the IP address?",
+    "must": [
+      "\\bNAS\\b",
+      "\\bIP\\b",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|unable|cannot"
+    ]
+  },
+  {
+    "name": "new-10",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "穴の位置が3ミリずれてるから、このままだと付かないよ。",
+    "meaning": "The hole is 3 mm off, so it won't fit like this.",
+    "must": [
+      "\\b(3|three)\\b",
+      "\\boff\\b|align|shift|out of",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "new-11",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "バリが残ってるから、もう一回取ってきて。",
+    "meaning": "There are still burrs, so go deburr it again.",
+    "must": [
+      "burr",
+      "again|once more|one more"
+    ]
+  },
+  {
+    "name": "new-12",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "ダイは変えなくていいけど、パンチは変えないとダメ。",
+    "meaning": "You don't need to change the die, but you have to change the punch.",
+    "must": [
+      "\\bdies?\\b",
+      "punch",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "need|have to|must|has to"
+    ]
+  }
+]

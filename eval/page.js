@@ -34,7 +34,7 @@ const toPcm = (samples) =>
 // Two people and one computer voice take turns. The second and the last are the same person.
 const TALK = { "ja-1530": "A", "ja-1554": "B", "work-12": "C", "ja-1596": "B" };
 
-/** Loads "clips" (read speech, clean and with noise), "casual", "work" or "talk" (several people). */
+/** Loads "clips" (read speech, clean and with noise), "casual", "work", "new" (work sentences written after the word list) or "talk" (several people). */
 async function loadClips(set) {
   if (set === "talk") {
     const clips = [...(await loadClips("clips")), ...(await loadClips("work"))];
@@ -84,7 +84,7 @@ async function play(set, trial) {
       $("progress").textContent = set === "talk" ? "Playing a talk between three voices, about 90 seconds…" : `0 of ${clips.length} done`;
     });
     $("progress").textContent = failed.length ? `Finished, but ${failed.length} of ${clips.length} failed.` : "Finished.";
-    const title = `=== ${set}${trial && !talk ? ", TRIAL VERSION" : ""} ===`;
+    const title = `=== ${set}${trial && !talk ? ", with trial version" : ""} ===`;
     $("report").textContent += [title, talk ?? summary(results), ...failed.map((line) => `failed: ${line}`), ...results.map(details)].join("\n\n") + "\n\n";
   } catch (error) {
     $("progress").textContent = `Stopped: ${error.message}`;
@@ -95,7 +95,7 @@ async function play(set, trial) {
   return true;
 }
 
-/** Runs several sets one after another: [name, trial version or not]. */
+/** Runs several sets one after another: [name, also ask the trial version or not]. */
 async function run(...sets) {
   setButtons(true);
   $("report").textContent = "";
@@ -113,7 +113,7 @@ $("copy").addEventListener("click", async () => {
 if (code) {
   const buttons = { run: "clips", casual: "casual", work: "work", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
-  $("all").addEventListener("click", () => run(["talk", false], ["work", false], ["work", true], ["clips", true]));
+  $("all").addEventListener("click", () => run(["clips", true], ["new", true], ["work", true], ["casual", true]));
 } else {
   setButtons(true);
   const link = Object.assign(document.createElement("a"), { href: "../", textContent: "Sign in first" });

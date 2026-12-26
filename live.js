@@ -215,7 +215,7 @@ export class Checker {
     const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
     this.history = [...this.history, row].slice(-CONTEXT_ROWS);
     try {
-      const { source, translation, unsure } = await this.service.check({
+      const { source, translation } = await this.service.check({
         target: row.target,
         audio: this.recording.clip(row.startedAt, row.heardAt),
         heard: row.source,
@@ -223,7 +223,7 @@ export class Checker {
         context,
       });
       if (!source || !translation) return false;
-      Object.assign(row, { source, translation, unsure: Boolean(unsure), checked: true });
+      Object.assign(row, { source, translation, checked: true });
       return true;
     } catch {
       return false; // over the free limit or offline

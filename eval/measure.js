@@ -6,6 +6,7 @@ import { Timeline } from "../voices/timeline.js";
 import { chrF, hearingError } from "./score.js";
 
 const CHUNK_BYTES = 3200; // 100 ms
+const STAGES = ["live", "checked", "trial"]; // the live text, then after each version of the second check
 const SETTLE_MS = 20000; // longest wait for the last words and the check
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -15,20 +16,27 @@ function startOfSpeech(pcm) {
   return Math.max(0, samples.findIndex((sample) => Math.abs(sample) > 1600)) / 16;
 }
 
-/** Plays one clip { name, lang, said, meaning, pcm } at normal speed and scores it. */
-export async function measure(service, { name, lang, said, meaning, must = [], pcm }) {
+/**
+ * Plays one clip { name, lang, said, meaning, must, pcm } at normal speed and scores it.
+ * With `trial`, a second service, both versions of the second check get exactly the same recording and text.
+ */
+export async function measure(service, trial, { name, lang, said, meaning, must = [], pcm }) {
   const problems = [];
   const models = [];
+  const trials = []; // answers of the trial version, one per finished row
   const watched = {
     pass: (target) => service.pass(target),
-    check: (request) =>
-      service.check(request).then(
+    check: (request) => {
+      const answer = trial?.check(request).catch((error) => problems.push(`trial: ${error.message}`) && null);
+      trials.push(answer);
+      return service.check(request).then(
         (answer) => (models.push(answer.model), answer),
         (error) => {
           problems.push(error.message);
           throw error;
         },
-      ),
+      );
+    },
   };
   const recording = new Recording();
   const checker = new Checker(watched, recording);
@@ -76,27 +84,31 @@ export async function measure(service, { name, lang, said, meaning, must = [], p
   }
   session.stop();
   const checked = await Promise.all(checks);
+  const tried = await Promise.all(trials);
 
   const join = (items, field) => [...items].map((row) => row[field]).join(" ");
   const before = [...rows].map((row) => live.get(row) ?? row);
+  const texts = (items) => ({ source: join(items, "source"), translation: join(items, "translation") });
+  const finished = [...live.keys()].filter(({ source }) => source); // in the order of the checks
   const result = {
     name,
     lang,
     said,
     meaning,
-    live: { source: join(before, "source"), translation: join(before, "translation") },
-    checked: { source: join(rows, "source"), translation: join(rows, "translation") },
+    live: texts(before),
+    checked: texts(rows),
+    // Where the trial version failed, the live text would stay on screen.
+    ...(trial && { trial: texts(finished.map((row, i) => (tried[i]?.translation ? tried[i] : live.get(row)))) }),
     problems,
-    models,
-    unsure: [...rows].some((row) => row.unsure),
-    // Facts that must be right, such as numbers and "not". Each is a pattern to find in the translation.
-    missing: must.filter((fact) => !new RegExp(fact, "i").test(plain(join(rows, "translation")))),
+    models: trial ? [...models, ...tried.map((answer) => `trial ${answer?.model ?? "failed"}`)] : models,
     facts: must.length,
     allChecked: checked.length > 0 && checked.every(Boolean),
     firstWordsSeconds: firstWords ? Math.max(0, firstWords - speechStart) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
   };
-  for (const stage of ["live", "checked"]) {
+  for (const stage of STAGES.filter((name) => result[name])) {
+    // Facts that must be right, such as numbers and "not". Each is a pattern to find in the translation.
+    result[stage].missing = must.filter((fact) => !new RegExp(fact, "i").test(plain(result[stage].translation)));
     // A clip where nobody speaks has nothing to score: the right answer is no text.
     result[stage].hearingError = said ? hearingError(said, result[stage].source, lang) : null;
     result[stage].chrF = said ? chrF(meaning, result[stage].translation) : null;
@@ -116,32 +128,35 @@ export function summary(results) {
   const lines = [];
   for (const [group, set] of Map.groupBy(results, ({ group, lang }) => group ?? lang)) {
     lines.push(`${group}: ${set.length} clips`);
-    for (const stage of ["live", "checked"]) {
+    const facts = set.reduce((sum, result) => sum + result.facts, 0);
+    for (const stage of STAGES.filter((name) => set[0][name])) {
       const error = average(set, ({ [stage]: { hearingError: wrong } }) => (wrong === null ? null : wrong * 100));
-      lines.push(`  ${stage.padEnd(8)} heard wrong ${error}%   chrF ${average(set, (result) => result[stage].chrF)}`);
+      const wrong = set.reduce((sum, result) => sum + result[stage].missing.length, 0);
+      const right = facts ? `   facts right ${facts - wrong} of ${facts}` : "";
+      lines.push(`  ${stage.padEnd(8)} heard wrong ${error}%   chrF ${average(set, (result) => result[stage].chrF)}${right}`);
     }
     const [first, final] = ["firstWordsSeconds", "finalSeconds"].map((name) => average(set, (result) => result[name]));
     lines.push(`  first words ${first} s after speech starts, final text ${final} s after speech ends`);
-    const count = (pick) => set.reduce((sum, result) => sum + pick(result), 0);
-    const facts = count((result) => result.facts);
-    if (facts) lines.push(`  facts right ${facts - count(({ missing }) => missing.length)} of ${facts}`);
-    lines.push(`  second check worked on ${set.filter((result) => result.allChecked).length} of ${set.length}, marked not sure ${set.filter((result) => result.unsure).length}`);
+    lines.push(`  second check worked on ${set.filter((result) => result.allChecked).length} of ${set.length}`);
   }
   return lines.join("\n");
 }
 
 /** One clip in full: what was said, what the app showed, and any errors. */
-export function details({ name, unsure, missing, said, meaning, live, checked, models, problems, firstWordsSeconds, finalSeconds }) {
+export function details(result) {
+  const { name, said, meaning, live, checked, trial, models, problems, firstWordsSeconds, finalSeconds } = result;
+  const wrong = ({ missing }) => missing.map((fact) => `  WRONG    ${fact}`);
   return [
     name,
     `  said     ${said || "(nobody speaks)"}`,
     `  heard    ${checked.source}`,
+    ...(trial ? [`  trial    ${trial.source}`] : []),
     `  correct  ${meaning}`,
     `  live     ${live.translation}`,
     `  checked  ${checked.translation}`,
-    `  model    ${models.join(", ") || "none"}, first words ${firstWordsSeconds?.toFixed(1)} s, final ${finalSeconds?.toFixed(1)} s`,
-    ...(missing.length ? [`  WRONG    ${missing.join("   ")}`] : []),
-    ...(unsure ? ["  marked   not sure"] : []),
+    ...wrong(checked),
+    ...(trial ? [`  trial    ${trial.translation}`, ...wrong(trial)] : []),
+    `  model    ${models.join(", ") || "none"}, first words ${firstWordsSeconds?.toFixed(1) ?? "-"} s, final ${finalSeconds?.toFixed(1) ?? "-"} s`,
     ...problems.map((problem) => `  problem  ${problem}`),
   ].join("\n");
 }
