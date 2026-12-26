@@ -14,22 +14,29 @@ export const WORK = `
 V幅: die opening (V width); ヤゲン: V-die
 ヘミング: hem; Z曲げ, 段曲げ: offset bend
 抜き, 抜く: to punch or cut out; ブランク: blank
-タレパン: turret punch press; ベンダー: press brake; シャーリング: shear
+タレパン: turret punch press; ベンダー, ブレーキプレス: press brake (not a vendor, not a brake); シャーリング: shear
 金型: tooling, die; パンチ: punch; ダイ: die
 追い抜き, ニブリング: nibbling
 ネスティング: nesting; 定尺: standard-size sheet; 端材: offcut; 歩留まり: material yield
 ミクロジョイント, ミクロ: micro-joint; 共通切断, 共切り: common-line cutting
 さん幅: web width between cut parts
-バカ穴, キリ穴: clearance hole; 長穴: slotted hole; 下穴: pilot hole; めくら穴, 止まり穴: blind hole; 通し穴: through hole
-タップ: threaded hole, tap; バーリング: burring (extruded hole); 皿もみ: countersink; ザグリ: counterbore
+バカ穴: clearance hole; キリ, キリ穴: drilled hole (9キリ is a 9 mm drilled hole, 2-9キリ is two of them); 長穴: slotted hole; 下穴: pilot hole; めくら穴, 止まり穴: blind hole; 通し穴: through hole
+タップ: threaded hole, tap; バーリング: burring (extruded hole); 皿, 皿穴, 皿もみ: countersink (not a plate); ザグリ: counterbore
 バリ, カエリ: burr; バリ取り: deburring; 面取り: chamfer; 糸面: tiny edge break; C面: 45-degree chamfer
 半抜き, ハーフパンチ: half-shear; ダボ: locating dimple; ノックアウト: knockout
-逃げ, リリーフ: relief; ぬすみ: relief cut
+逃げ, リリーフ: relief, clearance (not escape); 切欠き: notch; ぬすみ: relief cut
 カシメ: clinching; 圧入: press fit; スポット: spot weld; ナメ付け: fusion weld without filler
-ケガキ: scribing; 現合: fitted on site; 現物: the actual part; 面一, ツライチ: flush
-公差: tolerance; プラマイ: plus or minus; はめあい: fit; ガタ: play, looseness
-図番: drawing number; 品番: part number; 版, リビジョン: revision; 員数: quantity per assembly; 部品表: BOM
+ケガキ: scribing (not けが, injury); 現合, 現物合わせ: fitted to the actual part; 共穴: hole drilled through both parts together; 取り代: machining allowance; 現物: the actual part; 面一, ツライチ: flush
+公差: tolerance (not 交差, crossing); 干渉: interference, parts hitting each other; プラマイ: plus or minus; はめあい: fit; ガタ: play, looseness
+図番: drawing number (not 順番, order); 作番, 工番: job number; 品番: part number; 版, リビジョン: revision; 員数: quantity per assembly; 部品表: BOM
 SPCC, SECC, SUS (サス), アルミ, ボンデ: names of sheet materials, keep the code; ステン: stainless steel
+勝手: hand, the left or right version of a part (勝手に in ordinary talk: without permission); 反対勝手, 勝手違い: opposite hand, mirrored
+山折り: mountain fold; 谷折り: valley fold; 定盤: surface plate; 治具: jig; 電食: galvanic corrosion
+脚長: weld leg length; 開先: weld groove; 仮付け: tack weld; ビード: weld bead; 水密: watertight; 水抜き穴: drain hole
+黒皮: mill scale (not black leather); ミガキ: cold-finished; 塩ビ: PVC; ミルシート: mill certificate
+サブロク, シハチ, ゴットウ: standard sheets of 3 x 6, 4 x 8 and 5 x 10 feet (ゴットウ is not 強盗, robber)
+工程: process step (not 校庭, schoolyard); 外注: outsourcing (not 害虫, pest); 支給, 支給材: supplied by the customer (not 至急, urgent)
+再製: remake (not 再生, unless it is about CAD); 棚卸: stocktaking; 入庫, 出庫: stock in, stock out; 板取り: laying out parts on the sheet
 段取り: setup; 工数: work hours; 納期: due date; 手直し: rework; おしゃか, オシャカ: scrap, a ruined part
 検図: drawing check; 出図: drawing release; バラす, バラ図: to detail single parts, part drawing
 Creo (クレオ), cncKad (シーエヌシーキャド), AutoNest (オートネスト), Excel (エクセル): software names, keep them
@@ -37,7 +44,7 @@ Creo: フィーチャー feature, 再生 regenerate, 拘束 constraint, 参照 r
 NCデータ, プログラム: NC program; ポスト: post-processor; 割り付け: tool assignment or layout; DNC: sending programs to the machine
 チェックリスト: checklist; 関数: formula; セル: cell; プルダウン: drop-down list; 列: column; 行: row
 サーバー, 鯖: server; 落ちる: to go down, to crash; 固まる: to freeze; 立ち上げる: to start up; 再起動: restart
-回線: line, connection; 疎通: connectivity; つながらない: cannot connect; ハブ: switch, hub; 共有フォルダ: shared folder; 権限: permissions
+回線: line, connection; 疎通: connectivity; つながらない: cannot connect; ハブ: switch, hub; 共有フォルダ: shared folder; NAS (ナス): network storage (not eggplant); 画層: layer; 権限: permissions
 `.trim();
 
 export const FACTS = `Facts: at work a wrong number or a missed "not" causes real damage, so listen to these twice.

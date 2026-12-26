@@ -59,11 +59,10 @@ async function loadClips(set) {
   return clips;
 }
 
-const setButtons = (disabled) => ["run", "casual", "work", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
+const setButtons = (disabled) => ["all", "run", "casual", "work", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
 
-async function run(set) {
-  setButtons(true);
-  $("report").textContent = "";
+/** Plays one set of recordings, adds its report to the page, and returns false when it had to stop. */
+async function play(set, trial) {
   $("progress").textContent = "Loading the recordings…";
   let worker;
   try {
@@ -81,22 +80,40 @@ async function run(set) {
         else failed.push(data.failed);
         $("progress").textContent = `${results.length + failed.length} of ${clips.length} done`;
       };
-      worker.postMessage({ url: SERVICE_URL, code, clips, talk: set === "talk", trial: $("trial").checked });
+      worker.postMessage({ url: SERVICE_URL, code, clips, talk: set === "talk", trial });
       $("progress").textContent = set === "talk" ? "Playing a talk between three voices, about 90 seconds…" : `0 of ${clips.length} done`;
     });
     $("progress").textContent = failed.length ? `Finished, but ${failed.length} of ${clips.length} failed.` : "Finished.";
-    const version = $("trial").checked && !talk ? "TRIAL VERSION" : "";
-    $("report").textContent = [version, talk ?? summary(results), ...failed.map((line) => `failed: ${line}`), ...results.map(details)].filter(Boolean).join("\n\n");
+    const title = `=== ${set}${trial && !talk ? ", TRIAL VERSION" : ""} ===`;
+    $("report").textContent += [title, talk ?? summary(results), ...failed.map((line) => `failed: ${line}`), ...results.map(details)].join("\n\n") + "\n\n";
   } catch (error) {
     $("progress").textContent = `Stopped: ${error.message}`;
+    return false;
+  } finally {
+    worker?.terminate();
   }
-  worker?.terminate();
+  return true;
+}
+
+/** Runs several sets one after another: [name, trial version or not]. */
+async function run(...sets) {
+  setButtons(true);
+  $("report").textContent = "";
+  $("copy").hidden = true;
+  for (const [set, trial] of sets) if (!(await play(set, trial))) break;
+  $("copy").hidden = !$("report").textContent;
   setButtons(false);
 }
 
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("report").textContent);
+  $("progress").textContent = "Copied.";
+});
+
 if (code) {
-  $("run").addEventListener("click", () => run("clips"));
-  for (const set of ["casual", "work", "talk"]) $(set).addEventListener("click", () => run(set));
+  const buttons = { run: "clips", casual: "casual", work: "work", talk: "talk" };
+  for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
+  $("all").addEventListener("click", () => run(["talk", false], ["work", false], ["work", true], ["clips", true]));
 } else {
   setButtons(true);
   const link = Object.assign(document.createElement("a"), { href: "../", textContent: "Sign in first" });
