@@ -59,7 +59,7 @@ async function loadClips(set) {
   return clips;
 }
 
-const setButtons = (disabled) => ["all", "run", "casual", "work", "tagalog", "indonesian", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
+const setButtons = (disabled) => ["all", "run", "casual", "work", "tagalog", "taglish", "indonesian", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
 
 /** Plays one set of recordings, adds its report to the page, and returns false when it had to stop. */
 async function play(set, trial) {
@@ -111,7 +111,7 @@ $("copy").addEventListener("click", async () => {
 });
 
 if (code) {
-  const buttons = { run: "clips", casual: "casual", work: "work", tagalog: "tagalog", indonesian: "indonesian", talk: "talk" };
+  const buttons = { run: "clips", casual: "casual", work: "work", tagalog: "tagalog", taglish: "taglish", indonesian: "indonesian", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
   $("all").addEventListener("click", () => run(...["clips", "new", "work", "casual"].map((set) => [set, $("trial").checked])));
 } else {
