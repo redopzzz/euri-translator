@@ -1,8 +1,7 @@
 // How the second check tells apart Japanese words that sound alike.
 
-export const KANA = `Write Japanese speech in hiragana only, sound by sound, such as てんきがよくなった. Kanji would already be a choice between words, and that choice comes later.`;
-
-export const ALIKE = `Words that sound alike: "source" follows "sounds", not the rough transcript. In particular, かえない, かえなくて and かえて are 変える (change), while かわない, かわなくて and かって are 買う (buy). The rough transcript confuses the two in both directions, and tools, parts and dates can be either changed or bought, so listen to the recording once more for え or わ. Only when the sound does not settle it, decide by the earlier lines and the rest of the sentence.`;
+/** A field of its own: writing the whole sentence in hiragana made the model lose other words, such as パンチ. */
+export const VERB = `"verb": the rough transcript has 変える or 買う, which are often confused, in both directions. Listen once more to only that word, and write what you hear in hiragana with its ending, such as かえない (from 変える, change) or かわない (from 買う, buy). With several such words, write each, in order. Tools, parts and dates can be either changed or bought, so go by え or わ in the recording. Only when the sound does not settle it, decide by the earlier lines and the rest of the sentence. "sounds" and "source" use the word written here, and "translation" follows it.`;
 
 const ALIKE_WORDS = /(?<change>[変替換]え)|(?<canBuy>買え)|(?<buy>買[わっいうお])/g;
 const kinds = (text) => [...text.matchAll(ALIKE_WORDS)].map(({ groups }) => Object.keys(groups).find((name) => groups[name]));
