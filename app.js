@@ -281,6 +281,7 @@ function setStatus(text) {
 
 function setButton() {
   $("start").textContent = running ? "Stop" : "Start";
+  $("app").classList.toggle("on", Boolean(running));
 }
 
 function renderRow(row) {
