@@ -3,8 +3,8 @@
 //
 //   SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js [clips.tsv]
 //
-// clips.tsv has one recording per line: file, language (ja or en), what is said,
-// correct translation. File names are relative to clips.tsv. Files are 16 kHz, 16-bit, mono raw sound. To test a dialect,
+// clips.tsv has one recording per line: file, language (such as ja or en), what is said,
+// correct translation, and optionally the language to translate into. File names are relative to clips.tsv. Files are 16 kHz, 16-bit, mono raw sound. To test a dialect,
 // add your own recordings in the same format.
 //
 // To test without a command line, open eval/ on the website instead.
@@ -21,9 +21,9 @@ const clips = readFileSync(list, "utf8").trim().split("\n").map((line) => line.s
 
 const service = new Service(SERVICE_URL, ACCESS_CODE);
 const results = [];
-for (const [name, lang, said, meaning] of clips) {
+for (const [name, lang, said, meaning, to] of clips) {
   const pcm = new Uint8Array(readFileSync(resolve(dirname(list), name)));
-  const result = await measure(service, null, { name, lang, said, meaning, pcm });
+  const result = await measure(service, null, { name, lang, to, said, meaning, pcm });
   results.push(result);
   console.log(`\n${details(result)}`);
 }

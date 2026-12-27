@@ -2,7 +2,8 @@
 // saying when it was spoken. This works out the delay from pauses: the first words after a
 // pause belong to the moment someone started to speak again.
 
-const PER_CHARACTER = { ja: 130, en: 65 }; // ms it takes to say one written character
+import { LANGUAGES } from "../languages.js";
+
 const CLEAR_PAUSE = 3000; // ms of quiet before speech that makes its first words easy to match
 const USUAL_DELAY = 1500; // until the first pause has been measured
 const LONGEST_DELAY = 6000;
@@ -29,7 +30,7 @@ export class Timeline {
     // The words before must have arrived before this speech started, or they could be mixed up.
     if (!start || start === this.#measured || previous > start) return;
     this.#measured = start;
-    const delay = words.time - start - words.length * PER_CHARACTER[words.lang];
+    const delay = words.time - start - words.length * LANGUAGES[words.lang].pace;
     this.delays = [...this.delays, Math.min(LONGEST_DELAY, Math.max(0, delay))].slice(-REMEMBER);
   }
 
@@ -44,7 +45,7 @@ export class Timeline {
     let all = 0;
     for (const { time, length, lang } of words) {
       const to = time - this.delay;
-      const from = to - Math.max(300, length * PER_CHARACTER[lang]);
+      const from = to - Math.max(300, length * LANGUAGES[lang].pace);
       for (const piece of this.pieces) {
         const shared = Math.min(to, piece.to) - Math.max(from, piece.from);
         if (shared <= 0) continue;

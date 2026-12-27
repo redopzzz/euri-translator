@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Checker, Recording } from "../live.js";
 
-const newRow = () => ({ target: "en", source: "ガタン", translation: "Clunk", startedAt: 0, heardAt: 0 });
+const newRow = () => ({ from: "ja", target: "en", source: "ガタン", translation: "Clunk", startedAt: 0, heardAt: 0 });
 const checker = (answer) => new Checker({ check: async () => answer }, new Recording());
 
 test("keeps the live line when the second check gives an empty or incomplete answer", async () => {

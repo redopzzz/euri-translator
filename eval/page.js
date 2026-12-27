@@ -34,7 +34,7 @@ const toPcm = (samples) =>
 // Two people and one computer voice take turns. The second and the last are the same person.
 const TALK = { "ja-1530": "A", "ja-1554": "B", "work-12": "C", "ja-1596": "B" };
 
-/** Loads "clips" (read speech, clean and with noise), "casual", "work", "new" (work sentences written after the word list) or "talk" (several people). */
+/** Loads "clips" (read speech, clean and with noise), "casual", "work", "tagalog" (both ways), "new" (work sentences written after the word list) or "talk" (several people). */
 async function loadClips(set) {
   if (set === "talk") {
     const clips = [...(await loadClips("clips")), ...(await loadClips("work"))];
@@ -44,7 +44,7 @@ async function loadClips(set) {
   const list = await (await fetch(`clips/${set}.json`)).json();
   const clips = [];
   for (const clip of list) {
-    const file = await (await fetch(`clips/${clip.name}.flac`)).arrayBuffer();
+    const file = await (await fetch(`clips/${clip.file ?? clip.name}.flac`)).arrayBuffer();
     const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(file);
     const samples = sound.getChannelData(0);
     clips.push({ ...clip, group: clip.group ?? (clip.lang === "ja" ? "Japanese" : "English"), pcm: toPcm(samples) });
@@ -59,7 +59,7 @@ async function loadClips(set) {
   return clips;
 }
 
-const setButtons = (disabled) => ["all", "run", "casual", "work", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
+const setButtons = (disabled) => ["all", "run", "casual", "work", "tagalog", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
 
 /** Plays one set of recordings, adds its report to the page, and returns false when it had to stop. */
 async function play(set, trial) {
@@ -111,7 +111,7 @@ $("copy").addEventListener("click", async () => {
 });
 
 if (code) {
-  const buttons = { run: "clips", casual: "casual", work: "work", talk: "talk" };
+  const buttons = { run: "clips", casual: "casual", work: "work", tagalog: "tagalog", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
   $("all").addEventListener("click", () => run(...["clips", "new", "work", "casual"].map((set) => [set, $("trial").checked])));
 } else {

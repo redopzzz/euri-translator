@@ -297,7 +297,7 @@ describe("page", { concurrency: 4 }, () => {
     let guess = false;
     const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: guess ? `[[${live}]]` : live }) });
     const { page } = app;
-    await page.selectOption("#direction", "ja");
+    await page.selectOption("#direction", "en-ja");
     await app.start();
     app.hear("ja", "en", "Good morning.", "おはよう。");
     await waitForRows(page, 1);
@@ -344,18 +344,26 @@ describe("page", { concurrency: 4 }, () => {
   test("starts with Japanese to English, switches while listening and remembers it", async (t) => {
     const app = await open(t);
     const { page } = app;
-    assert.equal(await page.inputValue("#direction"), "en");
+    assert.equal(await page.inputValue("#direction"), "ja-en");
     await app.start();
     assert.deepEqual(app.passes, ["en"]);
     app.hear("en", "en", "Hello there.", "Hello there.");
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".row").count(), 0, "the other language is ignored");
     await app.status("Hearing English. Change the direction");
-    await page.selectOption("#direction", "both");
+    await page.selectOption("#direction", "ja-en,en-ja");
     await app.status("Listening");
     assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"]);
     await page.reload();
-    assert.equal(await page.inputValue("#direction"), "both");
+    assert.equal(await page.inputValue("#direction"), "ja-en,en-ja");
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("keeps the direction that was chosen before there were pairs", async (t) => {
+    const app = await open(t, { init: () => localStorage.setItem("translator-direction", "ja") });
+    assert.equal(await app.page.inputValue("#direction"), "en-ja");
+    await app.start();
+    assert.deepEqual(app.passes, ["ja"]);
     assert.deepEqual(app.errors, []);
   });
 
@@ -443,6 +451,10 @@ describe("page", { concurrency: 4 }, () => {
     assert.match(work, /trial +トライ\n/, "each version shows its own answer");
 
     await app.page.uncheck("#trial");
+    await app.page.click("#tagalog");
+    await app.page.getByText("Tagalog, read aloud: 8 clips").waitFor({ timeout: 60000 });
+    assert.match(await app.page.textContent("#report"), /Japanese to Tagalog, work: 13 clips/);
+
     await app.page.click("#talk");
     await app.page.getByText("Who is speaking: ").waitFor({ timeout: 60000 });
     const talk = await app.page.textContent("#report");

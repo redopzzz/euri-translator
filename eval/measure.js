@@ -17,15 +17,15 @@ function startOfSpeech(pcm) {
 }
 
 /**
- * Plays one clip { name, lang, said, meaning, must, pcm } at normal speed and scores it.
+ * Plays one clip { name, lang, to, said, meaning, must, pcm } at normal speed and scores it.
  * With `trial`, a second service, both versions of the second check get exactly the same recording and text.
  */
-export async function measure(service, trial, { name, lang, said, meaning, must = [], pcm }) {
+export async function measure(service, trial, { name, lang, to = lang === "ja" ? "en" : "ja", said, meaning, must = [], pcm }) {
   const problems = [];
   const models = [];
   const trials = []; // answers of the trial version, one per finished row
   const watched = {
-    pass: (target) => service.pass(target),
+    pass: (direction) => service.pass(direction),
     check: (request) => {
       const answer = trial?.check(request).catch((error) => problems.push(`trial: ${error.message}`) && null);
       trials.push(answer);
@@ -47,7 +47,7 @@ export async function measure(service, trial, { name, lang, said, meaning, must 
   let lastChange;
   let session;
   await new Promise((ready, fail) => {
-    session = new Session(watched, lang === "ja" ? "en" : "ja", {
+    session = new Session(watched, { from: lang, to }, {
       row: (row) => {
         rows.add(row);
         if (live.has(row) && !row.checked) live.set(row, { ...row }); // its last words came late
@@ -177,7 +177,7 @@ export async function measureTalk(service, clips) {
   const rows = new Set();
   let session;
   await new Promise((ready, fail) => {
-    session = new Session(service, "en", {
+    session = new Session(service, { from: "ja", to: "en" }, {
       row: (row) => rows.add(row),
       close: (row) => row.words && timeline.measure(row.words[0], row.words.previous),
       voice() {},
