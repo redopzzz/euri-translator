@@ -1055,4 +1055,22 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(titles, ["clips", "new", "work", "casual"].map((set) => `=== ${set} ===`));
     assert.deepEqual(app.errors, []);
   });
+
+  test("the voice test says when the voice cannot be downloaded, and when the browser closed the page", async (t) => {
+    const app = await open(t, {
+      path: "voice-test/",
+      init: () => sessionStorage.getItem("lost") ?? (sessionStorage.setItem("lost", "1"), localStorage.setItem("voice-test-step", "loading the voice")),
+    });
+    await app.page.getByText("closed or reloaded the page during: loading the voice").waitFor();
+    await app.page.context().route("https://huggingface.co/**", (route) =>
+      route.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" } }),
+    );
+    await app.page.click("#start");
+    await app.page.getByText("FAILED: The voice could not be downloaded (404).").waitFor({ timeout: 20000 });
+    assert.match(await app.page.textContent("#report"), /Microphone before the voice: works/);
+    assert.equal(await app.page.isEnabled("#start"), true);
+    await app.page.reload();
+    assert.equal(await app.page.textContent("#report"), "", "a failure with a message is not a closed page");
+    assert.deepEqual(app.errors, []);
+  });
 });
