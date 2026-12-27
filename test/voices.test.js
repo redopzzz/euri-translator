@@ -83,19 +83,6 @@ test("names nobody when a line belongs to two people or to no known sound", () =
   assert.equal(timeline.who([]), null);
 });
 
-test("knows whether a line was said by a man or a woman", () => {
-  const timeline = new Timeline();
-  timeline.pieces = [
-    { from: 10_000, to: 12_000, person: null, male: 2 },
-    { from: 12_000, to: 14_000, person: null, male: -2 },
-  ];
-  timeline.delays = [0];
-  const line = (time) => [{ time, length: 15, lang: "ja" }];
-  assert.ok(timeline.male(line(12_000)) > 0);
-  assert.ok(timeline.male(line(14_000)) < 0);
-  assert.equal(timeline.male(line(30_000)), null);
-});
-
 test("tells a male voice from a female one", async () => {
   // Voiceprints of two computer voices, made by voiceprint.onnx.
   const { man, woman } = JSON.parse(await readFile(new URL("voiceprints.json", import.meta.url), "utf8"));

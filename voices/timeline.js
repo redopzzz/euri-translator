@@ -11,7 +11,7 @@ const REMEMBER = 7; // the newest measured delays; the middle one counts
 const SURE = 0.6; // this part of the line must belong to one person
 
 export class Timeline {
-  pieces = []; // { from, to, person, male } from the voiceprints, in order
+  pieces = []; // { from, to, person } from the voiceprints, in order
   delays = [];
   #measured = 0; // start of the latest speech that was used to measure the delay
 
@@ -39,38 +39,21 @@ export class Timeline {
     return this.pieces.length > 0 && words.at(-1).time - this.delay > this.pieces[0].from;
   }
 
-  /** Above 0 when the sound of `words` was mostly a male voice, below 0 for a female one, null when unknown. */
-  male(words) {
-    let sum = 0;
-    let all = 0;
-    this.#sound(words, (piece, shared) => {
-      sum += piece.male * shared;
-      all += shared;
-    });
-    return all ? sum / all : null;
-  }
-
   /** The person who said `words` (a list, one entry per arrival), or null when it is not clear. */
   who(words) {
     const votes = new Map();
     let all = 0;
-    this.#sound(words, ({ person }, shared) => {
-      all += shared;
-      if (person !== null) votes.set(person, (votes.get(person) ?? 0) + shared);
-    });
-    const [person, most] = [...votes].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
-    return most >= all * SURE ? person : null;
-  }
-
-  /** Calls `found(piece, ms)` for each piece of speech that overlaps with when `words` were said. */
-  #sound(words, found) {
     for (const { time, length, lang } of words) {
       const to = time - this.delay;
       const from = to - Math.max(300, length * LANGUAGES[lang].pace);
       for (const piece of this.pieces) {
         const shared = Math.min(to, piece.to) - Math.max(from, piece.from);
-        if (shared > 0) found(piece, shared);
+        if (shared <= 0) continue;
+        all += shared;
+        if (piece.person !== null) votes.set(piece.person, (votes.get(piece.person) ?? 0) + shared);
       }
     }
+    const [person, most] = [...votes].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+    return most >= all * SURE ? person : null;
   }
 }

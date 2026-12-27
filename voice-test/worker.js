@@ -1,4 +1,4 @@
-// Runs the Supertonic 3 voice (see README.md) away from the page.
+// Runs the Supertonic 3 voice (see README.md here) away from the page.
 // Takes { load: true } or { text, lang, voice, steps } and answers with { progress }, { ready },
 // { samples, rate, took } or { failed }.
 
@@ -33,13 +33,11 @@ async function load() {
   for (const [name, size] of Object.entries(MODELS)) {
     models[name] = await ort.InferenceSession.create(await download(`onnx/${name}.onnx`, size));
   }
-  await Promise.all(["M4", "F2"].map(style)); // so that the first sentence does not wait for them
   postMessage({ ready: true });
 }
 
 /** Reads a large file once from the internet, and from the browser's own copy after that. */
 async function download(path, size) {
-  // Named after the test page, so that whoever tried that page does not download the voice again.
   const cache = await caches.open("voice-test");
   const copy = await cache.match(FILES + path);
   const response = copy ?? (await fetch(FILES + path));

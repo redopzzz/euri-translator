@@ -1,18 +1,19 @@
 // Measures the new voices on this device, under the same conditions as in the translator:
 // the microphone is open and the voiceprint model is loaded at the same time.
 
-import { spoken } from "../speech/text.js";
 import { maleScore } from "../voices/male-female.js";
 import { Voices } from "../voices/voices.js";
 
 const $ = (id) => document.getElementById(id);
 const STEPS = 5; // fewer is faster, more sounds cleaner
 const LINES = [
-  { name: "Japanese, man", voice: "M4", lang: "ja", text: "穴径を12mmから15mmに変更してください。" },
+  { name: "Japanese, man", voice: "M4", lang: "ja", text: "あなけいを12ミリから15ミリに変更してください。" },
   { name: "Japanese, woman", voice: "F2", lang: "ja", text: "明日の朝までに図面を送ります。" },
-  { name: "English, man", voice: "M4", lang: "en", text: "Please change the hole from 12 mm to 15 mm." },
+  { name: "English, man", voice: "M4", lang: "en", text: "Please change the hole from 12 millimeters to 15 millimeters." },
   { name: "English, woman", voice: "F2", lang: "en", text: "I will send the drawing by tomorrow morning." },
   { name: "Indonesian, man", voice: "M4", lang: "id", text: "Saya akan mengirim gambarnya besok pagi." },
+  // The voice has no Tagalog of its own. Read as English, with the stress marked, it sounds closest.
+  { name: "Tagalog, woman", voice: "F2", lang: "en", text: "Kumústa ka? Matágal na táyong hindí nagkíta." },
 ];
 const LISTEN_MS = 6000;
 const SILENT = 30; // of 32768: quieter than any speech
@@ -42,7 +43,7 @@ $("start").addEventListener("click", async () => {
   $("copy").hidden = true;
   const audio = new AudioContext();
   audio.resume(); // must happen during the tap, or phones stay silent
-  const worker = new Worker(new URL("../speech/worker.js", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
   let mic;
   try {
     mic = await listen(audio);
@@ -75,7 +76,7 @@ async function run(audio, worker, mic) {
   for (const { name, ...line } of LINES) {
     reached(`speaking ${name}`);
     $("progress").textContent = `Making: ${name}`;
-    const { samples, rate, took } = await ask(worker, { ...line, text: spoken(line.text, line.lang), steps: STEPS });
+    const { samples, rate, took } = await ask(worker, { ...line, steps: STEPS });
     const length = (samples.length / rate) * 1000;
     write(`${name}: ${seconds(took)} to make ${seconds(length)} of speech`);
     $("progress").textContent = `Playing: ${name}`;
