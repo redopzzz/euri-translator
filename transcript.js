@@ -2,7 +2,7 @@
 // The model hears everything, so each direction must ignore speech that is
 // already in its own target language.
 
-import { LANGUAGES, detectLanguage } from "./languages.js";
+import { LANGUAGES, detectLanguage, sharesLetters } from "./languages.js";
 
 const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
 
@@ -17,6 +17,7 @@ export class Transcript {
   wordsAt = undefined; // when the latest words arrived, in any language
   #closed = null; // { row, time } of the latest closed row, until new speech starts
   #timer;
+  #sentence = ""; // what was said since the last sentence end or pause, in any language
 
   /**
    * Turns speech in `from` into rows in `target`.
@@ -37,7 +38,7 @@ export class Transcript {
   addSource(text, code) {
     // A row without speech, heard in the target language, is the model repeating the speaker.
     if (this.heard === this.target && !this.row?.source) this.row = null;
-    this.heard = detectLanguage(text, code, [this.from, this.target]) ?? this.heard;
+    text = this.#detect(text, code);
     this.#closed = null;
     const previous = this.wordsAt;
     this.wordsAt = Date.now();
@@ -52,6 +53,23 @@ export class Transcript {
     const { length } = this.row.source;
     const limit = LANGUAGES[this.from].long;
     if (length > limit * 3 || (length > limit && SENTENCE_END.test(this.row.source))) this.close();
+  }
+
+  /** Updates `heard`, and returns the text to show if it needs translating. */
+  #detect(text, code) {
+    const pair = [this.from, this.target];
+    if (!sharesLetters(pair)) {
+      this.heard = detectLanguage(text, code, pair) ?? this.heard;
+      return text;
+    }
+    // One borrowed word says little about the language, so look at the whole sentence so far.
+    if (SENTENCE_END.test(this.#sentence) || Date.now() - this.wordsAt > QUIET_MS) this.#sentence = "";
+    const before = this.#sentence;
+    this.#sentence += text;
+    const hidden = this.heard === this.target;
+    this.heard = detectLanguage(this.#sentence, code, pair) ?? this.heard;
+    // The sentence only seemed to be in the target language at first: bring back its hidden start.
+    return hidden && this.heard === this.from ? before + text : text;
   }
 
   addTranslation(text) {
