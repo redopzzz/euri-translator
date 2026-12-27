@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Checker, Recording } from "../live.js";
+import { Checker, Recording, Session } from "../live.js";
 
 const newRow = () => ({ from: "ja", target: "en", source: "ガタン", translation: "Clunk", startedAt: 0, heardAt: 0 });
 const checker = (answer) => new Checker({ check: async () => answer }, new Recording());
@@ -47,4 +47,37 @@ test("notices steady noise, but neither a quiet room, nor silence, nor too littl
   assert.equal(place(3000, 0), false);
   assert.equal(place(0, 0), false);
   assert.equal(place(3000, 1000, 50), false);
+});
+
+test("connects again when the live model never answers, and leaves a working connection alone", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sockets = [];
+  const real = globalThis.WebSocket;
+  t.after(() => (globalThis.WebSocket = real));
+  globalThis.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() {
+      sockets.push(this);
+    }
+    send() {}
+    close() {
+      this.onclose({ reason: "" });
+    }
+  };
+  const settle = () => new Promise((done) => setImmediate(done));
+  let ready = 0;
+  const on = { ready: () => ready++, reconnecting() {}, fail: assert.fail };
+  new Session({ pass: async () => "pass" }, { from: "ja", to: "en" }, on);
+  await settle();
+  assert.equal(sockets.length, 1);
+  t.mock.timers.tick(8000); // no answer
+  await settle();
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.equal(sockets.length, 2);
+  sockets[1].onmessage({ data: JSON.stringify({ setupComplete: {} }) });
+  t.mock.timers.tick(20_000);
+  await settle();
+  assert.deepEqual([ready, sockets.length], [1, 2]);
 });

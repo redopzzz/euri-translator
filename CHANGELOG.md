@@ -28,4 +28,5 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - The logo shows who made the app when it is pressed.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
 - Automatic code and browser tests on every pull request.
+- On phones, listening starts again by itself when the phone pauses the sound, and a connection that gets no answer is tried again.
 - Clear instructions when the microphone is blocked or the browser does not ask for it.
