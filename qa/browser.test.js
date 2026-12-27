@@ -448,6 +448,16 @@ describe("page", { concurrency: 4 }, () => {
     const iPhone = () => {
       const loudness = { "AirPods Pro": 0.1, "iPhone Microphone": 0.8 };
       let allowed = false;
+      let last;
+      // Like a phone that keeps its microphone for as long as the page has its sound open.
+      const Real = window.AudioContext;
+      const page = [];
+      window.AudioContext = class extends Real {
+        constructor(...options) {
+          super(...options);
+          page.push(this);
+        }
+      };
       window.prefix = "a-";
       window.connected = ["AirPods Pro", "iPhone Microphone"];
       window.broken = [];
@@ -467,10 +477,12 @@ describe("page", { concurrency: 4 }, () => {
         if (window.broken.includes(label)) throw new DOMException("x", "NotReadableError");
         allowed = true;
         window.opened.push(label);
-        const context = new AudioContext();
+        const context = new Real();
+        const stuck = last && page.some(({ state }) => state === "running");
+        last = stuck ? last : label;
         const tone = new OscillatorNode(context);
         const out = context.createMediaStreamDestination();
-        tone.connect(new GainNode(context, { gain: loudness[label] })).connect(out);
+        tone.connect(new GainNode(context, { gain: loudness[last] })).connect(out);
         tone.start();
         const [track] = out.stream.getAudioTracks();
         const settings = { deviceId: id(label) };
@@ -609,6 +621,18 @@ describe("page", { concurrency: 4 }, () => {
         }
       });
       await page.waitForTimeout(500);
+      await hears(page, "iPhone Microphone");
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("uses a choice made between Stop and Start without opening the page again", async (t) => {
+      const app = await open(t, { init: iPhone });
+      const { page } = app;
+      await app.start();
+      await hears(page, "AirPods Pro");
+      await page.click("#start");
+      await pick(page, "iPhone Microphone");
+      await app.start();
       await hears(page, "iPhone Microphone");
       assert.deepEqual(app.errors, []);
     });

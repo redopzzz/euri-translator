@@ -10,7 +10,8 @@ const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
 
-let audio; // AudioContext, created on the first Start
+let audio = null; // AudioContext, a new one for each opened microphone
+let closing; // done when the sound of the microphone before has ended
 let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
 let voiceOn = false;
@@ -125,12 +126,9 @@ async function start() {
   setStatus("Starting…");
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(MIC_HELP.missing);
-    audio ??= new AudioContext();
-    audio.resume(); // must happen during the tap, or phones stay silent
+    if (!audio) openAudio(); // the first one must start during the tap, or phones stay silent
     await useMic(run);
     if (running === run) setStatus("Connecting…");
-    audio.micReady ??= audio.audioWorklet.addModule("mic-worklet.js");
-    await audio.micReady;
     if (running !== run) return release(run);
 
     run.ready = () => {
@@ -167,8 +165,8 @@ async function start() {
     };
     run.connect();
 
-    run.mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0 });
-    run.mic.port.onmessage = ({ data }) => {
+    run.sound = watchSound(run);
+    run.hear = ({ data }) => {
       const bytes = new Uint8Array(data);
       run.sound(new Int16Array(data));
       recording.add(bytes);
@@ -176,8 +174,8 @@ async function start() {
       const chunk = toBase64(bytes);
       for (const session of run.sessions) session.send(chunk);
     };
-    run.sound = watchSound(run);
-    connectMic(run);
+    await connectMic(run);
+    if (running !== run) return release(run);
     keepScreenOn();
   } catch (error) {
     if (running !== run) return release(run);
@@ -213,7 +211,7 @@ function watchSound(run) {
   run.watch = setInterval(() => {
     if (Date.now() - run.lastSound < NO_SOUND_MS) return;
     // Phones pause the microphone for calls, Siri or a changed microphone mode.
-    audio.resume();
+    audio?.resume();
     $("level").value = 0;
     warned = true;
     setStatus("Not hearing anything. If someone is talking, press Stop, then Start, or choose another microphone under Mic.");
@@ -299,6 +297,9 @@ async function useMic(run) {
   const turn = (run.micTurn = (run.micTurn ?? 0) + 1);
   const current = () => running === run && run.micTurn === turn; // the latest change wins
   closeStream(run.stream); // iPhones use one microphone at a time
+  if (audio?.hasMic) closeAudio(); // a phone may keep the old microphone while the page still plays sound
+  await closing;
+  if (!current()) return;
   // Some in-app browsers never ask and never answer, so explain what to do.
   const noQuestion = setTimeout(() => current() && setStatus(MIC_HELP.waiting), 4000);
   let opened;
@@ -317,15 +318,38 @@ async function useMic(run) {
   run.lastSound = Date.now();
   // Headphones were taken out, for example: go on with the microphone that is left.
   micTrack(run.stream).onended = () => current() && changeMic("The microphone was disconnected.");
-  connectMic(run);
+  if (!audio) openAudio();
+  await connectMic(run);
   showMics();
 }
 
-function connectMic(run) {
-  if (!run.stream || !run.mic) return; // still starting
+function openAudio() {
+  audio = new AudioContext();
+  audio.resume();
+  audio.micReady = audio.audioWorklet.addModule("mic-worklet.js");
+  playUntil = 0;
+}
+
+function closeAudio() {
+  const old = audio;
+  audio = null;
+  // Never wait long: a phone call can hold the sound.
+  closing = Promise.race([old.close(), new Promise((resolve) => setTimeout(resolve, 1000))]);
+}
+
+async function connectMic(run) {
+  const { stream } = run;
+  const context = audio;
+  if (!stream || !run.hear) return; // still starting
+  await context.micReady;
+  if (running !== run || run.stream !== stream || audio !== context) return; // changed again
+  if (run.mic) run.mic.port.onmessage = null;
   run.source?.disconnect();
-  run.source = audio.createMediaStreamSource(run.stream);
+  run.mic = new AudioWorkletNode(context, "mic", { numberOfOutputs: 0 });
+  run.mic.port.onmessage = run.hear;
+  run.source = context.createMediaStreamSource(stream);
   run.source.connect(run.mic);
+  context.hasMic = true;
 }
 
 async function changeMic(failed) {
@@ -333,7 +357,6 @@ async function changeMic(failed) {
   try {
     await useMic(run);
     if (running !== run) return;
-    audio.resume(); // phones may pause the sound when the microphone changes
     run.ready?.();
   } catch (error) {
     if (running === run) stop(failed ?? MIC_HELP[error.name] ?? error.message);
@@ -348,7 +371,9 @@ async function showMics() {
   const found = saved && findMic(mics, saved);
   const options = [new Option("Automatic", ""), ...mics.map(({ label, deviceId }) => new Option(label, deviceId))];
   if (saved && !found) options.push(new Option(mics.length ? `${saved.label} (not connected)` : saved.label, saved.id));
-  $("mic").replaceChildren(...options);
+  const names = (list) => [...list].map(({ text, value }) => `${text}\n${value}`).join("\n");
+  // Not while nothing changed: phones close the open menu and forget the choice.
+  if (names($("mic").options) !== names(options)) $("mic").replaceChildren(...options);
   $("mic").value = saved ? (found?.deviceId ?? saved.id) : "";
   const inUse = running?.stream && micTrack(running.stream).label;
   $("micNow").textContent = inUse ? `Listening now with: ${inUse}` : mics.length ? "" : "Press Start once to see your microphones here.";
@@ -381,7 +406,7 @@ navigator.mediaDevices?.addEventListener("devicechange", async () => {
 
 // Plays the translated voice: 24 kHz, 16-bit, mono.
 function play(base64) {
-  if (!voiceOn) return;
+  if (!voiceOn || !audio) return;
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
   const buffer = audio.createBuffer(1, samples.length, 24000);
