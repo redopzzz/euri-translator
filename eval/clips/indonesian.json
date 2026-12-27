@@ -147,6 +147,7 @@
     "said": "Dia lagi di kamar mandi, nanti gue suruh telepon balik.",
     "meaning": "They're in the bathroom right now, I'll have them call you back later.",
     "must": [
+      "\\bthey\\b|\\bthem\\b",
       "bathroom|restroom|toilet|shower",
       "call"
     ]
@@ -302,6 +303,7 @@
     "meaning": "Bisa kirimkan daftar suku cadangnya ke saya sebelum jam 2.30 besok?",
     "must": [
       "besok",
+      "sebelum|paling lambat|maksimal",
       "2[.:]30|14[.:]30|setengah (3|tiga)"
     ]
   },
@@ -330,6 +332,85 @@
     ]
   },
   {
+    "name": "id-new-01",
+    "lang": "id",
+    "to": "en",
+    "group": "New Indonesian sentences",
+    "said": "Dia bilang gambarnya udah dikirim kemarin, tapi gue belum terima.",
+    "meaning": "They said the drawing was sent yesterday, but I haven't received it yet.",
+    "must": [
+      "\\bthey\\b",
+      "yesterday",
+      "n't|not"
+    ]
+  },
+  {
+    "name": "id-new-02",
+    "lang": "id",
+    "to": "en",
+    "group": "New Indonesian sentences",
+    "said": "Potongnya sampai jam lima aja, sisanya lanjut lusa.",
+    "meaning": "Cut only until five o'clock, and continue with the rest the day after tomorrow.",
+    "must": [
+      "until|till",
+      "\\b5\\b|five",
+      "day after tomorrow"
+    ]
+  },
+  {
+    "name": "id-new-03",
+    "lang": "id",
+    "to": "en",
+    "group": "New Indonesian sentences",
+    "said": "Eh, tadi mesinnya macet lagi, kayaknya dies-nya harus diganti.",
+    "meaning": "Hey, the machine jammed again earlier. It looks like the die has to be replaced.",
+    "must": [
+      "jam|stuck",
+      "\\bdies?\\b",
+      "replac|chang"
+    ]
+  },
+  {
+    "name": "id-new-04",
+    "lang": "id",
+    "to": "en",
+    "group": "New Indonesian sentences",
+    "said": "Kolom harga jangan dihapus, nanti rumusnya error.",
+    "meaning": "Don't delete the price column, or the formula will break.",
+    "must": [
+      "column",
+      "n't|not",
+      "formula"
+    ]
+  },
+  {
+    "name": "en-id-new-01",
+    "lang": "en",
+    "to": "id",
+    "group": "New English sentences",
+    "said": "Please finish the welding by Friday, and don't grind it.",
+    "meaning": "Tolong selesaikan pengelasannya paling lambat hari Jumat, dan jangan digerinda.",
+    "must": [
+      "paling lambat|sebelum|maksimal",
+      "Jumat",
+      "jangan",
+      "gerinda|grind"
+    ]
+  },
+  {
+    "name": "en-id-new-02",
+    "lang": "en",
+    "to": "id",
+    "group": "New English sentences",
+    "said": "She said the server will be down until three.",
+    "meaning": "Dia bilang servernya bakal mati sampai jam tiga.",
+    "must": [
+      "server",
+      "sampai|hingga",
+      "\\b3\\b|tiga|15[.:]00"
+    ]
+  },
+  {
     "name": "English while waiting for Indonesian",
     "file": "en-id-01",
     "lang": "id",
@@ -346,5 +427,39 @@
     "group": "The other language, shows nothing",
     "said": "",
     "meaning": ""
+  },
+  {
+    "name": "id-en-talk",
+    "file": "id-en-talk",
+    "lang": "id",
+    "to": "en",
+    "group": "Both languages in turn",
+    "said": "Programnya udah jadi, tapi belum dikirim ke mesin. Yang ini jangan ditekuk dulu, gambarnya belum direvisi.",
+    "meaning": "The program is finished, but it hasn't been sent to the machine yet. Don't bend this one yet, the drawing hasn't been revised.",
+    "must": [
+      "program",
+      "not|n't|yet",
+      "machine",
+      "bend|bent|fold",
+      "don't|not",
+      "revis"
+    ]
+  },
+  {
+    "name": "id-en-talk to Indonesian",
+    "file": "id-en-talk",
+    "lang": "en",
+    "to": "id",
+    "group": "Both languages in turn",
+    "said": "Don't cut this part yet. The drawing is still being revised. There are 15 sheets left, not 50.",
+    "meaning": "Jangan potong bagian ini dulu. Gambarnya masih direvisi. Tinggal 15 lembar, bukan 50.",
+    "must": [
+      "jangan",
+      "gambar",
+      "revisi",
+      "\\b15\\b|lima belas",
+      "\\b50\\b|lima puluh",
+      "bukan"
+    ]
   }
 ]

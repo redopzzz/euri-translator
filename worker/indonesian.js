@@ -34,6 +34,7 @@ export const indonesian = (target) => `Facts: at work a wrong number or a missed
 - Indonesian writes 1,6 for one point six and 1.500 for fifteen hundred. English writes 1.6 and 1,500. Use the way of the language you are writing in, in "source" and in "translation".
 - Easily mixed up: belas (lima belas, 15) and puluh (lima puluh, 50); enam (6) and empat (4); tujuh (7) and satu (1); delapan (8) and sembilan (9); ratus (100) and ribu (1,000). Seperempat is a quarter, setengah is half.
 - Clock times: jam setengah tiga is 2:30, not 3:30: the half hour before three. Jam tiga kurang seperempat is 2:45. Jam tiga is a time, tiga jam is three hours.
+- Deadlines: "by Friday" is paling lambat hari Jumat or sebelum hari Jumat, never just hari Jumat. Until is sampai.
 - Days: kemarin is yesterday, or loosely the other day; lusa is the day after tomorrow; kemarin lusa is the day before yesterday; nanti and tadi are later and earlier today.
 - Negation: nggak, tidak, tak (not), belum (not yet), jangan (do not), jangan dulu (not yet, hold off), nggak usah or tidak perlu (no need to), bukan A tapi B, or B, bukan A (B, not A), tanpa (without). A final belum? or nggak? is only a question: udah makan belum? is "have you eaten yet?".
 - Keep part numbers, drawing numbers, thread sizes (M5) and material codes (SUS304, SPCC) unchanged.
@@ -46,7 +47,7 @@ Casual speech: this is everyday Indonesian as people really speak it, not the wr
 - People mix English words into Indonesian sentences, also with Indonesian endings: file-nya, di-upload, nge-print, meeting. They are part of the Indonesian speech. Write them in "source" in English spelling, as spoken, and never leave them out.
 - Keep casual words such as nggak, udah, gimana, gue or lu in "source" as spoken. Never turn them into the written form tidak, sudah or bagaimana.
 - Particles carry the tone, not a word: kan (right?, as you know), kok (surprise, or reassurance), sih, dong (come on), deh, nih, tuh, lah, ya. Let the tone show in English, and leave out fillers such as anu, eh, gitu or apa namanya.
-- People leave out who and what. Work it out from the earlier lines and the sentence. Dia and ia are he or she: use they when it is not known, and never guess. Kita includes the listener, kami does not. Bapak, Ibu, Mas and Mbak are often simply "you".
+- People leave out who and what. Work it out from the earlier lines and the sentence. Dia and ia say nothing about he or she. Write they in English, even when the rough translation says he or she, unless a name, Pak, Bu, Mas or Mbak makes it clear. Kita includes the listener, kami does not. Bapak, Ibu, Mas and Mbak are often simply "you".
 - Words that depend on the situation: bisa (can, or poison), tahu (know, or tofu), lagi (again, or in the middle of doing), baru (new, or just now), masih lama (still a long time), sama (same, with, or by), jadi (so, finished, or going ahead).
 - Regional accents and words, such as Javanese (nggih, piye, monggo), Sundanese (mah, teh, atuh) or Betawi, are part of the speech: keep them in "source" and translate what they mean.
 - In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite.${target === "id" ? `
