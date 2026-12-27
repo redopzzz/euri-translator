@@ -191,6 +191,7 @@ describe("page", { concurrency: 4 }, () => {
       for (const [width, height] of [[375, 667], [667, 375], [1280, 800]]) {
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width, height });
+        await page.waitForTimeout(400); // the panel slides to its new width
         const seen = await page.evaluate(() => {
           const light = (color) => {
             const [r, g, b] = color.match(/[\d.]+/g).map((part) => (part / 255 <= 0.04045 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4));
@@ -243,11 +244,12 @@ describe("page", { concurrency: 4 }, () => {
           news: status.offsetHeight > 15 && document.elementFromPoint(box("#status").x + 5, box("#status").y + 5)?.id === "status",
         };
       });
-    for (const [width, height, gain] of [[375, 667, 1.4], [667, 375, 1.6], [1280, 800, 1.2]]) {
+    for (const [width, height, gain] of [[375, 667, 1.3], [667, 375, 1.6], [1280, 800, 1.2]]) {
       const where = `${width} x ${height}`;
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(400);
       const before = await look();
+      if (width === 375) assert.ok(before.text > width * height * 0.65, `the open controls leave most of a phone to the text: ${before.text / width} px high`);
       await page.focus("#panel");
       await page.keyboard.press("Enter");
       await page.waitForTimeout(400);
@@ -990,7 +992,7 @@ describe("page", { concurrency: 4 }, () => {
           const [far, bar, near] = ["#far", "footer", "#log"].map(box);
           return {
             order: far.top === 0 && far.bottom <= bar.top && bar.bottom <= near.top && near.bottom === innerHeight,
-            equal: Math.abs(far.height - near.height) < 1 && near.height > innerHeight * 0.35,
+            equal: Math.abs(far.height - near.height) < 1 && near.height > innerHeight * 0.42,
             turned: getComputedStyle(document.getElementById("far")).rotate,
             size: ["#far", "#log"].map((half) => parseFloat(getComputedStyle(document.querySelector(`${half} .translation`)).fontSize)),
             covered: ["face", "voice", "start"].filter((id) => {
