@@ -230,6 +230,14 @@ export class Checker {
     this.recording = recording;
   }
 
+  /**
+   * Where the recording of a row ends. The live model often never writes a short last Tagalog sentence,
+   * so the clip has to go on until now instead of stopping at the last written word.
+   */
+  #end(row) {
+    return this.service.trial && row.from === "fil" ? Date.now() : row.heardAt;
+  }
+
   /** Improves `row` in place. Returns false when the live version has to stay. */
   async improve(row) {
     const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
@@ -238,7 +246,7 @@ export class Checker {
       const { source, translation } = await this.service.check({
         from: row.from,
         target: row.target,
-        audio: this.recording.clip(row.startedAt, row.heardAt),
+        audio: this.recording.clip(row.startedAt, this.#end(row)),
         heard: row.source,
         live: row.translation,
         context,

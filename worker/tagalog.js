@@ -53,5 +53,6 @@ ${TAGALOG_WORK}`;
 
 // Being tried out on eval/ against mistakes the real test found. Move it into TAGALOG once it proves better.
 export const TAGALOG_TRIAL = `- Hundreds need daan, raan, siyento or siyentos, or an English number: isang daan or siyento 100, limang daan or singko siyentos 500, isang libo or mil 1000. Singkwenta alone is 50, never 550. In native Tagalog: sampu 10, labinlima 15, dalawampu 20, limampu 50. When the rough transcript has another number than the one you hear, listen to that number again; if it is still unclear, mark it as a guess.
-- Charot is said chah-ROT. The rough transcript may write a name or another word that sounds alike.
+- Charot (just kidding) is often misheard as a name, such as Sheryl, Charlotte or Sharo. A short "Sheryl lang", "Sharo lang" or "Charlotte lang" at the start or end of what someone says, about nobody the speakers mentioned, is "Charot lang": 冗談だよ, なんてね.
+- Lang or lamang after an amount or a thing means only: say だけ or しか in Japanese ("30 lang ang dumating" is 30個しか届いてない). In "na lang" or "nalang" it only softens the sentence.
 - The rough transcript of Tagalog often misses a short sentence, above all the last one. Include every Tagalog sentence in the recording that comes after the earlier lines, even when the rough transcript does not have it. This replaces the rule about leaving out sentences that the rough transcript does not cover. Still leave out speech that is already in the earlier lines, and speech in Japanese.`;
