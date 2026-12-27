@@ -184,3 +184,17 @@ test("uses the Tagalog notes only for Tagalog, and its slang only from Tagalog",
   assert.deepEqual(sent.map((text) => text.includes(SLANG)), [false, true, true, false]);
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
 });
+
+test("uses the Indonesian notes in place of the Japanese ones for Indonesian and English", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "Belum", translation: "Not yet" }));
+  for (const [from, target] of [["id", "en"], ["en", "id"], ["ja", "en"], ["fil", "ja"]]) {
+    await call("johns-long-access-code", { ...row, from, target }, env, "/check");
+  }
+  const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
+  assert.match(sent[0], /^You are an expert Indonesian to English interpreter/);
+  assert.match(sent[1], /^You are an expert English to Indonesian interpreter/);
+  assert.deepEqual(sent.map((text) => text.includes("jam setengah tiga is 2:30")), [true, true, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes("kepo: nosy")), [true, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(WORK)), [false, false, true, true]);
+  for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
+});
