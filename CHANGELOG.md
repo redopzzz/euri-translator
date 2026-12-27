@@ -11,6 +11,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Second check of each sentence (another model takes over when the first is busy, slow or out of its free limit) for dialects and unclear words, with guesses marked.
 - Background sounds are reduced by the microphone and ignored by the second check.
 - A microphone level bar, a message when no sound arrives, and a hint when the speech does not match the direction.
+- A choice of microphone, changeable while listening, so the phone can listen while headphones are connected. When a microphone is disconnected, the app goes on with another one and says so.
 - Casual spoken Japanese and the trend words of 2026 are translated by meaning.
 - Words from sheet metal work, CAD/CAM and office IT are recognized, with extra care for numbers and "not".
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.

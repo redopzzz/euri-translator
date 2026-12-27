@@ -156,13 +156,14 @@ footer {
 #twoWay[aria-checked="true"] { color: var(--aqua); }
 #twoWay[aria-checked="true"]::before { border-color: var(--aqua); background: radial-gradient(circle at 25px 50%, var(--indigo) 6px, transparent 6.5px) var(--aqua); }
 
-.buttons { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: .5rem; align-items: center; }
-.buttons button { padding: 0; }
+.buttons { display: grid; grid-template-columns: 1.2fr .9fr 2fr 1fr; gap: .5rem; align-items: center; }
+.buttons button { padding: 0; white-space: nowrap; }
 :is(.buttons button, #signOut, #swap, #panel)::before { content: ""; flex: none; width: 1.5em; min-width: 20px; aspect-ratio: 1; background: currentColor; mask: var(--icon) center / contain no-repeat; }
-#voice, #names { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 56px; border: 0; font-size: .875rem; font-weight: 600; }
+#voice, #names, #micButton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 56px; border: 0; font-size: .875rem; font-weight: 600; }
 #voice { --icon: url("look/voice.svg"); }
 #voice[aria-pressed="true"] { color: var(--aqua); }
 #names { --icon: url("look/names.svg"); }
+#micButton { --icon: url("look/mic.svg"); }
 #start { --icon: url("look/start.svg"); display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 60px; border-radius: 18px; font-size: 1.25rem; }
 .on #start { --icon: url("look/stop.svg"); box-shadow: 0 0 0 4px var(--indigo), 0 0 0 7px var(--aqua); }
 
@@ -202,6 +203,9 @@ footer {
 .box p { margin: .5rem 0; color: var(--soft); font-size: .875rem; }
 #namesText { display: block; width: 100%; padding: .75rem 1rem; resize: vertical; }
 .box div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
+#mic, #micClose { width: 100%; }
+#mic { margin-top: .5rem; padding: 0 .75rem; background: var(--bg); }
 
 #personBox label { display: block; font-size: .875rem; }
 #personName { width: 100%; margin: .25rem 0; }

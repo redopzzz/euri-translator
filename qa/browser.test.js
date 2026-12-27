@@ -185,7 +185,7 @@ describe("page", { concurrency: 4 }, () => {
           const levels = [getComputedStyle(lines[0]).color, getComputedStyle(document.body).backgroundColor].map(light).sort((a, b) => b - a);
           const [older, newest] = lines.map((line) => parseFloat(getComputedStyle(line).fontSize));
           // What a finger would hit in the middle of each button.
-          const covered = ["start", "voice", "names", "direction", "swap", "twoWay", "signOut"].filter((id) => {
+          const covered = ["start", "voice", "micButton", "names", "direction", "swap", "twoWay", "signOut"].filter((id) => {
             const { x, y, width, height } = document.getElementById(id).getBoundingClientRect();
             return height < 44 || document.elementFromPoint(x + width / 2, y + height / 2)?.id !== id;
           });
@@ -239,7 +239,7 @@ describe("page", { concurrency: 4 }, () => {
       const after = await look();
       assert.ok(after.text > before.text * gain, `${after.text / before.text} times the room, ${where}`);
       for (const { atEnd, wide, handle, bars } of [before, after]) assert.deepEqual([atEnd, wide, handle, bars], [true, false, true, true], where);
-      for (const id of ["start", "voice", "names", "direction", "signOut"]) assert.equal(await page.isVisible(`#${id}`), false, `${id}, ${where}`);
+      for (const id of ["start", "voice", "micButton", "names", "direction", "signOut"]) assert.equal(await page.isVisible(`#${id}`), false, `${id}, ${where}`);
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#controls, header"))), false, "hidden buttons are skipped");
 
@@ -441,6 +441,191 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.evaluate(() => (window.volume.gain.value = 0.5));
     await app.status("Listening");
     assert.deepEqual(app.errors, []);
+  });
+
+  describe("microphone choice", () => {
+    /** An iPhone with AirPods: names only after the first yes, and AirPods first. Each microphone has its own loudness. */
+    const iPhone = () => {
+      const loudness = { "AirPods Pro": 0.1, "iPhone Microphone": 0.8 };
+      let allowed = false;
+      window.prefix = "a-";
+      window.connected = ["AirPods Pro", "iPhone Microphone"];
+      window.broken = [];
+      window.opened = [];
+      window.live = [];
+      const media = navigator.mediaDevices;
+      const id = (label) => window.prefix + label;
+      media.enumerateDevices = async () =>
+        window.connected.map((label) => ({ kind: "audioinput", label: allowed ? label : "", deviceId: allowed ? id(label) : "" }));
+      media.getUserMedia = async ({ audio }) => {
+        await new Promise((done) => setTimeout(done, 50));
+        const { ideal, exact } = audio.deviceId ?? {};
+        const asked = window.connected.find((label) => id(label) === (exact ?? ideal));
+        if (exact && !asked) throw new DOMException("x", "OverconstrainedError");
+        const label = asked ?? window.connected.find((name) => !window.broken.includes(name));
+        if (!label) throw new DOMException("x", "NotFoundError");
+        if (window.broken.includes(label)) throw new DOMException("x", "NotReadableError");
+        allowed = true;
+        window.opened.push(label);
+        const context = new AudioContext();
+        const tone = new OscillatorNode(context);
+        const out = context.createMediaStreamDestination();
+        tone.connect(new GainNode(context, { gain: loudness[label] })).connect(out);
+        tone.start();
+        const [track] = out.stream.getAudioTracks();
+        const settings = { deviceId: id(label) };
+        Object.defineProperty(track, "label", { value: label });
+        track.getSettings = () => settings;
+        window.live.push(track);
+        return out.stream;
+      };
+      window.unplug = (label, quietly) => {
+        window.connected = window.connected.filter((name) => name !== label);
+        for (const track of window.live.filter((item) => item.label === label && item.readyState === "live")) {
+          track.stop();
+          if (!quietly) track.dispatchEvent(new Event("ended"));
+        }
+        media.dispatchEvent(new Event("devicechange"));
+      };
+      window.plugIn = (label) => {
+        window.connected.unshift(label);
+        media.dispatchEvent(new Event("devicechange"));
+      };
+    };
+    const hears = (page, label) =>
+      page.waitForFunction((want) => {
+        const live = window.live.filter((track) => track.readyState === "live").map((track) => track.label);
+        const loud = document.querySelector("#level").value > 0.6;
+        return live.length === 1 && live[0] === want && loud === (want === "iPhone Microphone");
+      }, label);
+    const options = (page) => page.locator("#mic option").allTextContents();
+    const pick = async (page, label) => {
+      await page.click("#micButton");
+      await page.selectOption("#mic", { label });
+      await page.click("#micClose");
+    };
+    const remember = () => localStorage.setItem("translator-mic", JSON.stringify({ id: "a-iPhone Microphone", label: "iPhone Microphone" }));
+
+    test("starts on Automatic, changes while listening, and remembers the choice", async (t) => {
+      const app = await open(t, { init: iPhone });
+      const { page } = app;
+      await page.click("#micButton");
+      assert.deepEqual(await options(page), ["Automatic"]);
+      await page.getByText("Press Start once").waitFor();
+      await page.click("#micClose");
+      await app.start();
+      await hears(page, "AirPods Pro");
+
+      await page.click("#micButton");
+      await page.getByText("Listening now with: AirPods Pro").waitFor();
+      assert.deepEqual(await options(page), ["Automatic", "AirPods Pro", "iPhone Microphone"]);
+      await page.selectOption("#mic", { label: "iPhone Microphone" });
+      await page.getByText("Listening now with: iPhone Microphone").waitFor();
+      assert.equal(await page.isVisible("#micEcho"), false);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await page.click("#micClose");
+      await hears(page, "iPhone Microphone");
+      const before = app.sound();
+      await page.waitForTimeout(500);
+      assert.ok(app.sound() > before, "the new microphone reaches the live model");
+      assert.equal(app.passes.length, 1, "the connection stays open");
+      app.hear("en", "ja", "聞こえますか？", "Can you hear me?");
+      await waitForRows(page, 1);
+
+      await page.reload();
+      await app.start();
+      await hears(page, "iPhone Microphone");
+      // The browser now gives the same microphones new ids.
+      await page.click("#start");
+      await page.evaluate(() => (window.prefix = "b-"));
+      await app.start();
+      await hears(page, "iPhone Microphone");
+      assert.equal(await page.textContent("#status"), "Listening for Japanese…");
+      await pick(page, "Automatic");
+      await hears(page, "AirPods Pro");
+      assert.equal(await page.evaluate(() => localStorage.getItem("translator-mic")), null);
+      await page.click("#start");
+      assert.equal(await page.evaluate(() => window.live.some((track) => track.readyState === "live")), false, "nothing keeps listening after Stop");
+      assert.deepEqual(app.errors, []);
+    });
+
+    for (const quietly of [false, true]) {
+      test(`goes on when the chosen microphone is taken away${quietly ? " without a word" : ""}, says so, and returns to it`, async (t) => {
+        const app = await open(t, { init: iPhone });
+        const { page } = app;
+        await app.start();
+        await pick(page, "AirPods Pro");
+        await page.evaluate((quiet) => window.unplug("AirPods Pro", quiet), quietly);
+        await app.status("AirPods Pro is not connected. Listening with iPhone Microphone.");
+        await hears(page, "iPhone Microphone");
+        await page.click("#micButton");
+        assert.deepEqual(await options(page), ["Automatic", "iPhone Microphone", "AirPods Pro (not connected)"]);
+        await page.click("#micClose");
+        await page.evaluate(() => window.plugIn("AirPods Pro"));
+        await app.status("Listening for Japanese");
+        await hears(page, "AirPods Pro");
+        assert.deepEqual(app.errors, []);
+      });
+    }
+
+    test("goes on with Automatic when headphones are taken out, and stops clearly without any microphone", async (t) => {
+      const app = await open(t, { init: iPhone });
+      const { page } = app;
+      await app.start();
+      await page.evaluate(() => window.unplug("AirPods Pro"));
+      await hears(page, "iPhone Microphone");
+      await page.evaluate(() => window.unplug("iPhone Microphone"));
+      await app.status("The microphone was disconnected.");
+      assert.equal(await page.textContent("#start"), "Start");
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("uses another microphone when the chosen one is busy, without trying for ever", async (t) => {
+      const app = await open(t, { init: `(${iPhone})(); (${remember})(); window.broken = ["iPhone Microphone"];` });
+      const { page } = app;
+      await page.click("#start");
+      await app.status("iPhone Microphone cannot be used. Listening with AirPods Pro.");
+      const opened = await page.evaluate(() => window.opened.length);
+      await page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event("devicechange")));
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => window.opened.length), opened);
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("uses the latest of two quick choices, and warns about its own voice", async (t) => {
+      const app = await open(t, { init: iPhone });
+      const { page } = app;
+      await app.start();
+      await page.click("#twoWay");
+      await page.click("#voice");
+      await page.click("#micButton");
+      assert.ok(await page.isVisible("#micEcho"));
+      await page.locator("#mic option").nth(2).waitFor({ state: "attached" });
+      await page.evaluate(() => {
+        const menu = document.getElementById("mic");
+        for (const choice of [1, 2]) {
+          menu.selectedIndex = choice;
+          menu.dispatchEvent(new Event("change"));
+        }
+      });
+      await page.waitForTimeout(500);
+      await hears(page, "iPhone Microphone");
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("opens the chosen one of Chromium's own microphones", async (t) => {
+      const app = await open(t);
+      const { page } = app;
+      await app.start();
+      await page.click("#micButton");
+      await page.locator("#mic option").nth(1).waitFor({ state: "attached" });
+      const names = await options(page);
+      assert.ok(names.length > 2 && !names.some((name) => name.includes("Default")), names.join());
+      await page.selectOption("#mic", { label: names.at(-1) });
+      await page.getByText(`Listening now with: ${names.at(-1)}`).waitFor();
+      assert.equal(await page.textContent("#status"), "Listening for Japanese…");
+      assert.deepEqual(app.errors, []);
+    });
   });
 
   test("keeps the live text when the second check fails", async (t) => {
