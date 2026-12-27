@@ -161,17 +161,6 @@
     ]
   },
   {
-    "name": "tl-14",
-    "lang": "fil",
-    "group": "Everyday Tagalog, computer voice",
-    "said": "Naiintindihan mo ba? Kung hindi, uulitin ko.",
-    "meaning": "わかる？わからなかったら、もう一回言うよ。",
-    "must": [
-      "わか|分か|理解",
-      "もう|繰り返|また"
-    ]
-  },
-  {
     "name": "tl-01b",
     "lang": "fil",
     "group": "Tagalog at work, second computer voice",
