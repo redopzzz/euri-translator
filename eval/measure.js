@@ -102,8 +102,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
     // Where the trial version failed, the live text would stay on screen.
     ...(trial && { trial: texts(finished.map((row, i) => (tried[i]?.translation ? tried[i] : live.get(row)))) }),
     problems,
-    // What the trial version heard, and the words it was not sure of.
-    doubts: tried.filter((answer) => answer?.doubts).map(({ sounds, doubts }) => `${sounds} | ${doubts}`),
+    sounds: tried.flatMap((answer) => answer?.sounds ?? []), // what the trial version heard, before choosing words
     models: trial ? [...models, ...tried.map((answer) => `trial ${answer?.model ?? "failed"}`)] : models,
     facts: must.length,
     allChecked: checked.length > 0 && checked.every(Boolean),
@@ -149,7 +148,7 @@ export function summary(results) {
 
 /** One clip in full: what was said, what the app showed, and any errors. */
 export function details(result) {
-  const { name, said, meaning, live, checked, trial, doubts, models, problems, firstWordsSeconds, finalSeconds } = result;
+  const { name, said, meaning, live, checked, trial, sounds, models, problems, firstWordsSeconds, finalSeconds } = result;
   const wrong = ({ missing }) => missing.map((fact) => `  WRONG    ${fact}`);
   return [
     name,
@@ -161,7 +160,7 @@ export function details(result) {
     `  checked  ${checked.translation}`,
     ...wrong(checked),
     ...(trial ? [`  trial    ${trial.translation}`, ...wrong(trial)] : []),
-    ...doubts.map((doubt) => `  doubts   ${doubt.replace(/\s+/g, " ")}`),
+    ...sounds.map((sound) => `  sounds   ${sound}`),
     `  model    ${models.join(", ") || "none"}, first words ${firstWordsSeconds?.toFixed(1) ?? "-"} s, final ${finalSeconds?.toFixed(1) ?? "-"} s`,
     ...problems.map((problem) => `  problem  ${problem}`),
   ].join("\n");

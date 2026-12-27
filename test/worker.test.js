@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
 import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "../worker/tagalog.js";
-import { ALIKE, LOUD } from "../worker/listening.js";
+import { ALIKE, KANA } from "../worker/listening.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -209,12 +209,12 @@ test("uses the Indonesian notes in place of the Japanese ones for Indonesian and
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
 });
 
-test("hints for loud places and for words that sound alike are only in a trial", async (t) => {
+test("hints for words that sound alike are only in a trial, for spoken Japanese", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "変える", translation: "Change" }));
   for (const [from, target, trial] of [["ja", "en", true], ["en", "ja", true], ["ja", "en", false], ["ja", "fil", true]]) {
     await call("johns-long-access-code", { ...row, from, target, trial }, env, "/check");
   }
   const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(LOUD)), [true, true, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(KANA)), [true, false, false, false]);
   assert.deepEqual(sent.map((text) => text.includes(ALIKE)), [true, false, false, false]);
 });
