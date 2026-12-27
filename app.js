@@ -62,8 +62,7 @@ $("login").addEventListener("submit", async (event) => {
 /* ---------- Direction ---------- */
 
 // A choice in the menu is one direction, "ja-en", or both of a pair, "ja-en,en-ja".
-// Tagalog joins the menu once the accuracy test (eval/) has shown how well it works.
-const choices = PAIRS.filter((pair) => !pair.includes("fil")).flatMap(([a, b]) => [
+const choices = PAIRS.flatMap(([a, b]) => [
   [`${a}-${b}`, `${LANGUAGES[a].name} → ${LANGUAGES[b].name}`],
   [`${b}-${a}`, `${LANGUAGES[b].name} → ${LANGUAGES[a].name}`],
   [`${a}-${b},${b}-${a}`, `${LANGUAGES[a].name} ⇄ ${LANGUAGES[b].name}`],

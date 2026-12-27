@@ -35,6 +35,7 @@ bahala na: whatever happens, happens; bahala ka: it's up to you, suit yourself; 
 pre, pare, par, tol, bro, mare, mars, bes, beshie: friendly ways to address a friend, normally left out of Japanese`.trim();
 
 export const TAGALOG = `Tagalog: this is everyday Tagalog (Filipino) as spoken by Filipinos, very often mixed with English inside one sentence (Taglish).
+- The rough transcript and rough translation of Tagalog are often badly wrong: Tagalog words become English, Japanese or personal names that sound alike, and hindi (not) becomes the language Hindi. Write "sounds" as Tagalog from the recording first. Where the rough transcript makes no sense, follow the recording, not the transcript.
 - Mixed-in English words are part of the Tagalog speech. Write them in "source" in English spelling, as spoken, such as "I-check mo muna yung drawing". Never translate them into Tagalog there, and never leave them out. Write Tagalog in the usual Latin spelling, never in Japanese letters.
 - English verbs take Tagalog affixes, and the affix shows the time: na-check, nag-check, chineck (done); nagche-check, chinecheck (going on now); iche-check, magche-check (still to come); i-check, mag-check, paki-check (a request or instruction). Keep that difference in the translation.
 - Short forms: 'di (hindi), 'yung, 'to, 'yan, 'dun, meron, pano, san, kelan, bat (bakit), tas (tapos), nalang, muna, wag (huwag), kumbaga, parang, ano as a filler. Understand them, keep them in "source" as spoken, and leave out fillers from the translation.

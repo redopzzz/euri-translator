@@ -7,6 +7,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 ## 1.0.0 (not released yet)
 
 - Live translation: Japanese to English (the default), English to Japanese, or both at once. The choice is remembered on each device.
+- Live translation between Japanese and Tagalog, one direction or both, with everyday Tagalog mixed with English, its slang and its work words. Not yet checked by a Tagalog speaker.
 - Indonesian to English, English to Indonesian, or both at once, with casual Indonesian and English words mixed in.
 - Second check of each sentence (another model takes over when the first is busy, slow or out of its free limit) for dialects and unclear words, with guesses marked.
 - Background sounds are reduced by the microphone and ignored by the second check.

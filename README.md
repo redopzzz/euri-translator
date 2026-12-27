@@ -1,8 +1,8 @@
 # euri-translator
 
-Live Japanese ⇄ English and Indonesian ⇄ English translation in the browser, on phone, laptop and PC.
+Live Japanese ⇄ English, Japanese ⇄ Tagalog and Indonesian ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both, and the same for Indonesian and English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, both at once (⇄), or the same between Japanese and Tagalog, or Indonesian and English. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
@@ -14,7 +14,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. **Voice on** makes the voice as high or low as the person speaking, so a man gets a man's voice and a woman a woman's voice. This happens on the device and can sound a little artificial. Tap again for **Google voice**, which is not adjusted and can change by itself. With both directions on, use headphones, or the microphone may hear it and translate it again.
-- Casual speech, slang and trend words are understood by the second check. The list of trend words is in [`worker/slang.js`](worker/slang.js); update it when new words appear.
+- Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog and Indonesian, [`worker/tagalog.js`](worker/tagalog.js) and [`worker/indonesian.js`](worker/indonesian.js); update them when new words appear.
 - Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than both: a sentence of only names or borrowed words can land in the wrong direction.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
@@ -55,7 +55,7 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 
 Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/** and press **Run the test**. It plays real recordings with known translations through the app's own code, clean and with added noise. It reports how much was heard wrong, how close the translation is to a human one (chrF, 0 to 100), and the delay. It uses part of the daily free limit.
 
-**Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test Tagalog** plays Tagalog and Japanese recordings in both directions; everyday Tagalog mixed with English is spoken by a computer voice. The Tagalog sentences and translations for work and everyday talk were written by Claude and not yet checked by a Tagalog speaker. **Test Indonesian** does the same for Indonesian and English; its casual and work sentences are spoken by an AI voice and were written by Claude, not yet checked by an Indonesian speaker. **Test who is speaking** plays three voices in turn and checks the labels, and whether the spoken translation is as high as the speaker.
+**Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test Tagalog** plays Tagalog and Japanese recordings in both directions. **Test everyday Tagalog** plays Tagalog mixed with English, spoken by two computer voices. The Tagalog sentences and translations for work and everyday talk were written by Claude and not yet checked by a Tagalog speaker. **Test Indonesian** does the same for Indonesian and English; its casual and work sentences are spoken by an AI voice and were written by Claude, not yet checked by an Indonesian speaker. **Test who is speaking** plays three voices in turn and checks the labels, and whether the spoken translation is as high as the speaker.
 
 **Run every Japanese and English test** does those parts in one go, and **Copy the report** copies the result. **Also ask the trial version** sends exactly the same recordings to a second version too, for changes that are not proven yet (`trial` in [`worker/worker.js`](worker/worker.js)). The work words in [`worker/work.js`](worker/work.js) went into the app after such a comparison. Nothing differs at the moment.
 
@@ -66,7 +66,7 @@ eval/prepare.sh 10
 SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js
 ```
 
-The recordings are standard Japanese and English from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
+The recordings of people reading are from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
 
 ## Changing the code
 
