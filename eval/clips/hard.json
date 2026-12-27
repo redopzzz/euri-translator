@@ -1,0 +1,253 @@
+[
+  {
+    "name": "alike-01",
+    "lang": "ja",
+    "group": "Sounds alike: 変える",
+    "said": "ダイは変えなくていいけど、パンチは変えないとダメ。",
+    "meaning": "You don't need to change the die, but you have to change the punch.",
+    "must": [
+      "chang|swap|replac|switch",
+      "punch",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead"
+    ],
+    "file": "new-12",
+    "before": [
+      {
+        "source": "パンチの先が欠けてる。",
+        "translation": "The tip of the punch is chipped."
+      }
+    ]
+  },
+  {
+    "name": "alike-02",
+    "lang": "ja",
+    "group": "Sounds alike: 変える",
+    "said": "パンチは変えないとダメですか。",
+    "meaning": "Do I have to change the punch?",
+    "must": [
+      "chang|swap|replac|switch",
+      "punch"
+    ]
+  },
+  {
+    "name": "alike-03",
+    "lang": "ja",
+    "group": "Sounds alike: 変える",
+    "said": "注文したのが届くまで、パンチは変えないでください。",
+    "meaning": "Please don't change the punch until the one we ordered arrives.",
+    "must": [
+      "chang|swap|replac|switch",
+      "punch",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead"
+    ],
+    "before": [
+      {
+        "source": "新しいパンチは、もう買いました。",
+        "translation": "We've already bought a new punch."
+      }
+    ]
+  },
+  {
+    "name": "alike-04",
+    "lang": "ja",
+    "group": "Sounds alike: 変える",
+    "said": "予定を変えないと、間に合わないです。",
+    "meaning": "We won't make it unless we change the schedule.",
+    "must": [
+      "chang|swap|replac|switch",
+      "schedule|plan"
+    ]
+  },
+  {
+    "name": "alike-05",
+    "lang": "ja",
+    "group": "Sounds alike: 買う",
+    "said": "パンチは買わなくていいけど、ダイは買わないとダメ。",
+    "meaning": "You don't need to buy the punch, but you have to buy the die.",
+    "must": [
+      "buy|purchas|bought",
+      "\\bdies?\\b",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead"
+    ],
+    "file": "new-13",
+    "before": [
+      {
+        "source": "在庫はパンチが2本で、ダイがゼロです。",
+        "translation": "We have two punches in stock and no dies."
+      }
+    ]
+  },
+  {
+    "name": "alike-06",
+    "lang": "ja",
+    "group": "Sounds alike: 買う",
+    "said": "新しいのは買わなくていいです。研いで使います。",
+    "meaning": "You don't need to buy a new one. We'll sharpen it and use it.",
+    "must": [
+      "buy|purchas|bought",
+      "sharpen|grind|regrind",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead"
+    ],
+    "before": [
+      {
+        "source": "パンチの先が欠けてる。変えないとダメ？",
+        "translation": "The tip of the punch is chipped. Do I have to change it?"
+      }
+    ]
+  },
+  {
+    "name": "alike-07",
+    "lang": "ja",
+    "group": "Sounds alike: 買う",
+    "said": "この工具は、買わないでください。",
+    "meaning": "Please don't buy this tool.",
+    "must": [
+      "buy|purchas|bought",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead"
+    ]
+  },
+  {
+    "name": "loud-01-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "その後、ラッカ・シンが先頭に立ってバジャンを歌いました。",
+    "meaning": "Then, Lakkha Singh took the lead in singing the bhajans."
+  },
+  {
+    "name": "loud-02-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "州間の税法や関税を無効にする権限もありませんでした。",
+    "meaning": "It also had no authority to override tax laws and tariffs between states."
+  },
+  {
+    "name": "loud-03-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "今シーズン最初の発病例が報告されたのは7月下旬でした。",
+    "meaning": "The first cases of the disease this season were reported in late July."
+  },
+  {
+    "name": "loud-04-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "スペイン人たちの植民地時代が始まり、それが3世紀続きことになった。",
+    "meaning": "The Spaniards started the colonization period which lasted for three centuries."
+  },
+  {
+    "name": "loud-05-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "イタリア語の発音は比較的簡単で、ほとんどの単語は文字通りに発音されます。",
+    "meaning": "Pronunciation is relatively easy in Italian since most words are pronounced exactly how they are written"
+  },
+  {
+    "name": "loud-06-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "この板厚は1.6ミリで、公差はプラマイ0.1です。",
+    "meaning": "This sheet is 1.6 mm thick, and the tolerance is plus or minus 0.1.",
+    "must": [
+      "1\\.6",
+      "0?\\.1\\b",
+      "±|plus or minus|plus/minus|\\+/-"
+    ]
+  },
+  {
+    "name": "loud-07-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "コンマ2ミリ足りないから、作り直しになります。",
+    "meaning": "It's 0.2 mm short, so it has to be remade.",
+    "must": [
+      "0?\\.2\\b",
+      "short|small|lack|enough|under|missing",
+      "again|re-?(make|made|do|work|build)|over|redo"
+    ]
+  },
+  {
+    "name": "loud-08-off",
+    "lang": "ja",
+    "group": "Loud machines, noise filter off",
+    "said": "M5のタップは、裏じゃなくて表から立てて。",
+    "meaning": "Tap the M5 hole from the front, not the back.",
+    "must": [
+      "M5",
+      "tap",
+      "front|top|face",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  },
+  {
+    "name": "loud-01-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "その後、ラッカ・シンが先頭に立ってバジャンを歌いました。",
+    "meaning": "Then, Lakkha Singh took the lead in singing the bhajans."
+  },
+  {
+    "name": "loud-02-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "州間の税法や関税を無効にする権限もありませんでした。",
+    "meaning": "It also had no authority to override tax laws and tariffs between states."
+  },
+  {
+    "name": "loud-03-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "今シーズン最初の発病例が報告されたのは7月下旬でした。",
+    "meaning": "The first cases of the disease this season were reported in late July."
+  },
+  {
+    "name": "loud-04-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "スペイン人たちの植民地時代が始まり、それが3世紀続きことになった。",
+    "meaning": "The Spaniards started the colonization period which lasted for three centuries."
+  },
+  {
+    "name": "loud-05-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "イタリア語の発音は比較的簡単で、ほとんどの単語は文字通りに発音されます。",
+    "meaning": "Pronunciation is relatively easy in Italian since most words are pronounced exactly how they are written"
+  },
+  {
+    "name": "loud-06-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "この板厚は1.6ミリで、公差はプラマイ0.1です。",
+    "meaning": "This sheet is 1.6 mm thick, and the tolerance is plus or minus 0.1.",
+    "must": [
+      "1\\.6",
+      "0?\\.1\\b",
+      "±|plus or minus|plus/minus|\\+/-"
+    ]
+  },
+  {
+    "name": "loud-07-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "コンマ2ミリ足りないから、作り直しになります。",
+    "meaning": "It's 0.2 mm short, so it has to be remade.",
+    "must": [
+      "0?\\.2\\b",
+      "short|small|lack|enough|under|missing",
+      "again|re-?(make|made|do|work|build)|over|redo"
+    ]
+  },
+  {
+    "name": "loud-08-on",
+    "lang": "ja",
+    "group": "Loud machines, noise filter on",
+    "said": "M5のタップは、裏じゃなくて表から立てて。",
+    "meaning": "Tap the M5 hole from the front, not the back.",
+    "must": [
+      "M5",
+      "tap",
+      "front|top|face",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
+    ]
+  }
+]

@@ -17,10 +17,11 @@ function startOfSpeech(pcm) {
 }
 
 /**
- * Plays one clip { name, lang, to, said, meaning, must, pcm } at normal speed and scores it.
+ * Plays one clip { name, lang, to, said, meaning, must, before, pcm } at normal speed and scores it.
+ * `before` holds the lines { source, translation } that came just before.
  * With `trial`, a second service, both versions of the second check get exactly the same recording and text.
  */
-export async function measure(service, trial, { name, lang, to = lang === "ja" ? "en" : "ja", said, meaning, must = [], pcm }) {
+export async function measure(service, trial, { name, lang, to = lang === "ja" ? "en" : "ja", said, meaning, must = [], before: context = [], pcm }) {
   const problems = [];
   const models = [];
   const trials = []; // answers of the trial version, one per finished row
@@ -40,6 +41,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
   };
   const recording = new Recording();
   const checker = new Checker(watched, recording);
+  checker.history = context;
   const rows = new Set();
   const live = new Map();
   const checks = [];
