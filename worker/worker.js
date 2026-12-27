@@ -12,7 +12,7 @@
 import { LANGUAGES, findPair } from "../languages.js";
 import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
-import { TAGALOG, TAGALOG_SLANG } from "./tagalog.js";
+import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
@@ -119,7 +119,7 @@ Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Toho
 
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}`;
 
-// `trial` turns on what has not yet been proven better with real recordings: how this person talks.
+// `trial` turns on what has not yet been proven better with real recordings: how this person talks, and new Tagalog notes.
 // Only the page eval/ asks for it.
 function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], style = "", trial = false }) {
   const to = LANGUAGES[target].name;
@@ -134,7 +134,7 @@ Return, in this order:
 
 ${pair.includes("ja") ? japanese(spoken, target) : indonesian(target)}
 
-${pair.includes("fil") ? `${TAGALOG}
+${pair.includes("fil") ? `${TAGALOG}${trial ? `\n${TAGALOG_TRIAL}` : ""}
 
 ` : ""}${trial && style ? `How this person talks: the message may show earlier lines by the same person. Use them to recognize this person's usual words, short forms, dialect and tone. Never copy content from them that was not said now.
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
-import { TAGALOG, TAGALOG_SLANG } from "../worker/tagalog.js";
+import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "../worker/tagalog.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -183,6 +183,15 @@ test("uses the Tagalog notes only for Tagalog, and its slang only from Tagalog",
   assert.deepEqual(sent.map((text) => text.includes(TAGALOG_SLANG)), [true, false, false, false]);
   assert.deepEqual(sent.map((text) => text.includes(SLANG)), [false, true, true, false]);
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
+});
+
+test("new Tagalog notes are only in a trial, and only for Tagalog", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "Sige", translation: "了解" }));
+  for (const [from, target, trial] of [["fil", "ja", true], ["fil", "ja", false], ["ja", "en", true]]) {
+    await call("johns-long-access-code", { ...row, from, target, trial }, env, "/check");
+  }
+  const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
+  assert.deepEqual(sent.map((text) => text.includes(TAGALOG_TRIAL)), [true, false, false]);
 });
 
 test("uses the Indonesian notes in place of the Japanese ones for Indonesian and English", async (t) => {
