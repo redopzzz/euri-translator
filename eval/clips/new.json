@@ -191,5 +191,32 @@
       "restart|reboot",
       "connect|working|back|online"
     ]
+  },
+  {
+    "name": "new-17",
+    "lang": "ja",
+    "group": "New work sentences, lower and slower voice",
+    "said": "ダイは変えなくていいけど、パンチは変えないとダメ。",
+    "meaning": "You don't need to change the die, but you have to change the punch.",
+    "must": [
+      "\\bdies?\\b",
+      "punch",
+      "chang|swap|replac",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "need|have to|must|has to"
+    ]
+  },
+  {
+    "name": "new-18",
+    "lang": "ja",
+    "group": "New work sentences, lower and slower voice",
+    "said": "パンチは買わなくていいけど、ダイは買わないとダメ。",
+    "meaning": "You don't need to buy the punch, but you have to buy the die.",
+    "must": [
+      "buy|purchas",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "\\bdies?\\b",
+      "need|have to|must|has to"
+    ]
   }
 ]
