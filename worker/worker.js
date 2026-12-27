@@ -12,7 +12,7 @@
 import { LANGUAGES, findPair } from "../languages.js";
 import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
-import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "./tagalog.js";
+import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
 import { VERB, markAlike, soundsAlike } from "./listening.js";
 
@@ -124,7 +124,7 @@ Casual speech: people talk in short, unfinished sentences. In Japanese they leav
 // Not tested with Tagalog, so not used there.
 const usesHints = ({ from, target, heard }) => from === "ja" && target !== "fil" && soundsAlike(heard);
 
-// `trial` turns on what has not yet been proven better with real recordings: how this person talks, and new Tagalog notes.
+// `trial` turns on what has not yet been proven better with real recordings: how this person talks.
 // Only the page eval/ asks for it.
 function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], style = "", trial = false }) {
   const to = LANGUAGES[target].name;
@@ -142,7 +142,7 @@ ${hints ? `- ${VERB}
 
 ${pair.includes("ja") ? japanese(spoken, target) : indonesian(target)}
 
-${pair.includes("fil") ? `${TAGALOG}${trial ? `\n${TAGALOG_TRIAL}` : ""}
+${pair.includes("fil") ? `${TAGALOG}${spoken === "fil" ? `\n${HEARING_TAGALOG}` : ""}
 
 ` : ""}${trial && style ? `How this person talks: the message may show earlier lines by the same person. Use them to recognize this person's usual words, short forms, dialect and tone. Never copy content from them that was not said now.
 

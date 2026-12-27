@@ -235,7 +235,7 @@ export class Checker {
    * so the clip has to go on until now instead of stopping at the last written word.
    */
   #end(row) {
-    return this.service.trial && row.from === "fil" ? Date.now() : row.heardAt;
+    return row.from === "fil" ? Date.now() : row.heardAt;
   }
 
   /** Improves `row` in place. Returns false when the live version has to stay. */
