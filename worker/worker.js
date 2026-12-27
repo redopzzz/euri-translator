@@ -14,7 +14,7 @@ import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
-import { ALIKE, KANA } from "./listening.js";
+import { ALIKE, KANA, markAlike, soundsAlike } from "./listening.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -121,13 +121,15 @@ Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Toho
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}`;
 
 // `trial` turns on what has not yet been proven better with real recordings: how this person talks, new Tagalog notes,
-// and hints for words that sound alike (listening.js; not with Tagalog, so that its notes are compared alone).
+// and hints for words that sound alike (listening.js; only where the rough transcript has one of them, and not with Tagalog, so that its notes are compared alone).
 // Only the page eval/ asks for it.
+const usesHints = ({ from, target, trial, heard }) => Boolean(trial) && from === "ja" && target !== "fil" && soundsAlike(heard);
+
 function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], style = "", trial = false }) {
   const to = LANGUAGES[target].name;
   const from = LANGUAGES[spoken].name;
   const pair = findPair(spoken, target);
-  const hints = trial && spoken === "ja" && target !== "fil";
+  const hints = usesHints({ from: spoken, target, trial, heard });
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
 
 Return, in this order:
@@ -222,7 +224,8 @@ async function check(input, env) {
   try {
     const parts = last.result.candidates[0].content.parts;
     const { sounds, source, translation } = JSON.parse(parts.map((part) => part.text ?? "").join(""));
-    return reply(200, { source: withKanji(source), translation: withKanji(translation), model: used, ...(input.trial && { sounds }) });
+    const marked = usesHints(input) ? markAlike(heard, source) : source;
+    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }
