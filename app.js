@@ -2,6 +2,7 @@ import { SERVICE_URL } from "./config.js";
 import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
+import { Ears, SteadyVoice } from "./voices/pitch.js";
 import { Voices } from "./voices/voices.js";
 
 const CODE_KEY = "translator-code";
@@ -12,7 +13,8 @@ const $ = (id) => document.getElementById(id);
 let audio; // AudioContext, created on the first Start
 let running = null; // { sessions, connect, stream, source, mic, lock }
 let playUntil = 0;
-let voiceOn = false;
+let voiceMode = "off"; // or "on", or "google": without matching it to the speaker
+const ears = new Ears(); // knows how high the people at the microphone speak
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
 
@@ -137,7 +139,7 @@ async function start() {
         if (voices) showSpeakers();
         finishRow(row, checker);
       },
-      voice: play,
+      voice: speak,
       ready: onReady,
       heard: (language) => running === run && setStatus(listening(language)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
@@ -156,6 +158,7 @@ async function start() {
       run.sound(new Int16Array(data));
       recording.add(bytes);
       voices?.add(data, Date.now());
+      ears.add(new Int16Array(data), Date.now());
       const chunk = toBase64(bytes);
       for (const session of run.sessions) session.send(chunk);
     };
@@ -240,11 +243,26 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- Sound ---------- */
 
-// Plays the translated voice: 24 kHz, 16-bit, mono.
-function play(base64) {
-  if (!voiceOn) return;
+const NO_MORE_MS = 300; // without new sound for this long, the voice has finished
+
+// Speaks the translated voice: 24 kHz, 16-bit, mono.
+function speak(base64, transcript) {
+  if (voiceMode === "off") return;
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
+  if (voiceMode === "google") return play(samples);
+  const steady = (transcript.steady ??= new SteadyVoice());
+  steady.target = ears.speaker(transcript.row, voices?.timeline) ?? steady.target;
+  play(steady.add(samples));
+  clearTimeout(transcript.voiceEnd);
+  transcript.voiceEnd = setTimeout(() => {
+    const rest = steady.flush();
+    if (voiceMode === "on") play(rest);
+  }, NO_MORE_MS);
+}
+
+function play(samples) {
+  if (!samples.length) return;
   const buffer = audio.createBuffer(1, samples.length, 24000);
   buffer.copyToChannel(samples, 0);
   const node = audio.createBufferSource();
@@ -416,6 +434,8 @@ $("namesSave").addEventListener("click", () => {
 
 /* ---------- Buttons ---------- */
 
+const VOICE_MODES = { off: "Voice off", on: "Voice on", google: "Google voice" };
+
 $("start").addEventListener("click", () => (running ? stop() : start()));
 $("direction").addEventListener("change", () => {
   localStorage.setItem(DIRECTION_KEY, $("direction").value);
@@ -425,9 +445,10 @@ $("direction").addEventListener("change", () => {
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
-  voiceOn = !voiceOn;
-  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn);
+  const modes = Object.keys(VOICE_MODES);
+  voiceMode = modes[(modes.indexOf(voiceMode) + 1) % modes.length];
+  $("voice").textContent = VOICE_MODES[voiceMode];
+  $("voice").setAttribute("aria-pressed", voiceMode !== "off");
 });
 
 fillDirections();
