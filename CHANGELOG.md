@@ -17,7 +17,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - A notice when a new version of the page is ready.
 - A list of names, saved on the device, so people are recognized and spelled right.
 - Each line shows who is speaking (Person 1, Person 2 …) when several people talk. A voice can be saved with a name, on the device only, and is recognized next time.
-- Optional spoken translation.
+- Optional spoken translation, as high or low as the person speaking. The voice as Google sends it can still be chosen.
 - Sign-in with a personal access code.
 - The name of the maker is shown at the bottom of the page.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
