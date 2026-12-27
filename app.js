@@ -1,6 +1,7 @@
 import { SERVICE_URL } from "./config.js";
 import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
+import { Speaker } from "./speech/speaker.js";
 import { watchVersion } from "./version.js";
 import { Voices } from "./voices/voices.js";
 
@@ -14,7 +15,9 @@ let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
 let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
+const playing = new Set(); // the sounds of the voice that are not over yet
 let voiceOn = false;
+let voiceProgress = null; // how much of the voice is downloaded, 0 to 1, or null
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
 
@@ -145,15 +148,18 @@ async function start() {
     // Needs a 17 MB download the first time, so not when the phone is set to save data.
     if (!navigator.connection?.saveData) voices ??= new Voices(showSpeakers);
     const on = {
-      row: renderRow,
+      row: (row) => {
+        renderRow(row);
+        speech.follow(row);
+      },
       close: (row) => {
         voices?.measure(row);
+        speech.follow(row, true);
         row.loud = run.loud = recording.isLoudPlace();
         if (running === run) setStatus(listening());
         if (voices) showSpeakers();
         finishRow(row, checker);
       },
-      voice: play,
       ready: run.ready,
       heard: (language) => running === run && setStatus(listening(language)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
@@ -161,7 +167,10 @@ async function start() {
     };
     run.connect = () => {
       run.sessions.forEach((session) => session.stop());
-      run.sessions = directions().map((direction) => new Session(service, direction, on));
+      run.sessions = directions().map((direction) => {
+        const voice = (sound) => googleSpeaks(direction.to) && playGoogle(sound);
+        return new Session(service, direction, { ...on, voice });
+      });
     };
     run.connect();
 
@@ -439,12 +448,34 @@ navigator.mediaDevices?.addEventListener("devicechange", async () => {
 
 /* ---------- Sound ---------- */
 
-// Plays the translated voice: 24 kHz, 16-bit, mono.
-function play(base64) {
-  if (!voiceOn || !audio) return;
+// Speaks like a man or a woman, whichever the speaker is. Google's voice changes between the two by itself.
+const speech = new Speaker({
+  play,
+  voiceFor: (row) => voices?.voiceFor(row) ?? null,
+  canTell: () => Boolean(voices?.worker),
+  onProgress: (part) => {
+    voiceProgress = part;
+    showVoice();
+  },
+});
+
+/** Whether the newest line in this language is spoken by Google, and not by `speech`. */
+function googleSpeaks(language) {
+  const row = rows.findLast(({ target }) => target === language);
+  return voiceOn && (row ? row.spoken === Infinity : !speech.speaks(language));
+}
+
+/** Google sends its voice as 24 kHz, 16-bit, mono. */
+function playGoogle(base64) {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
-  const buffer = audio.createBuffer(1, samples.length, 24000);
+  play(samples, 24000);
+}
+
+/** Plays sound after what is already playing. */
+function play(samples, rate) {
+  if (!audio) return;
+  const buffer = audio.createBuffer(1, samples.length, rate);
   buffer.copyToChannel(samples, 0);
   const node = audio.createBufferSource();
   node.buffer = buffer;
@@ -452,6 +483,14 @@ function play(base64) {
   playUntil = Math.max(playUntil, audio.currentTime + 0.05);
   node.start(playUntil);
   playUntil += buffer.duration;
+  playing.add(node);
+  node.addEventListener("ended", () => playing.delete(node));
+}
+
+/** Stops the voice at once. */
+function silence() {
+  for (const node of playing) node.stop();
+  playUntil = 0;
 }
 
 /* ---------- Screen ---------- */
@@ -555,6 +594,7 @@ let chosen; // the speaker in the open box
 function openPerson(speaker) {
   chosen = speaker;
   $("personName").value = speaker.name ?? "";
+  $("personVoice").value = voices.savedAs(speaker.person)?.voice ?? "";
   $("personAgreed").checked = Boolean(speaker.name);
   $("personForget").hidden = !speaker.name;
   $("personError").textContent = "";
@@ -573,7 +613,7 @@ $("personSave").addEventListener("click", () => {
     (!voices.canSave(chosen.person) && "Not enough speech yet. Let this person talk a little more, then try again.");
   $("personError").textContent = problem || "";
   if (problem) return;
-  voices.save(chosen.person, name, chosen.name);
+  voices.save(chosen.person, name, chosen.name, $("personVoice").value);
   $("personBox").close();
 });
 
@@ -632,9 +672,16 @@ $("twoWay").addEventListener("click", () => {
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
-  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn);
+  showVoice();
+  speech.turn(voiceOn);
+  if (!voiceOn) silence();
 });
+
+function showVoice() {
+  const progress = voiceProgress === null ? "" : ` ${Math.floor(voiceProgress * 100)}%`;
+  $("voice").textContent = voiceOn ? `Voice on${progress}` : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn);
+}
 
 /* ---------- Who made this ---------- */
 
