@@ -1,0 +1,346 @@
+[
+  {
+    "name": "tl-01",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "I-check mo muna yung drawing bago mo i-bend.",
+    "meaning": "曲げる前に、まず図面を確認して。",
+    "must": [
+      "図面",
+      "曲げ|ベンド|折",
+      "前|先|まず",
+      "確認|チェック"
+    ]
+  },
+  {
+    "name": "tl-02",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "Hindi pa tapos yung welding, bukas na lang i-deliver.",
+    "meaning": "溶接がまだ終わってないので、納品は明日にしましょう。",
+    "must": [
+      "溶接",
+      "まだ|終わってい?な",
+      "明日|あした"
+    ]
+  },
+  {
+    "name": "tl-03",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "Kulang ng dalawang piraso yung dumating na parts.",
+    "meaning": "届いた部品が2個足りません。",
+    "must": [
+      "部品|パーツ",
+      "2|二|ふた",
+      "足りな|足りま|不足|少な"
+    ]
+  },
+  {
+    "name": "tl-04",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "1.6 mm yung kapal, hindi 1.2.",
+    "meaning": "板厚は1.6ミリです。1.2じゃないです。",
+    "must": [
+      "1\\.6",
+      "1\\.2",
+      "厚",
+      "じゃ|では|でな|なく"
+    ]
+  },
+  {
+    "name": "tl-05",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "Huwag mong galawin yung machine, sira pa.",
+    "meaning": "その機械は触らないで。まだ壊れてるから。",
+    "must": [
+      "機械|マシン",
+      "触ら|さわら|動かさ|いじら",
+      "まだ",
+      "壊|故障"
+    ]
+  },
+  {
+    "name": "tl-06",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "Naka-down po yung server, hindi ako maka-login.",
+    "meaning": "サーバーが落ちていて、ログインできません。",
+    "must": [
+      "サーバ",
+      "落ち|ダウン|止ま",
+      "ログイン",
+      "でき|入れ"
+    ]
+  },
+  {
+    "name": "tl-07",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "50 piraso po ang kailangan, hindi 15.",
+    "meaning": "必要なのは50個です。15個じゃありません。",
+    "must": [
+      "50|五十",
+      "15|十五",
+      "じゃ|では|なく"
+    ]
+  },
+  {
+    "name": "tl-08",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "Hindi na kailangang palitan yung die, okay pa naman.",
+    "meaning": "金型は交換しなくていいです。まだ大丈夫です。",
+    "must": [
+      "金型|ダイ",
+      "交換|変え|替え|換え",
+      "な(い|く)|不要|ません",
+      "大丈夫|問題|使え|平気|まだ"
+    ]
+  },
+  {
+    "name": "tl-09",
+    "lang": "fil",
+    "group": "Tagalog at work, computer voice",
+    "said": "May gasgas yung likod, paki-check ulit sa inspection.",
+    "meaning": "裏にキズがあるので、検査でもう一度確認してください。",
+    "must": [
+      "キズ|傷|きず",
+      "裏|後ろ|背",
+      "検査",
+      "もう一度|もう1度|再"
+    ]
+  },
+  {
+    "name": "tl-10",
+    "lang": "fil",
+    "group": "Everyday Tagalog, computer voice",
+    "said": "Sige pre, mamaya na lang, kumakain pa ako.",
+    "meaning": "わかった、あとでね。まだ食べてるところだから。",
+    "must": [
+      "後|あと",
+      "食"
+    ]
+  },
+  {
+    "name": "tl-11",
+    "lang": "fil",
+    "group": "Everyday Tagalog, computer voice",
+    "said": "Grabe, ang init kanina, parang ayaw ko nang lumabas.",
+    "meaning": "さっき、めちゃくちゃ暑かった。もう外に出たくない感じ。",
+    "must": [
+      "暑",
+      "外|出"
+    ]
+  },
+  {
+    "name": "tl-12",
+    "lang": "fil",
+    "group": "Everyday Tagalog, computer voice",
+    "said": "Sabi niya hindi raw siya makakapunta bukas.",
+    "meaning": "明日は来られないって言ってたよ。",
+    "must": [
+      "明日|あした",
+      "来|行",
+      "な|ません",
+      "って|と言|らしい|そう"
+    ]
+  },
+  {
+    "name": "tl-13",
+    "lang": "fil",
+    "group": "Everyday Tagalog, computer voice",
+    "said": "Charot lang! Pero sana all may bonus.",
+    "meaning": "冗談だよ！でもボーナスもらえていいなあ。",
+    "must": [
+      "冗談|なんて|嘘|うそ",
+      "ボーナス",
+      "いいな|うらやま|羨|私も|みんな"
+    ]
+  },
+  {
+    "name": "tl-14",
+    "lang": "fil",
+    "group": "Everyday Tagalog, computer voice",
+    "said": "Naiintindihan mo ba? Kung hindi, uulitin ko.",
+    "meaning": "わかる？わからなかったら、もう一回言うよ。",
+    "must": [
+      "わか|分か|理解",
+      "もう|繰り返|また"
+    ]
+  },
+  {
+    "name": "tl-01b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "I-check mo muna yung drawing bago mo i-bend.",
+    "meaning": "曲げる前に、まず図面を確認して。",
+    "must": [
+      "図面",
+      "曲げ|ベンド|折",
+      "前|先|まず",
+      "確認|チェック"
+    ]
+  },
+  {
+    "name": "tl-02b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "Hindi pa tapos yung welding, bukas na lang i-deliver.",
+    "meaning": "溶接がまだ終わってないので、納品は明日にしましょう。",
+    "must": [
+      "溶接",
+      "まだ|終わってい?な",
+      "明日|あした"
+    ]
+  },
+  {
+    "name": "tl-03b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "Kulang ng dalawang piraso yung dumating na parts.",
+    "meaning": "届いた部品が2個足りません。",
+    "must": [
+      "部品|パーツ",
+      "2|二|ふた",
+      "足りな|足りま|不足|少な"
+    ]
+  },
+  {
+    "name": "tl-04b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "1.6 mm yung kapal, hindi 1.2.",
+    "meaning": "板厚は1.6ミリです。1.2じゃないです。",
+    "must": [
+      "1\\.6",
+      "1\\.2",
+      "厚",
+      "じゃ|では|でな|なく"
+    ]
+  },
+  {
+    "name": "tl-05b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "Huwag mong galawin yung machine, sira pa.",
+    "meaning": "その機械は触らないで。まだ壊れてるから。",
+    "must": [
+      "機械|マシン",
+      "触ら|さわら|動かさ|いじら",
+      "まだ",
+      "壊|故障"
+    ]
+  },
+  {
+    "name": "tl-06b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "Naka-down po yung server, hindi ako maka-login.",
+    "meaning": "サーバーが落ちていて、ログインできません。",
+    "must": [
+      "サーバ",
+      "落ち|ダウン|止ま",
+      "ログイン",
+      "でき|入れ"
+    ]
+  },
+  {
+    "name": "tl-07b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "50 piraso po ang kailangan, hindi 15.",
+    "meaning": "必要なのは50個です。15個じゃありません。",
+    "must": [
+      "50|五十",
+      "15|十五",
+      "じゃ|では|なく"
+    ]
+  },
+  {
+    "name": "tl-08b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "Hindi na kailangang palitan yung die, okay pa naman.",
+    "meaning": "金型は交換しなくていいです。まだ大丈夫です。",
+    "must": [
+      "金型|ダイ",
+      "交換|変え|替え|換え",
+      "な(い|く)|不要|ません",
+      "大丈夫|問題|使え|平気|まだ"
+    ]
+  },
+  {
+    "name": "tl-09b",
+    "lang": "fil",
+    "group": "Tagalog at work, second computer voice",
+    "said": "May gasgas yung likod, paki-check ulit sa inspection.",
+    "meaning": "裏にキズがあるので、検査でもう一度確認してください。",
+    "must": [
+      "キズ|傷|きず",
+      "裏|後ろ|背",
+      "検査",
+      "もう一度|もう1度|再"
+    ]
+  },
+  {
+    "name": "tl-10b",
+    "lang": "fil",
+    "group": "Everyday Tagalog, second computer voice",
+    "said": "Sige pre, mamaya na lang, kumakain pa ako.",
+    "meaning": "わかった、あとでね。まだ食べてるところだから。",
+    "must": [
+      "後|あと",
+      "食"
+    ]
+  },
+  {
+    "name": "tl-11b",
+    "lang": "fil",
+    "group": "Everyday Tagalog, second computer voice",
+    "said": "Grabe, ang init kanina, parang ayaw ko nang lumabas.",
+    "meaning": "さっき、めちゃくちゃ暑かった。もう外に出たくない感じ。",
+    "must": [
+      "暑",
+      "外|出"
+    ]
+  },
+  {
+    "name": "tl-12b",
+    "lang": "fil",
+    "group": "Everyday Tagalog, second computer voice",
+    "said": "Sabi niya hindi raw siya makakapunta bukas.",
+    "meaning": "明日は来られないって言ってたよ。",
+    "must": [
+      "明日|あした",
+      "来|行",
+      "な|ません",
+      "って|と言|らしい|そう"
+    ]
+  },
+  {
+    "name": "tl-13b",
+    "lang": "fil",
+    "group": "Everyday Tagalog, second computer voice",
+    "said": "Charot lang! Pero sana all may bonus.",
+    "meaning": "冗談だよ！でもボーナスもらえていいなあ。",
+    "must": [
+      "冗談|なんて|嘘|うそ",
+      "ボーナス",
+      "いいな|うらやま|羨|私も|みんな"
+    ]
+  },
+  {
+    "name": "tl-14b",
+    "lang": "fil",
+    "group": "Everyday Tagalog, second computer voice",
+    "said": "Naiintindihan mo ba? Kung hindi, uulitin ko.",
+    "meaning": "わかる？わからなかったら、もう一回言うよ。",
+    "must": [
+      "わか|分か|理解",
+      "もう|繰り返|また"
+    ]
+  }
+]

@@ -553,6 +553,8 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#tagalog");
     await app.page.getByText("Tagalog, read aloud: 8 clips").waitFor({ timeout: 60000 });
     assert.match(await app.page.textContent("#report"), /Japanese to Tagalog, work: 13 clips/);
+    await app.page.click("#taglish");
+    await app.page.getByText("Everyday Tagalog, second computer voice: 5 clips").waitFor({ timeout: 60000 });
 
     await app.page.click("#indonesian");
     await app.page.getByText("Casual Indonesian: 7 clips").waitFor({ timeout: 90000 });
