@@ -9,7 +9,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English or Tagalog version) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
-- The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
+- The small sound bars above the direction menu show how loud the microphone hears you. If they do not move while someone talks, the microphone is the problem.
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
@@ -70,6 +70,8 @@ The recordings of people reading are from [FLEURS](https://huggingface.co/datase
 ## Changing the code
 
 There is nothing to build. The page itself needs nothing installed.
+
+The colors and layout are in [`style.css`](style.css); the logo, wave pattern, icons and font are in [`look/`](look). The font is [Red Hat Text](https://github.com/RedHatOfficial/RedHatFont) (SIL Open Font License); Japanese uses the font of the device.
 
 - `npm test` checks the code (Node 22 or newer).
 - `npm run qa` uses the real page in a browser like a person would, with Google simulated. [`qa/browser.test.js`](qa/browser.test.js) says what to install.

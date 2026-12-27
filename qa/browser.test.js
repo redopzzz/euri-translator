@@ -14,7 +14,15 @@ import { createRequire } from "node:module";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ROOT = new URL("../", import.meta.url);
-const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".wasm": "application/wasm" };
+const TYPES = {
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".html": "text/html",
+  ".wasm": "application/wasm",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+};
 const SERVICE = "https://qa.example.workers.dev";
 const CODE = "a-good-access-code";
 const SCREENS = { phone: { width: 375, height: 667 }, desktop: { width: 1280, height: 800 } };
@@ -142,6 +150,54 @@ describe("page", { concurrency: 4 }, () => {
       assert.deepEqual(app.errors, []);
     });
   }
+
+  test("shows the logo and keeps the translation easy to read, in light and dark, upright and sideways", async (t) => {
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const { page } = app;
+    const blocked = [];
+    page.on("console", (message) => message.type() === "error" && blocked.push(message.text()));
+    await page.reload();
+    await page.locator("#empty img").waitFor();
+    const missing = () => page.evaluate(() => [...document.images].filter((image) => !image.naturalWidth).map(({ src }) => src));
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(await missing(), []);
+    assert.ok(await page.evaluate(() => document.fonts.check("600 20px 'Red Hat Text'") && document.fonts.size > 0));
+
+    await app.start();
+    app.hear("en", "ja", "明日の打ち合わせは三時からに変わりました。", "Tomorrow's meeting has been moved to 3 o'clock.");
+    await waitForRows(page, 1);
+    await page.waitForTimeout(2200);
+    app.hear("en", "ja", "はい、そこで会いましょう。", "Yes, let's meet there.");
+    await waitForRows(page, 2);
+    for (const colorScheme of ["light", "dark"]) {
+      for (const [width, height] of [[375, 667], [667, 375], [1280, 800]]) {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width, height });
+        const seen = await page.evaluate(() => {
+          const light = (color) => {
+            const [r, g, b] = color.match(/[\d.]+/g).map((part) => (part / 255 <= 0.04045 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const lines = [...document.querySelectorAll(".translation")];
+          const levels = [getComputedStyle(lines[0]).color, getComputedStyle(document.body).backgroundColor].map(light).sort((a, b) => b - a);
+          const [older, newest] = lines.map((line) => parseFloat(getComputedStyle(line).fontSize));
+          // What a finger would hit in the middle of each button.
+          const covered = ["start", "voice", "names", "direction", "signOut"].filter((id) => {
+            const { x, y, width, height } = document.getElementById(id).getBoundingClientRect();
+            return height < 44 || document.elementFromPoint(x + width / 2, y + height / 2)?.id !== id;
+          });
+          const plain = getComputedStyle(document.getElementById("app")).backgroundImage;
+          return { contrast: (levels[0] + 0.05) / (levels[1] + 0.05), older, newest, covered, plain, wide: document.documentElement.scrollWidth > innerWidth };
+        });
+        const where = `${colorScheme}, ${width} x ${height}`;
+        assert.ok(seen.contrast > 12, `contrast ${seen.contrast}, ${where}`);
+        assert.ok(seen.newest > seen.older && seen.older >= 21, `${seen.newest} and ${seen.older} px, ${where}`);
+        assert.deepEqual([seen.covered, seen.plain, seen.wide], [[], "none", false], where);
+      }
+    }
+    assert.deepEqual(blocked, [], "nothing is blocked by the page's own security rules");
+    assert.deepEqual(app.errors, []);
+  });
 
   test("saves names on the device and uses them for the second check at once", async (t) => {
     const checks = [];
