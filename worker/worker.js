@@ -120,16 +120,17 @@ Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Toho
 
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}`;
 
-// `trial` turns on what has not yet been proven better with real recordings: how this person talks,
-// and hints for words that sound alike (listening.js; only where the rough transcript has one of them, and not with Tagalog).
-// Only the page eval/ asks for it.
-const usesHints = ({ from, target, trial, heard }) => Boolean(trial) && from === "ja" && target !== "fil" && soundsAlike(heard);
+// Listens again to words that sound alike (listening.js), only where the rough transcript has one of them.
+// Not tested with Tagalog, so not used there.
+const usesHints = ({ from, target, heard }) => from === "ja" && target !== "fil" && soundsAlike(heard);
 
+// `trial` turns on what has not yet been proven better with real recordings: how this person talks.
+// Only the page eval/ asks for it.
 function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], style = "", trial = false }) {
   const to = LANGUAGES[target].name;
   const from = LANGUAGES[spoken].name;
   const pair = findPair(spoken, target);
-  const hints = usesHints({ from: spoken, target, trial, heard });
+  const hints = usesHints({ from: spoken, target, heard });
   const fields = [...(hints ? ["verb"] : []), "sounds", "source", "translation"];
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
 

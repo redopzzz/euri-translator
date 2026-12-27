@@ -201,15 +201,15 @@ test("uses the Indonesian notes in place of the Japanese ones for Indonesian and
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
 });
 
-test("hints for words that sound alike are only in a trial, for Japanese that has them", async (t) => {
+test("listens again to words that sound alike only in Japanese that has them, and not with Tagalog", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "変える", translation: "Change" }));
-  for (const [from, target, trial, heard] of [
-    ["ja", "en", true, "買わない"], ["en", "ja", true, "買わない"], ["ja", "en", false, "買わない"], ["ja", "fil", true, "買わない"], ["ja", "en", true, "寒い"],
+  for (const [from, target, heard] of [
+    ["ja", "en", "買わない"], ["en", "ja", "買わない"], ["ja", "fil", "買わない"], ["ja", "en", "寒い"],
   ]) {
-    await call("johns-long-access-code", { ...row, from, target, trial, heard }, env, "/check");
+    await call("johns-long-access-code", { ...row, from, target, heard }, env, "/check");
   }
   const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(VERB)), [true, false, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(VERB)), [true, false, false, false]);
 });
 
 test("marks 変える and 買う only where the two hearings disagree", () => {

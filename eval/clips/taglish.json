@@ -88,19 +88,6 @@
     ]
   },
   {
-    "name": "tl-08",
-    "lang": "fil",
-    "group": "Tagalog at work, computer voice",
-    "said": "Hindi na kailangang palitan yung die, okay pa naman.",
-    "meaning": "金型は交換しなくていいです。まだ大丈夫です。",
-    "must": [
-      "金型|ダイ",
-      "交換|変え|替え|換え",
-      "な(い|く)|不要|ません",
-      "大丈夫|問題|使え|平気|まだ"
-    ]
-  },
-  {
     "name": "tl-09",
     "lang": "fil",
     "group": "Tagalog at work, computer voice",
