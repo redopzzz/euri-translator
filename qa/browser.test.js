@@ -637,6 +637,79 @@ describe("page", { concurrency: 4 }, () => {
       assert.deepEqual(app.errors, []);
     });
 
+    /** Chrome on Android: fixed names, and one device for microphone and sound unless all processing is off. */
+    const android = () => {
+      window.connected = ["Speakerphone", "Headset earpiece", "Bluetooth headset"];
+      window.asked = [];
+      const media = navigator.mediaDevices;
+      media.enumerateDevices = async () =>
+        ["Default", ...window.connected].map((label) => ({ kind: "audioinput", label, deviceId: label === "Default" ? "default" : `id ${label}` }));
+      media.getUserMedia = async ({ audio }) => {
+        const { deviceId, echoCancellation, noiseSuppression, autoGainControl } = audio;
+        const id = deviceId?.exact ?? deviceId?.ideal ?? "default";
+        const processing = [echoCancellation, noiseSuppression, autoGainControl];
+        window.asked.push(`${id.replace("id ", "")}: ${new Set(processing).size > 1 ? "mixed" : processing[0] ? "call" : "plain"}`);
+        const context = new AudioContext();
+        const tone = new OscillatorNode(context);
+        const out = context.createMediaStreamDestination();
+        tone.connect(out);
+        tone.start();
+        const [track] = out.stream.getAudioTracks();
+        Object.defineProperty(track, "label", { value: id.replace("id ", "") });
+        track.getSettings = () => ({ deviceId: id });
+        return out.stream;
+      };
+      window.connect = (...names) => {
+        window.connected = ["Speakerphone", "Headset earpiece", ...names];
+        media.dispatchEvent(new Event("devicechange"));
+      };
+    };
+    const asked = (page, list) => page.waitForFunction((want) => window.asked.join() === want, list.join());
+
+    test("on Android, leaves the sound in a Bluetooth headset while the phone listens", async (t) => {
+      const app = await open(t, { init: android });
+      const { page } = app;
+      const steps = ["default: call"];
+      const next = (step) => asked(page, (steps.push(step), steps));
+      await app.start();
+      await asked(page, steps);
+      await page.click("#micButton");
+      await page.locator("#mic option").nth(2).waitFor({ state: "attached" });
+      assert.deepEqual(await options(page), ["Automatic", "Phone microphone", "Bluetooth headset"]);
+      await page.selectOption("#mic", { label: "Phone microphone" });
+      await page.getByText("Listening now with: Phone microphone").waitFor();
+      await page.click("#micClose");
+      await next("Speakerphone: plain");
+
+      await page.evaluate(() => window.connect()); // headset off: the phone plays the sound, so it needs echo control
+      await next("Speakerphone: call");
+      await page.evaluate(() => window.connect("Bluetooth headset"));
+      await next("Speakerphone: plain");
+      await page.evaluate(() => window.connect("Bluetooth headset", "Wired headset"));
+      await next("Speakerphone: call");
+      await page.evaluate(() => window.connect("Bluetooth headset"));
+      await next("Speakerphone: plain");
+      await pick(page, "Bluetooth headset");
+      await next("Bluetooth headset: call");
+      await page.evaluate(() => window.connect());
+      await app.status("Bluetooth headset is not connected.");
+      const heard = app.sound();
+      await page.waitForTimeout(500);
+      assert.ok(app.sound() > heard, "still listening");
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("on Android, remembers the phone's microphone and opens it only once", async (t) => {
+      const app = await open(t, { init: android });
+      const { page } = app;
+      await pick(page, "Phone microphone"); // Chrome already knows the names here
+      await page.reload();
+      await app.start();
+      await asked(page, ["Speakerphone: plain"]);
+      assert.equal(await page.textContent("#status"), "Listening for Japanese…");
+      assert.deepEqual(app.errors, []);
+    });
+
     test("opens the chosen one of Chromium's own microphones", async (t) => {
       const app = await open(t);
       const { page } = app;

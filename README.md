@@ -15,7 +15,13 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. It is Google's voice, which can change between a man's and a woman's by itself. With both directions on, use headphones, or the microphone may hear it and translate it again.
-- **Mic**: chooses the microphone. **Automatic** leaves it to the device, which often takes the headphones' microphone when they are connected. Choose the phone's own microphone to hear other people in the room. The names appear after the first **Start**, and the choice is remembered on that device. If the chosen microphone is not connected, the app says so and listens with another one. The phone may then also play the voice itself instead of in the headphones. Android treats the microphone and the sound as one choice, so this is likely there; on iPhone with AirPods it is not tested yet.
+- **Mic**: chooses the microphone. **Automatic** leaves it to the device, which often takes the headphones' microphone when they are connected. Choose the phone's own microphone to hear other people in the room. The names appear after the first **Start**, and the choice is remembered on that device. If the chosen microphone is not connected, the app says so and listens with another one. While the phone listens:
+  - **Android (Chrome), Bluetooth headset or earbuds of any brand:** the voice should stay in the headset. For this the app turns off the phone's echo, noise and volume control, so quiet speech may be harder to hear.
+  - **Android, headset with a cable:** the voice may come from the phone.
+  - **iPhone, AirPods or any other Bluetooth headset:** the iPhone decides where the voice plays, and may play it itself.
+  - **PC:** the voice plays wherever the computer's sound is set to go.
+
+  None of this has been tested on real phones and headsets yet.
 - Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog, [`worker/tagalog.js`](worker/tagalog.js); update them when new words appear.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
