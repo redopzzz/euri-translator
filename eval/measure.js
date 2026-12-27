@@ -102,7 +102,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
     // Where the trial version failed, the live text would stay on screen.
     ...(trial && { trial: texts(finished.map((row, i) => (tried[i]?.translation ? tried[i] : live.get(row)))) }),
     problems,
-    sounds: tried.flatMap((answer) => answer?.sounds ?? []), // what the trial version heard, before choosing words
+    sounds: tried.flatMap((answer) => (answer?.sounds ? `${answer.sounds} | ${answer.verb ?? ""}` : [])), // what the trial version heard, before choosing words
     models: trial ? [...models, ...tried.map((answer) => `trial ${answer?.model ?? "failed"}`)] : models,
     facts: must.length,
     allChecked: checked.length > 0 && checked.every(Boolean),

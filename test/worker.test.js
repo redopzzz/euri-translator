@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
 import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "../worker/tagalog.js";
-import { ALIKE, KANA, markAlike } from "../worker/listening.js";
+import { VERB, markAlike } from "../worker/listening.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -217,8 +217,7 @@ test("hints for words that sound alike are only in a trial, for Japanese that ha
     await call("johns-long-access-code", { ...row, from, target, trial, heard }, env, "/check");
   }
   const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(KANA)), [true, false, false, false, false]);
-  assert.deepEqual(sent.map((text) => text.includes(ALIKE)), [true, false, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(VERB)), [true, false, false, false, false]);
 });
 
 test("marks 変える and 買う only where the two hearings disagree", () => {
