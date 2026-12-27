@@ -7,6 +7,7 @@ const SOCKET_URL =
   "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 const MAX_WAITING = 150; // keep up to 15 s of speech while connecting
 const MAX_FAILURES = 5;
+const ANSWER_MS = 8000; // normally a pass and a connection take about 1 s each; phones sometimes never get an answer
 const LAST_WORDS_MS = 5000; // how long a finished connection may still deliver text
 
 const RATE = 16000;
@@ -33,7 +34,7 @@ export class Service {
 
   /** A short-lived pass to the live model, locked to one direction. */
   async pass({ from, to }) {
-    return (await this.#post("/pass", { from, target: to })).token;
+    return (await this.#post("/pass", { from, target: to }, AbortSignal.timeout(ANSWER_MS))).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
@@ -168,6 +169,7 @@ export class Session {
   #open(token) {
     const socket = (this.newest = new WebSocket(`${SOCKET_URL}?access_token=${encodeURIComponent(token)}`));
     socket.binaryType = "arraybuffer";
+    setTimeout(() => this.connecting && this.newest === socket && socket.close(), ANSWER_MS); // then it tries again
     // The real settings are locked inside the pass; the protocol still needs a first message.
     socket.onopen = () => socket.send(JSON.stringify({ setup: {} }));
     socket.onmessage = ({ data }) => {

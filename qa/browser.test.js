@@ -426,6 +426,45 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("listens within two seconds when the phone pauses the sound, at the start or later", async (t) => {
+    // Like an iPhone, which stops the sound of the page at the moment the microphone opens.
+    const init = () => {
+      const Real = window.AudioContext;
+      window.AudioContext = class extends Real {
+        constructor(...options) {
+          super(...options);
+          window.sound = this;
+        }
+      };
+      const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (wanted) => {
+        const stream = await open(wanted);
+        await window.sound.suspend();
+        return stream;
+      };
+    };
+    const app = await open(t, { init });
+    const listensAgain = async (when) => {
+      const before = app.sound();
+      await app.page.waitForTimeout(2000);
+      assert.ok(app.sound() > before + 4000, `${when}: ${app.sound() - before}`);
+    };
+    await app.start();
+    await listensAgain("at the start");
+    await app.page.evaluate(() => window.sound.suspend());
+    await listensAgain("while listening");
+    // Paused without telling the page.
+    await app.page.evaluate(() => {
+      window.sound.onstatechange = null;
+      return window.sound.suspend();
+    });
+    await app.page.waitForTimeout(3000);
+    await listensAgain("without any news");
+    await app.page.click("#start");
+    await app.page.waitForTimeout(300);
+    assert.deepEqual(app.errors, []);
+  });
+
   test("never removes a line, even when the second check hears nothing", async (t) => {
     const app = await open(t, { check: () => ({ source: "", translation: "" }) });
     await app.start();

@@ -54,7 +54,7 @@ $("login").addEventListener("submit", async (event) => {
     showScreen();
   } catch (error) {
     $("loginError").textContent =
-      error instanceof TypeError ? "Could not reach the sign-in service. Check your connection." : error.message;
+      error instanceof TypeError || error.name === "TimeoutError" ? "Could not reach the sign-in service. Check your connection." : error.message;
   } finally {
     button.disabled = false;
   }
@@ -202,6 +202,7 @@ function release(run) {
 }
 
 const NO_SOUND_MS = 6000;
+const STUCK_MS = 1500; // the microphone sends a piece of sound every 100 ms, also when it is quiet
 const SILENT = 30; // of 32768: quieter than any speech
 
 /** Shows how loud the microphone is, and says so when no sound arrives. */
@@ -209,6 +210,12 @@ function watchSound(run) {
   run.lastSound = Date.now();
   let warned = false;
   run.watch = setInterval(() => {
+    if (Date.now() - run.lastPiece > STUCK_MS) {
+      const context = audio;
+      // Phones can say "running" while the sound stands still. Only a pause gets it going again.
+      if (context?.state === "running") context.suspend();
+      context?.resume();
+    }
     if (Date.now() - run.lastSound < NO_SOUND_MS) return;
     // Phones pause the microphone for calls, Siri or a changed microphone mode.
     audio?.resume();
@@ -217,6 +224,7 @@ function watchSound(run) {
     setStatus("Not hearing anything. If someone is talking, press Stop, then Start, or choose another microphone under Mic.");
   }, 1000);
   return (samples) => {
+    run.lastPiece = Date.now();
     let loudest = 0;
     for (const sample of samples) loudest = Math.max(loudest, Math.abs(sample));
     $("level").value = Math.sqrt(loudest / 32768);
@@ -247,6 +255,9 @@ async function keepScreenOn() {
     // Not supported or refused: the screen may turn off, nothing else breaks.
   }
 }
+
+// Some phones start the sound again only during a tap.
+document.addEventListener("click", () => running && audio?.resume());
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !running) return;
@@ -355,8 +366,10 @@ async function useMic(run) {
 }
 
 function openAudio() {
-  audio = new AudioContext();
-  audio.resume();
+  const context = (audio = new AudioContext());
+  context.resume();
+  // iPhones pause the sound when the microphone opens, or for a call. It has to be started again at once.
+  context.onstatechange = () => running && audio === context && context.state !== "running" && context.resume();
   // Closing the sound while this loads also makes it fail, which does not matter then.
   audio.micReady = audio.audioWorklet.addModule("mic-worklet.js").catch((error) => error);
   playUntil = 0;
@@ -382,6 +395,8 @@ async function connectMic(run) {
   run.mic.port.onmessage = run.hear;
   run.source = context.createMediaStreamSource(stream);
   run.source.connect(run.mic);
+  run.lastPiece = Date.now();
+  context.resume();
 }
 
 async function changeMic(failed) {
