@@ -20,7 +20,7 @@ export const SLANG = `
 蛙化: suddenly being turned off by someone one liked
 匂わせ: hinting at a relationship online
 フレネミー: a frenemy
-チャッピー: ChatGPT
+チャッピー: ChatGPT, the AI (always write ChatGPT, never Chappy)
 〜界隈: the ... crowd, people who are into ...
 風呂キャン, 風呂キャンセル: skipping one's bath; 〜キャンセル: skipping ...
 予後 (about a person after some event): how they are doing since then
