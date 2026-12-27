@@ -156,3 +156,42 @@ test("keeps short sentences said one after another in one row", (t) => {
   wait(600);
   assert.equal(closed.length, 1);
 });
+
+test("tells Indonesian and English apart by their words, even when the code is wrong", () => {
+  const pair = ["id", "en"];
+  for (const text of ["Gambarnya belum direvisi.", "Meeting-nya di-reschedule ke hari Jumat, so please jangan telat ya."]) {
+    assert.equal(detectLanguage(text, "en", pair), "id", text);
+  }
+  for (const text of ["The drawing is not ready.", "Jakarta is hot today."]) assert.equal(detectLanguage(text, "id", pair), "en", text);
+  assert.equal(detectLanguage("Server", "en-US", pair), "en");
+  assert.equal(detectLanguage("Server", "", pair), null);
+});
+
+test("keeps the English words inside an Indonesian sentence", (t) => {
+  const { transcript, shown } = setup(t, "en", "id");
+  transcript.addSource("Meeting-nya di-reschedule ke hari Jumat,", "id");
+  transcript.addSource(" so please", "en");
+  transcript.addSource(" jangan telat ya.", "id");
+  transcript.addTranslation("The meeting was moved to Friday, so please don't be late.");
+  assert.equal(shown()[0][0], "Meeting-nya di-reschedule ke hari Jumat, so please jangan telat ya.");
+});
+
+test("brings back the start of an Indonesian sentence that first sounded English", (t) => {
+  const { transcript, shown } = setup(t, "en", "id");
+  transcript.addSource("File server", "en");
+  assert.deepEqual(shown(), []);
+  transcript.addSource(" mati lagi, nggak bisa dibuka.", "id");
+  assert.equal(shown()[0][0], "File server mati lagi, nggak bisa dibuka.");
+});
+
+test("in a talk in both languages, each sentence appears in one direction only", (t) => {
+  const { transcript: toEnglish, shown: english, wait } = setup(t, "en", "id");
+  const rows = new Set();
+  const toIndonesian = new Transcript("en", "id", (row) => rows.add(row), () => {});
+  for (const [text, code] of [["Sudah selesai belum?", "id"], [" Not yet.", "en"], [" Oke, saya tunggu.", "id"]]) {
+    for (const transcript of [toEnglish, toIndonesian]) transcript.addSource(text, code);
+    wait(300);
+  }
+  assert.deepEqual(english().map(([source]) => source), ["Sudah selesai belum? Oke, saya tunggu."]);
+  assert.deepEqual([...rows].map(({ source }) => source), [" Not yet."]);
+});

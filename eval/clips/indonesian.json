@@ -1,0 +1,350 @@
+[
+  {
+    "name": "id-1554",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian, read aloud",
+    "said": "Ia melakukan pembuatan bel pintu dengan teknologi WiFi, katanya.",
+    "meaning": "He built a WiFi door bell, he said.",
+    "must": [
+      "Wi-?Fi",
+      "bell"
+    ]
+  },
+  {
+    "name": "id-1622",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian, read aloud",
+    "said": "Presiden AS George W. Bush menerima pengumuman tersebut.",
+    "meaning": "U.S. President George W. Bush welcomed the announcement.",
+    "must": [
+      "Bush"
+    ]
+  },
+  {
+    "name": "id-1648",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian, read aloud",
+    "said": "Tidak ada hutan besar di Tanah Kanaan, itu sebabnya harga kayu sangat mahal.",
+    "meaning": "There were no large forests in the land of Canaan, so wood was extremely expensive.",
+    "must": [
+      "n't|\\bno\\b|\\bnot\\b",
+      "wood|timber|lumber"
+    ]
+  },
+  {
+    "name": "id-1520",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian, read aloud",
+    "said": "Dari 1.400 orang yang disurvei sebelum pemilihan federal tahun 2010, mereka yang menentang Australia menjadi republik tumbuh sebesar 8 persen sejak tahun 2008.",
+    "meaning": "Out of 1,400 people polled prior to the 2010 federal election, those who oppose Australia becoming a republic grew by 8 per cent since 2008.",
+    "must": [
+      "1,?400",
+      "2010",
+      "2008",
+      "\\b8\\b|eight"
+    ]
+  },
+  {
+    "name": "en-1562 to Indonesian",
+    "file": "en-1562",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian, read aloud",
+    "said": "This became common practice, but the iron caused more wear on the wooden wheels of the wagons.",
+    "meaning": "Ini menjadi praktik yang umum, tetapi besi menyebabkan roda kayu pada kereta lebih cepat rusak."
+  },
+  {
+    "name": "en-1638 to Indonesian",
+    "file": "en-1638",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian, read aloud",
+    "said": "Safaris are perhaps the greatest tourism draw in Africa and the highlight for many visitors.",
+    "meaning": "Safari barangkali merupakan wisata dengan daya tarik terbesar di Afrika dan menjadi sorotan banyak pengunjung."
+  },
+  {
+    "name": "id-casual-01",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Eh, kamu udah makan belum? Kalau belum, bareng yuk.",
+    "meaning": "Hey, have you eaten yet? If not, let's go eat together.",
+    "must": [
+      "eat|lunch|dinner|food",
+      "yet|not|n't"
+    ]
+  },
+  {
+    "name": "id-casual-02",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Nggak usah repot-repot, gue bisa sendiri kok.",
+    "meaning": "No need to go to any trouble, I can do it myself.",
+    "must": [
+      "no need|don't|needn't|not",
+      "myself|on my own"
+    ]
+  },
+  {
+    "name": "id-casual-03",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Aduh, macet banget tadi, makanya gue telat.",
+    "meaning": "Ugh, the traffic was terrible, that's why I'm late.",
+    "must": [
+      "traffic",
+      "late"
+    ]
+  },
+  {
+    "name": "id-casual-04",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Besok jangan lupa bawa laptop, soalnya kita meeting jam setengah tiga.",
+    "meaning": "Don't forget to bring your laptop tomorrow, because we have a meeting at 2:30.",
+    "must": [
+      "tomorrow",
+      "forget|remember",
+      "2:30|half past two|two.thirty"
+    ]
+  },
+  {
+    "name": "id-casual-05",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Filmnya biasa aja sih, nggak sebagus yang orang bilang.",
+    "meaning": "The movie was just okay, not as good as people say.",
+    "must": [
+      "movie|film",
+      "not|n't"
+    ]
+  },
+  {
+    "name": "id-casual-06",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Santai aja, masih lama kok, nggak usah buru-buru.",
+    "meaning": "Relax, there's still plenty of time, no need to rush.",
+    "must": [
+      "relax|easy|chill|worr",
+      "rush|hurry"
+    ]
+  },
+  {
+    "name": "id-casual-07",
+    "lang": "id",
+    "to": "en",
+    "group": "Casual Indonesian",
+    "said": "Dia lagi di kamar mandi, nanti gue suruh telepon balik.",
+    "meaning": "They're in the bathroom right now, I'll have them call you back later.",
+    "must": [
+      "bathroom|restroom|toilet|shower",
+      "call"
+    ]
+  },
+  {
+    "name": "id-work-01",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Pelat ini tebalnya 1,6 mili, toleransinya plus minus 0,1.",
+    "meaning": "This sheet is 1.6 mm thick, and the tolerance is plus or minus 0.1.",
+    "must": [
+      "1\\.6",
+      "0?\\.1\\b",
+      "±|plus or minus|plus/minus|\\+/-"
+    ]
+  },
+  {
+    "name": "id-work-02",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Yang ini jangan ditekuk dulu, gambarnya belum direvisi.",
+    "meaning": "Don't bend this one yet, the drawing hasn't been revised.",
+    "must": [
+      "bend|bent|fold",
+      "don't|not",
+      "revis"
+    ]
+  },
+  {
+    "name": "id-work-03",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Lubang bautnya 8,5, bukan 8. Tolong dibor ulang.",
+    "meaning": "The bolt hole is 8.5, not 8. Please drill it again.",
+    "must": [
+      "8\\.5",
+      "not|n't",
+      "drill"
+    ]
+  },
+  {
+    "name": "id-work-04",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Stok pelatnya tinggal 15 lembar, bukan 50.",
+    "meaning": "There are only 15 sheets left in stock, not 50.",
+    "must": [
+      "\\b15\\b|fifteen",
+      "\\b50\\b|fifty",
+      "not|n't"
+    ]
+  },
+  {
+    "name": "id-work-05",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Servernya mati lagi, jadi file di folder bersama nggak bisa dibuka.",
+    "meaning": "The server is down again, so the files in the shared folder can't be opened.",
+    "must": [
+      "server",
+      "down",
+      "shared",
+      "can't|cannot|not|unable"
+    ]
+  },
+  {
+    "name": "id-work-06",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Harganya 1.500 dolar, dikirim lusa.",
+    "meaning": "The price is 1,500 dollars, and it ships the day after tomorrow.",
+    "must": [
+      "1,?500",
+      "day after tomorrow"
+    ]
+  },
+  {
+    "name": "id-work-07",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian work words",
+    "said": "Programnya udah jadi, tapi belum dikirim ke mesin.",
+    "meaning": "The program is finished, but it hasn't been sent to the machine yet.",
+    "must": [
+      "program",
+      "not|n't|yet",
+      "machine"
+    ]
+  },
+  {
+    "name": "id-mixed-01",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian mixed with English",
+    "said": "Meeting-nya di-reschedule ke hari Jumat, so please jangan telat ya.",
+    "meaning": "The meeting has been rescheduled to Friday, so please don't be late.",
+    "must": [
+      "Friday",
+      "reschedul|moved",
+      "late"
+    ]
+  },
+  {
+    "name": "id-mixed-02",
+    "lang": "id",
+    "to": "en",
+    "group": "Indonesian mixed with English",
+    "said": "File-nya udah gue upload ke server, tinggal di-review aja.",
+    "meaning": "I've already uploaded the file to the server, it just needs to be reviewed.",
+    "must": [
+      "upload",
+      "server",
+      "review"
+    ]
+  },
+  {
+    "name": "en-id-01",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian",
+    "said": "Don't cut this part yet. The drawing is still being revised.",
+    "meaning": "Jangan potong bagian ini dulu. Gambarnya masih direvisi.",
+    "must": [
+      "jangan",
+      "gambar",
+      "revisi"
+    ]
+  },
+  {
+    "name": "en-id-02",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian",
+    "said": "The hole is 8.5 millimeters, not 8.",
+    "meaning": "Lubangnya 8,5 milimeter, bukan 8.",
+    "must": [
+      "8,5",
+      "bukan"
+    ]
+  },
+  {
+    "name": "en-id-03",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian",
+    "said": "Can you send me the parts list by 2:30 tomorrow?",
+    "meaning": "Bisa kirimkan daftar suku cadangnya ke saya sebelum jam 2.30 besok?",
+    "must": [
+      "besok",
+      "2[.:]30|14[.:]30|setengah (3|tiga)"
+    ]
+  },
+  {
+    "name": "en-id-04",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian",
+    "said": "No worries, take your time. I'm gonna grab some coffee.",
+    "meaning": "Tenang aja, santai. Aku mau beli kopi dulu.",
+    "must": [
+      "kopi|ngopi"
+    ]
+  },
+  {
+    "name": "en-id-05",
+    "lang": "en",
+    "to": "id",
+    "group": "English to Indonesian",
+    "said": "There are 15 sheets left, not 50.",
+    "meaning": "Tinggal 15 lembar, bukan 50.",
+    "must": [
+      "\\b15\\b|lima belas",
+      "\\b50\\b|lima puluh",
+      "bukan"
+    ]
+  },
+  {
+    "name": "English while waiting for Indonesian",
+    "file": "en-id-01",
+    "lang": "id",
+    "to": "en",
+    "group": "The other language, shows nothing",
+    "said": "",
+    "meaning": ""
+  },
+  {
+    "name": "Indonesian while waiting for English",
+    "file": "id-work-07",
+    "lang": "en",
+    "to": "id",
+    "group": "The other language, shows nothing",
+    "said": "",
+    "meaning": ""
+  }
+]
