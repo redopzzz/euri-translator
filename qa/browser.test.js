@@ -65,6 +65,9 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     }, CODE);
   }
   if (init) await page.addInitScript(init);
+  await context.route("https://huggingface.co/**", (route) => // no test downloads the real voice
+    route.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" } }),
+  );
   await page.route("**/config.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: `export const SERVICE_URL = "${SERVICE}";` }),
   );
@@ -413,6 +416,144 @@ describe("page", { concurrency: 4 }, () => {
     assert.equal(await page.textContent("#voice"), "Voice off");
     assert.deepEqual(await answer(), []);
     assert.deepEqual(app.errors, []);
+  });
+
+  /** The app with simulated workers: one hears the voices in `talk`, the other only notes in `said` what it should speak. */
+  async function openWithVoices(t, { slow = false, ...options } = {}) {
+    const init = () => {
+      window.said = [];
+      window.played = [];
+      window.workers = new BroadcastChannel("qa");
+      window.workers.onmessage = ({ data }) => data.said && window.said.push(data.said);
+      window.pieces = [];
+      window.talk = async (person, male) => {
+        const { man, woman } = await (await fetch("test/voiceprints.json")).json();
+        const print = (one) => {
+          const values = one === 1 ? man : woman;
+          return values.map((value) => value / Math.hypot(...values));
+        };
+        window.pieces.push({ from: Date.now() - 2200, to: Date.now(), person, male });
+        const people = [...new Set(window.pieces.map((piece) => piece.person))].map((one) => ({ person: one, count: 3, print: print(one) }));
+        window.workers.postMessage({ heard: { pieces: window.pieces, people } });
+      };
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        window.played.push(this.buffer.sampleRate);
+        return start.apply(this, args);
+      };
+    };
+    const app = await open(t, { init, check: ({ heard, live }) => ({ source: heard, translation: live }), ...options });
+    const { page } = app;
+    const script = (body) => (route) => route.fulfill({ contentType: "text/javascript", body: `const qa = new BroadcastChannel("qa"); ${body}` });
+    await page.route("**/voices/worker.js", script("qa.onmessage = ({ data }) => data.heard && postMessage(data.heard);"));
+    await page.route("**/speech/worker.js", script(`
+      qa.onmessage = ({ data }) => data.breaks && postMessage({ failed: "broken" });
+      onmessage = ({ data }) => {
+        if (data.load) return postMessage({ progress: .5 }), setTimeout(postMessage, 300, { ready: true });
+        qa.postMessage({ said: [data.voice, data.lang, data.text] });
+        postMessage({ samples: new Float32Array(4410), rate: 44100, took: ${slow ? 500 : 50} });
+      };`));
+    const data = Buffer.alloc(4800).toString("base64");
+    return {
+      ...app,
+      said: () => page.evaluate(() => window.said.splice(0)),
+      played: () => page.evaluate(() => window.played.splice(0)),
+      google: (target) => app.sockets.findLast((item) => item.target === target).socket.send(
+        JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } })),
+      async voiceOn() {
+        await page.click("#voice");
+        await page.getByText("Voice on 50%").waitFor();
+        await page.waitForFunction(() => document.querySelector("#voice").textContent === "Voice on");
+      },
+      /** Waits until the line is closed and everything was said. */
+      rest: () => page.waitForTimeout(2700),
+    };
+  }
+
+  test("speaks like a man or a woman, whichever the speaker is, or as chosen for a saved person", async (t) => {
+    const app = await openWithVoices(t);
+    const { page } = app;
+    await app.start();
+    await app.voiceOn();
+    await page.evaluate(() => window.talk(1, 3));
+    app.hear("en", "ja", "穴は12mmです。明日送ります。", "The hole is 12 mm. I will send");
+    app.google("en");
+    await page.waitForFunction(() => window.said.length === 1);
+    assert.deepEqual(await app.said(), [["M4", "en", "The hole is 12 millimeters."]], "does not wait for the end of the line");
+    await app.rest();
+    assert.deepEqual(await app.said(), [["M4", "en", "I will send"]]);
+    assert.deepEqual(await app.played(), [44100, 44100], "Google's voice is silent");
+    assert.match((await app.rows())[0], /12 mm/, "the text on the screen stays as it is");
+
+    await page.evaluate(() => window.talk(2, -3));
+    app.hear("en", "ja", "はい。", "Yes.");
+    await app.rest();
+    assert.deepEqual(await app.said(), [["F2", "en", "Yes."]]);
+
+    await page.locator(".person").last().click();
+    await page.fill("#personName", "Mori");
+    await page.selectOption("#personVoice", "Man");
+    await page.check("#personAgreed");
+    await page.click("#personSave");
+    await page.locator(".person", { hasText: "Mori" }).click();
+    assert.equal(await page.inputValue("#personVoice"), "man");
+    await page.click("#personCancel");
+    await page.evaluate(() => window.talk(2, -3));
+    app.hear("en", "ja", "はい。", "Yes.");
+    await app.rest();
+    assert.deepEqual(await app.said(), [["M4", "en", "Yes."]]);
+
+    await page.click("#voice");
+    app.hear("en", "ja", "はい。", "Yes.");
+    await app.rest();
+    assert.deepEqual(await app.said(), []);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("Google's voice takes over when the other voice is too slow or breaks, and for Tagalog", async (t) => {
+    const slow = await openWithVoices(t, { slow: true });
+    await slow.start();
+    await slow.voiceOn();
+    slow.hear("en", "ja", "一。二。", "One. Two");
+    await slow.rest();
+    slow.hear("en", "ja", "三。", "Three.");
+    await slow.rest();
+    assert.equal((await slow.said()).length, 3);
+    await slow.played();
+    slow.hear("en", "ja", "四。", "Four.");
+    slow.google("en");
+    await slow.rest();
+    assert.deepEqual(await slow.said(), []);
+    assert.deepEqual(await slow.played(), [24000]);
+    assert.deepEqual(slow.errors, []);
+
+    const broken = await openWithVoices(t);
+    await broken.start();
+    await broken.voiceOn();
+    broken.hear("en", "ja", "一。二", "One. Two");
+    await broken.page.waitForFunction(() => window.said.length === 1);
+    await broken.page.evaluate(() => window.workers.postMessage({ breaks: true }));
+    broken.hear("en", "ja", "三。", " three.");
+    await broken.page.waitForTimeout(300);
+    await broken.played();
+    broken.google("en");
+    await broken.rest();
+    assert.equal((await broken.said()).length, 1);
+    assert.deepEqual(await broken.played(), [24000]);
+    assert.deepEqual(broken.errors, []);
+
+    const tagalog = await openWithVoices(t);
+    const saved = await tagalog.page.locator("#direction option", { hasText: "Tagalog" }).first().getAttribute("value");
+    await tagalog.page.selectOption("#direction", saved);
+    await tagalog.start();
+    await tagalog.voiceOn();
+    const { target } = tagalog.sockets.at(-1);
+    tagalog.hear(target, "ja", "はい。", "Opo.");
+    tagalog.google(target);
+    await tagalog.rest();
+    assert.deepEqual(await tagalog.said(), []);
+    assert.deepEqual(await tagalog.played(), [24000]);
+    assert.deepEqual(tagalog.errors, []);
   });
 
   test("translates as before when voices cannot be told apart on this device", async (t) => {
@@ -1062,9 +1203,6 @@ describe("page", { concurrency: 4 }, () => {
       init: () => sessionStorage.getItem("lost") ?? (sessionStorage.setItem("lost", "1"), localStorage.setItem("voice-test-step", "loading the voice")),
     });
     await app.page.getByText("closed or reloaded the page during: loading the voice").waitFor();
-    await app.page.context().route("https://huggingface.co/**", (route) =>
-      route.fulfill({ status: 404, headers: { "Access-Control-Allow-Origin": "*" } }),
-    );
     await app.page.click("#start");
     await app.page.getByText("FAILED: The voice could not be downloaded (404).").waitFor({ timeout: 20000 });
     assert.match(await app.page.textContent("#report"), /Microphone before the voice: works/);

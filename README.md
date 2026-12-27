@@ -60,11 +60,19 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 - The app does not save recordings or text. The last minute of sound stays in memory for the second check.
 - Voices are compared on the device itself, by a small model that is downloaded once (about 17 MB). A saved voice is a list of 192 numbers (about 2 KB), not a recording. It never leaves the device. It is still personal data: delete it when it is no longer needed. Safari may clear it when the page is not used for some time; opening the page from an icon on the Home Screen makes that less likely.
 
+## Spoken translation
+
+With **Voice on**, Japanese, English and Indonesian are spoken by a man's or a woman's voice, whichever fits the speaker. This is decided from the sound of the voice, on the device, and is sometimes wrong. For a saved person it can be set by hand: tap the name and choose Man or Woman.
+
+- The voice is [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone. It is made by a computer, runs on the device and is downloaded once from Hugging Face (111 MB). Its OpenRAIL-M licence has rules of use, for example that listeners know it is not a real person.
+- Google's voice speaks Tagalog, and everything while the other voice is still loading, is too slow on this device or does not work there. Google chooses a male or female voice by itself.
+- `speech/text.js` writes numbers, units and work words the way the voice reads them correctly. The text on the screen stays as it is.
+
 ## Measuring accuracy
 
 Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/** and press **Run the test**. It plays real recordings with known translations through the app's own code, clean and with added noise. It reports how much was heard wrong, how close the translation is to a human one (chrF, 0 to 100), and the delay. It uses part of the daily free limit.
 
-**https://redopzzz.github.io/euri-translator/voice-test/** tries a male and a female computer voice on a phone or PC (`voice-test/README.md`). The app does not use them yet.
+**https://redopzzz.github.io/euri-translator/voice-test/** tries a male and a female computer voice on a phone or PC (`voice-test/README.md`). The app uses the same ones.
 
 **Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test loud places and words that sound alike** plays sentences next to simulated machines, recorded with and without the browser's noise filter, and pairs such as 変える (change) and 買う (buy), with the lines spoken just before them. **Test Tagalog** plays Tagalog and Japanese recordings in both directions. **Test everyday Tagalog** plays Tagalog mixed with English, spoken by two computer voices. **Test new Tagalog sentences** repeats the ones that failed there and adds new ones. The Tagalog sentences and translations for work and everyday talk were written by Claude and not yet checked by a Tagalog speaker. **Test Indonesian** does the same for Indonesian and English; its casual and work sentences are spoken by an AI voice and were written by Claude, not yet checked by an Indonesian speaker. **Test who is speaking** plays three voices in turn and checks the labels.
 

@@ -1,6 +1,7 @@
 // Shows who said each line: "Person 1", "Person 2", or the name of a person saved on this device.
 // Voices are compared on this device only. Voiceprints are never sent anywhere.
 
+import { maleScore } from "./male-female.js";
 import { Timeline } from "./timeline.js";
 
 const SAVED_KEY = "translator-people";
@@ -11,7 +12,7 @@ export class Voices {
   timeline = new Timeline();
   people = new Map(); // person -> { count, print }
   numbers = new Map(); // person -> the number shown on screen
-  saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"); // { name, print }
+  saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"); // { name, print, voice }, where voice is "man", "woman" or not set
 
   /** `onChange` runs when lines may have a new speaker. */
   constructor(onChange) {
@@ -53,25 +54,40 @@ export class Voices {
     return found.map((person) => person && { person, number: this.numbers.get(person), name: this.nameOf(person) });
   }
 
+  /** "man" or "woman": the voice that fits whoever said this row. Null when nobody was heard yet. */
+  voiceFor({ words = [] }) {
+    const person = this.timeline.who(words);
+    const chosen = this.savedAs(person)?.voice;
+    if (chosen) return chosen;
+    const known = this.people.get(person); // all speech of a person says more than one line
+    const score = known ? maleScore(known.print) : (this.timeline.male(words) ?? this.timeline.pieces.at(-1)?.male);
+    return score === undefined ? null : score > 0 ? "man" : "woman";
+  }
+
   nameOf(person) {
+    return this.savedAs(person)?.name ?? null;
+  }
+
+  /** The saved voice that this person has, or null. */
+  savedAs(person) {
     const entry = this.people.get(person);
     if (!entry) return null;
-    let best = { similarity: KNOWN, name: null };
-    for (const { name, print } of this.saved) {
-      const similarity = print.reduce((sum, value, i) => sum + value * entry.print[i], 0);
-      if (similarity >= best.similarity) best = { similarity, name };
+    let best = { similarity: KNOWN, saved: null };
+    for (const saved of this.saved) {
+      const similarity = saved.print.reduce((sum, value, i) => sum + value * entry.print[i], 0);
+      if (similarity >= best.similarity) best = { similarity, saved };
     }
-    return best.name;
+    return best.saved;
   }
 
   canSave(person) {
     return (this.people.get(person)?.count ?? 0) >= PIECES_TO_SAVE;
   }
 
-  /** Remembers this voice as `name`. `old` is the name it had before. */
-  save(person, name, old) {
+  /** Remembers this voice as `name`. `old` is the name it had before. `voice` is "man", "woman" or "". */
+  save(person, name, old, voice) {
     const print = Array.from(this.people.get(person).print, (value) => Math.round(value * 1e4) / 1e4);
-    this.#store([...this.saved.filter((entry) => entry.name !== name && entry.name !== old), { name, print }]);
+    this.#store([...this.saved.filter((entry) => entry.name !== name && entry.name !== old), { name, print, ...(voice && { voice }) }]);
   }
 
   forget(name) {
