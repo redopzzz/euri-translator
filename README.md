@@ -2,20 +2,20 @@
 
 Live Japanese ⇄ English, Japanese ⇄ Tagalog and Indonesian ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, both at once (⇄), or the same between Japanese and Tagalog, or Indonesian and English. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), Japanese and Tagalog, or Indonesian and English. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
 - **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the version in their language) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
-- The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
+- The small sound bars above the direction menu show how loud the microphone hears you. If they do not move while someone talks, the microphone is the problem.
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. **Voice on** makes the voice as high or low as the person speaking, so a man gets a man's voice and a woman a woman's voice. This happens on the device and can sound a little artificial. Tap again for **Google voice**, which is not adjusted and can change by itself. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog and Indonesian, [`worker/tagalog.js`](worker/tagalog.js) and [`worker/indonesian.js`](worker/indonesian.js); update them when new words appear.
-- Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than both: a sentence of only names or borrowed words can land in the wrong direction.
+- Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than **Two-way**: a sentence of only names or borrowed words can land in the wrong direction.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
 No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.
@@ -71,6 +71,8 @@ The recordings of people reading are from [FLEURS](https://huggingface.co/datase
 ## Changing the code
 
 There is nothing to build. The page itself needs nothing installed.
+
+The colors and layout are in [`style.css`](style.css); the logo, wave pattern, icons and font are in [`look/`](look). The font is [Red Hat Text](https://github.com/RedHatOfficial/RedHatFont) (SIL Open Font License); Japanese uses the font of the device.
 
 - `npm test` checks the code (Node 22 or newer).
 - `npm run qa` uses the real page in a browser like a person would, with Google simulated. [`qa/browser.test.js`](qa/browser.test.js) says what to install.

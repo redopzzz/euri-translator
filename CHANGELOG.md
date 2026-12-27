@@ -6,7 +6,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 
 ## 1.0.0 (not released yet)
 
-- Live translation: Japanese to English (the default), English to Japanese, or both at once. The choice is remembered on each device.
+- Live translation: Japanese to English (the default), English to Japanese, or both at once with the Two-way switch. The choice is remembered on each device.
 - Live translation between Japanese and Tagalog, one direction or both, with everyday Tagalog mixed with English, its slang and its work words. Not yet checked by a Tagalog speaker.
 - Indonesian to English, English to Indonesian, or both at once, with casual Indonesian and English words mixed in.
 - Second check of each sentence (another model takes over when the first is busy, slow or out of its free limit) for dialects and unclear words, with guesses marked.
@@ -21,6 +21,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Each line shows who is speaking (Person 1, Person 2 …) when several people talk. A voice can be saved with a name, on the device only, and is recognized next time.
 - Optional spoken translation, as high or low as the person speaking. The voice as Google sends it can still be chosen.
 - Sign-in with a personal access code.
+- A look of its own: a logo, indigo with a Japanese wave pattern, light and dark. The translation stays on a plain background and the newest line is the largest.
 - The name of the maker is shown at the bottom of the page.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
 - Automatic code and browser tests on every pull request.

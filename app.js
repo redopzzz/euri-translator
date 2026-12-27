@@ -61,27 +61,50 @@ $("login").addEventListener("submit", async (event) => {
 
 /* ---------- Direction ---------- */
 
-// A choice in the menu is one direction, "ja-en", or both of a pair, "ja-en,en-ja".
-const choices = PAIRS.flatMap(([a, b]) => [
-  [`${a}-${b}`, `${LANGUAGES[a].name} → ${LANGUAGES[b].name}`],
-  [`${b}-${a}`, `${LANGUAGES[b].name} → ${LANGUAGES[a].name}`],
-  [`${a}-${b},${b}-${a}`, `${LANGUAGES[a].name} ⇄ ${LANGUAGES[b].name}`],
-]);
+// The menu lists each pair of languages once. The swap button turns the arrow around, and the
+// Two-way switch translates both directions at the same time.
 const OLD_CHOICES = { en: "ja-en", ja: "en-ja", both: "ja-en,en-ja" }; // saved before there was a second pair
+let swapped = false;
+let twoWay = false;
 
-function fillDirections() {
-  $("direction").replaceChildren(...choices.map(([value, name]) => new Option(name, value)));
-  const saved = localStorage.getItem(DIRECTION_KEY);
-  const choice = OLD_CHOICES[saved] ?? saved;
-  if (choices.some(([value]) => value === choice)) $("direction").value = choice;
+/** The chosen directions, such as [{ from: "ja", to: "en" }]. With Two-way on, the reverse follows. */
+function directions() {
+  const pair = $("direction").value.split("-");
+  const [from, to] = swapped ? pair.reverse() : pair;
+  return twoWay ? [{ from, to }, { from: to, to: from }] : [{ from, to }];
 }
 
-/** The chosen directions, such as [{ from: "ja", to: "en" }]. */
-const directions = () =>
-  $("direction")
-    .value.split(",")
-    .map((direction) => direction.split("-"))
-    .map(([from, to]) => ({ from, to }));
+/** Writes every pair in the menu the way it would be translated now. */
+function showDirections() {
+  [...$("direction").options].forEach((option, i) => {
+    const [from, to] = (swapped ? [...PAIRS[i]].reverse() : PAIRS[i]).map((language) => LANGUAGES[language].name);
+    option.textContent = `${from} ${twoWay ? "↔" : "→"} ${to}`;
+  });
+  $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
+  $("twoWay").setAttribute("aria-checked", twoWay);
+}
+
+function fillDirections() {
+  $("direction").replaceChildren(...PAIRS.map((pair) => new Option("", pair.join("-"))));
+  const saved = localStorage.getItem(DIRECTION_KEY);
+  const [first = "", second] = (OLD_CHOICES[saved] ?? saved ?? "").split(","); // such as "ja-en" or "ja-en,en-ja"
+  const languages = first.split("-");
+  const pair = PAIRS.find(([a, b]) => languages.includes(a) && languages.includes(b));
+  if (pair) {
+    $("direction").value = pair.join("-");
+    swapped = pair[0] !== languages[0];
+    twoWay = Boolean(second);
+  }
+  showDirections();
+}
+
+function changeDirection() {
+  showDirections();
+  localStorage.setItem(DIRECTION_KEY, directions().map(({ from, to }) => `${from}-${to}`).join(","));
+  if (!running?.connect) return;
+  setStatus("Connecting…");
+  running.connect(); // the last words before the change still arrive
+}
 
 /* ---------- Start and stop ---------- */
 
@@ -280,6 +303,7 @@ function setStatus(text) {
 
 function setButton() {
   $("start").textContent = running ? "Stop" : "Start";
+  $("app").classList.toggle("on", Boolean(running));
 }
 
 function renderRow(row) {
@@ -436,11 +460,14 @@ $("namesSave").addEventListener("click", () => {
 const VOICE_MODES = { off: "Voice off", on: "Voice on", google: "Google voice" };
 
 $("start").addEventListener("click", () => (running ? stop() : start()));
-$("direction").addEventListener("change", () => {
-  localStorage.setItem(DIRECTION_KEY, $("direction").value);
-  if (!running?.connect) return;
-  setStatus("Connecting…");
-  running.connect();
+$("direction").addEventListener("change", changeDirection);
+$("swap").addEventListener("click", () => {
+  swapped = !swapped;
+  changeDirection();
+});
+$("twoWay").addEventListener("click", () => {
+  twoWay = !twoWay;
+  changeDirection();
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {

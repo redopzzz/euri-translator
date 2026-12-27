@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>euri-translator</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="look/tab-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="look/icon-180.png">
+  <link rel="preload" href="look/red-hat-text.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +17,7 @@
     <button id="refresh" type="button">Refresh</button>
   </div>
   <form id="login" hidden>
+    <img src="look/mark.svg" alt="" width="186" height="120">
     <h1>euri-translator</h1>
     <label for="code">Access code</label>
     <input id="code" type="password" autocomplete="current-password" required>
@@ -24,21 +27,29 @@
   </form>
 
   <div id="app" hidden>
+    <header>
+      <img src="look/icon.svg" alt="" width="34" height="34">
+      <span>euri-translator</span>
+      <button id="signOut" type="button">Sign out</button>
+    </header>
     <main id="log">
-      <p id="empty">Press Start, then speak.<br><span lang="ja">「Start」を押して、話してください。</span><br><span lang="fil">Pindutin ang Start, tapos magsalita.</span></p>
+      <p id="empty"><img src="look/mark.svg" alt="" width="310" height="200"><strong>Press Start, then speak.</strong><span lang="ja">「Start」を押して、話してください。</span><span lang="fil">Pindutin ang Start, tapos magsalita.</span><span lang="id">Tekan Start, lalu bicara.</span></p>
       <div id="rows" aria-live="polite"></div>
     </main>
     <footer>
-      <p id="status" role="status"></p>
-      <meter id="level" aria-label="Microphone level" max="1"></meter>
-      <div class="settings">
+      <div class="hearing">
+        <meter id="level" aria-label="Microphone level" max="1"></meter>
+        <p id="status" role="status"></p>
+      </div>
+      <div class="direction">
         <select id="direction" aria-label="Translation direction"></select>
-        <button id="names" type="button">Names</button>
+        <button id="swap" type="button" aria-label="Swap the languages"></button>
+        <button id="twoWay" type="button" role="switch" aria-checked="false">Two-way</button>
       </div>
       <div class="buttons">
         <button id="voice" type="button" aria-pressed="false">Voice off</button>
         <button id="start" type="button">Start</button>
-        <button id="signOut" type="button">Sign out</button>
+        <button id="names" type="button">Names</button>
       </div>
       <p class="maker">Made by John Garabiles</p>
     </footer>
