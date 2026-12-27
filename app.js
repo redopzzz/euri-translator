@@ -17,6 +17,7 @@ let playUntil = 0;
 let voiceOn = false;
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
+let face = null; // while the face-to-face view is on: { near, far, twoWay, voiceOn }, see setFace
 
 /* ---------- Sign-in ---------- */
 
@@ -30,6 +31,7 @@ function showScreen(message = "") {
 function signOut(message) {
   for (const session of running?.sessions ?? []) session.transcript.onRow = session.transcript.onClose = () => {};
   stop();
+  setFace(false);
   localStorage.removeItem(CODE_KEY);
   $("rows").replaceChildren();
   voices?.stop();
@@ -102,6 +104,10 @@ function fillDirections() {
 function changeDirection() {
   showDirections();
   localStorage.setItem(DIRECTION_KEY, directions().map(({ from, to }) => `${from}-${to}`).join(","));
+  connectAgain();
+}
+
+function connectAgain() {
   if (!running?.connect) return;
   setStatus("Connecting…");
   running.connect(); // the last words before the change still arrive
@@ -483,9 +489,12 @@ function setButton() {
   $("app").classList.toggle("on", Boolean(running));
 }
 
+const isAtEnd = (log) => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+
 function renderRow(row) {
-  const log = $("log");
-  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  const place = face && row.target === face.far ? $("farRows") : $("rows");
+  const log = place.parentElement;
+  const atBottom = isAtEnd(log);
   if (!row.element) {
     row.element = document.createElement("div");
     row.element.className = "row";
@@ -497,7 +506,8 @@ function renderRow(row) {
       row.element.append(line);
     }
     $("empty").hidden = true;
-    $("rows").append(row.element);
+    $("ask").hidden = true; // someone is speaking again
+    place.append(row.element);
   }
   fillLine(row.element.children[0], row.source);
   fillLine(row.element.children[1], row.translation || (row.done ? "" : "…"));
@@ -524,20 +534,35 @@ function showDoubt(row) {
   if (!unsure && !row.loud && row.checked) return;
   const doubt = document.createElement("div");
   doubt.className = "doubt";
+  row.doubt = unsure ? "unsure" : row.checked ? "loud" : "unchecked";
   const label = document.createElement("span");
-  label.textContent = unsure ? "Not sure" : row.checked ? "Loud here, may be wrong" : "Not checked";
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Say it again";
   button.addEventListener("click", () => {
-    $("againText").textContent = LANGUAGES[row.from].again;
-    $("againText").lang = row.from;
-    $("againBox").showModal();
+    const text = $(face ? "ask" : "againText");
+    text.textContent = LANGUAGES[row.from].again;
+    text.lang = row.from;
+    if (!face) return $("againBox").showModal();
+    text.classList.toggle("far", row.from === face.far); // on the half of the person who has to repeat it
+    text.hidden = false;
   });
   doubt.append(label, button);
   row.element.append(doubt);
+  nameDoubt(row);
   row.element.classList.toggle("unsure", unsure || Boolean(row.loud));
 }
+
+/** The app itself is in English, but in the face-to-face view the other person has to read this too. */
+function nameDoubt(row) {
+  if (!row.doubt) return;
+  const doubt = row.element.querySelector(".doubt");
+  const language = face ? row.target : "en";
+  const words = LANGUAGES[language].face;
+  doubt.lang = language;
+  doubt.children[0].textContent = words[row.doubt];
+  doubt.children[1].textContent = words.repeat;
+}
+$("ask").addEventListener("click", () => ($("ask").hidden = true));
 $("againClose").addEventListener("click", () => $("againBox").close());
 
 /* ---------- Who is speaking ---------- */
@@ -595,8 +620,8 @@ $("personSave").addEventListener("click", () => {
 async function finishRow(row, checker) {
   if (row.source) await checker.improve(row);
   row.done = true;
-  const log = $("log");
-  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  const log = row.element?.parentElement?.parentElement; // none for a line from before the face-to-face view
+  const atBottom = log && isAtEnd(log);
   renderRow(row);
   if (row.source) showDoubt(row);
   if (atBottom) log.scrollTop = log.scrollHeight;
@@ -645,11 +670,50 @@ $("twoWay").addEventListener("click", () => {
   changeDirection();
 });
 $("signOut").addEventListener("click", () => signOut());
-$("voice").addEventListener("click", () => {
-  voiceOn = !voiceOn;
+$("voice").addEventListener("click", () => setVoice(!voiceOn));
+function setVoice(on) {
+  voiceOn = on;
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
-});
+}
+
+/* ---------- Face to face ---------- */
+
+/**
+ * For a phone that lies between two people. Each half shows the translation in its reader's language,
+ * and the far half is upside down. Two-way is on meanwhile, and the voice starts off, because the phone
+ * would hear itself. Afterwards both are as before. None of this is saved.
+ */
+function setFace(on) {
+  if (on === Boolean(face)) return;
+  const wasTwoWay = twoWay;
+  if (on) {
+    const [{ from, to }] = directions();
+    face = { near: to, far: from, twoWay, voiceOn };
+    twoWay = true;
+    setVoice(false);
+    for (const [id, language] of [["nearHint", to], ["farHint", from]]) {
+      $(id).textContent = LANGUAGES[language].face.hint;
+      $(id).lang = language;
+    }
+    $("rows").replaceChildren(); // earlier lines may not be meant for the other person
+  } else {
+    twoWay = face.twoWay;
+    setVoice(face.voiceOn);
+    face = null;
+    $("rows").replaceChildren(...rows.map((row) => row.element));
+    $("farRows").replaceChildren();
+    rows.forEach(nameDoubt);
+  }
+  $("ask").hidden = true;
+  $("empty").hidden = on || rows.length > 0;
+  $("app").classList.toggle("face", on);
+  $("face").textContent = on ? "Normal view" : "Face to face";
+  $("log").scrollTop = $("log").scrollHeight;
+  showDirections();
+  if (twoWay !== wasTwoWay) connectAgain();
+}
+$("face").addEventListener("click", () => setFace(!face));
 
 /* ---------- Who made this ---------- */
 
@@ -669,17 +733,22 @@ function showPanel(shown) {
 $("panel").addEventListener("click", () => showPanel($("app").classList.contains("bare")));
 
 // Keeps the newest line in sight while the space for the text changes.
-let atEnd = true;
-let logHeight = 0;
-$("log").addEventListener("scroll", () => {
-  const { scrollHeight, scrollTop, clientHeight } = $("log");
-  if (clientHeight === logHeight) atEnd = scrollHeight - scrollTop - clientHeight < 120;
+const stayers = [$("log"), $("far")].map((log) => {
+  let atEnd = true;
+  let height = 0;
+  log.addEventListener("scroll", () => {
+    if (log.clientHeight === height) atEnd = isAtEnd(log);
+  });
+  const stay = () => {
+    height = log.clientHeight;
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  };
+  new ResizeObserver(stay).observe(log);
+  return stay;
 });
 function stayAtEnd() {
-  logHeight = $("log").clientHeight;
-  if (atEnd) $("log").scrollTop = $("log").scrollHeight;
+  for (const stay of stayers) stay();
 }
-new ResizeObserver(stayAtEnd).observe($("log"));
 
 fillDirections();
 showScreen();

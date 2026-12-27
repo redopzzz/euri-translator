@@ -14,11 +14,16 @@ const LATIN = /\p{Script=Latin}/u;
 //   long:  characters after which a sentence end closes the row
 //   pace:  ms it takes to say one written character
 //   again: asks a speaker to repeat
+//   face:  what a reader of this language sees on their half of the face-to-face view
 export const LANGUAGES = {
-  ja: { name: "Japanese", script: JAPANESE, short: 15, long: 50, pace: 130, again: "もう一度お願いします" },
-  en: { name: "English", script: LATIN, short: 40, long: 130, pace: 65, again: "Could you say that again, please?" },
-  fil: { name: "Tagalog", script: LATIN, short: 40, long: 130, pace: 65, again: "Puwede po bang pakiulit?" },
-  id: { name: "Indonesian", script: LATIN, short: 40, long: 130, pace: 65, again: "Maaf, bisa tolong diulang sekali lagi?" },
+  ja: { name: "Japanese", script: JAPANESE, short: 15, long: 50, pace: 130, again: "もう一度お願いします",
+    face: { hint: "お話しください。翻訳がここに出ます。", unsure: "不確かです", loud: "騒音のため、間違いの可能性あり", unchecked: "未確認", repeat: "もう一度聞く" } },
+  en: { name: "English", script: LATIN, short: 40, long: 130, pace: 65, again: "Could you say that again, please?",
+    face: { hint: "Just speak. The translation appears here.", unsure: "Not sure", loud: "Loud here, may be wrong", unchecked: "Not checked", repeat: "Say it again" } },
+  fil: { name: "Tagalog", script: LATIN, short: 40, long: 130, pace: 65, again: "Puwede po bang pakiulit?",
+    face: { hint: "Magsalita lang po. Dito lalabas ang salin.", unsure: "Hindi sigurado", loud: "Maingay dito, baka mali", unchecked: "Hindi pa nasusuri", repeat: "Ipaulit" } },
+  id: { name: "Indonesian", script: LATIN, short: 40, long: 130, pace: 65, again: "Maaf, bisa tolong diulang sekali lagi?",
+    face: { hint: "Silakan bicara. Terjemahannya muncul di sini.", unsure: "Kurang yakin", loud: "Berisik di sini, mungkin salah", unchecked: "Belum diperiksa", repeat: "Minta ulangi" } },
 };
 
 export const PAIRS = [

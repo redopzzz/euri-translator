@@ -162,13 +162,14 @@ footer {
 
 .buttons { display: grid; grid-template-columns: 1.2fr .9fr 2fr 1fr; gap: .5rem; align-items: center; }
 .buttons button { padding: 0; white-space: nowrap; }
-:is(.buttons button, #signOut, #swap, #panel)::before { content: ""; flex: none; width: 1.5em; min-width: 20px; aspect-ratio: 1; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+:is(.buttons button, #signOut, #swap, #panel, #face)::before { content: ""; flex: none; width: 1.5em; min-width: 20px; aspect-ratio: 1; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 #voice, #names, #micButton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 56px; border: 0; font-size: .875rem; font-weight: 600; }
 #voice { --icon: url("look/voice.svg"); }
 #voice[aria-pressed="true"] { color: var(--aqua); }
 #names { --icon: url("look/names.svg"); }
 #micButton { --icon: url("look/mic.svg"); }
 #start { --icon: url("look/start.svg"); display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 60px; border-radius: 18px; font-size: 1.25rem; }
+#face { --icon: url("look/face.svg"); display: none; align-items: center; justify-content: center; gap: .5rem; border-color: #7f97bf; background: var(--indigo); font-size: .9375rem; font-weight: 600; }
 .on #start { --icon: url("look/stop.svg"); box-shadow: 0 0 0 4px var(--indigo), 0 0 0 7px var(--aqua); }
 
 /* Wide screens, and phones held sideways: the buttons at the left, the translation at the right. */
@@ -200,6 +201,30 @@ footer {
   #log { grid-column: 2; grid-row: 1 / 3; }
   #rows { padding-block: 1rem; padding-inline: clamp(1.25rem, 4vw, 4rem); }
 }
+
+/* Face to face: a phone lies between two people, and the far half is upside down. */
+#far, .hint, #faceHelp { display: none; }
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) { #face { display: flex; } }
+#app.face { display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); }
+.face header, .face :is(.direction, #panel, #micButton, #names, .source, .person) { display: none; }
+.face :is(#far, #log, #ask) { grid-column: 1; min-width: 0; min-height: 0; }
+.face #far, .face #ask.far { grid-row: 1; rotate: 180deg; }
+.face :is(#log, #ask) { grid-row: 3; }
+.face #far { display: block; overflow-y: auto; overscroll-behavior: contain; }
+.face :is(#far, #log) { padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+.face #far { padding-bottom: calc(.5rem + env(safe-area-inset-top)); }
+.face :is(#rows, #farRows) { max-width: none; padding: 0 1.25rem; word-break: auto-phrase; }
+.face .row:last-child .translation { font-size: 2rem; line-height: 1.25; }
+.face.on :empty + .hint, .face:not(.on) #rows:empty ~ #faceHelp { display: block; margin: 0; padding: 1.5rem 1.25rem; color: var(--soft); font-size: 1.375rem; line-height: 1.4; }
+.face #ask { z-index: 1; border: 0; border-radius: 0; background: var(--accent); color: var(--on-accent); font-size: clamp(1.75rem, 9vw, 2.5rem); font-weight: 600; line-height: 1.3; word-break: auto-phrase; }
+.face footer { grid-area: 2 / 1; display: block; border-radius: 0; padding: .25rem 1rem; }
+.face .hearing { min-height: 0; padding: 0; }
+.face #controls { width: auto; }
+.face #controls > div { grid-template-columns: 1fr 2fr; gap: .5rem; margin: 0; padding: .5rem; }
+.face .buttons { grid-row: 1; grid-column: 2; grid-template-columns: 1fr 1.4fr; }
+.face #face { display: flex; flex-direction: column; gap: .125rem; min-height: 56px; padding: 0; border: 0; background: none; font-size: .875rem; white-space: nowrap; }
+.face #start { min-height: 56px; }
+body:has(.face) #update { display: none; } /* it would lie over the far half; it shows afterwards */
 
 .box { width: min(30rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: 18px; padding: 1.25rem; background: var(--bg); color: inherit; }
 .box::backdrop { background: rgb(0 0 0 / .5); }

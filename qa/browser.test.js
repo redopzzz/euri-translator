@@ -49,8 +49,8 @@ after(async () => {
 });
 
 /** A page with simulated services. `check` answers the second check. */
-async function open(t, { screen = "phone", signedIn = true, path = "", check = () => ({}), init } = {}) {
-  const context = await browser.newContext({ viewport: SCREENS[screen], permissions: ["microphone"] });
+async function open(t, { screen = "phone", signedIn = true, path = "", check = () => ({}), init, touch = false } = {}) {
+  const context = await browser.newContext({ viewport: SCREENS[screen], isMobile: touch, hasTouch: touch, permissions: ["microphone"] });
   t.after(() => context.close());
   const page = await context.newPage();
   const errors = [];
@@ -933,6 +933,172 @@ describe("page", { concurrency: 4 }, () => {
     await waitForRows(page, 2);
     assert.match((await app.rows())[1], /Opo, na-check ko na\./);
     assert.deepEqual(app.errors, []);
+  });
+
+  describe("face to face", () => {
+    const echo = ({ heard, live }) => ({ source: heard, translation: live });
+    const open2 = (t, options) => open(t, { touch: true, check: echo, ...options });
+    const lines = (page, half) => page.locator(`${half} .translation`).allInnerTexts();
+
+    test("shows its button on phones only, held upright or sideways", async (t) => {
+      const { page } = await open2(t);
+      const shown = () => page.isVisible("#face");
+      assert.ok(await shown());
+      await page.setViewportSize({ width: 667, height: 375 });
+      assert.ok(await shown());
+      await page.setViewportSize({ width: 820, height: 1180 }); // a tablet
+      assert.equal(await shown(), false);
+      for (const screen of ["desktop", "phone"]) {
+        const { page } = await open(t, { screen }); // with a mouse, also in a small window
+        assert.equal(await page.isVisible("#face"), false, screen);
+      }
+    });
+
+    test("gives each person their own half, and puts everything back afterwards", async (t) => {
+      const app = await open2(t);
+      const { page } = app;
+      await app.start();
+      await page.click("#voice");
+      app.hear("en", "ja", "これは前の話です。", "This was before.");
+      await waitForRows(page, 1);
+      await page.waitForTimeout(2200);
+
+      await page.click("#face");
+      await app.status("Listening…");
+      assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"], "listens for both languages");
+      assert.equal(await page.textContent("#voice"), "Voice off");
+      assert.equal(await page.locator(".row").count(), 0, "the other person does not see earlier lines");
+      assert.ok(await page.isVisible("#farHint"));
+      assert.equal(await page.getAttribute("#farHint", "lang"), "ja");
+      assert.equal(await page.getAttribute("#nearHint", "lang"), "en");
+
+      const say = async (target, lang, source, translation, count) => {
+        for (const each of ["en", "ja"]) app.hear(each, lang, source, each === target ? translation : source);
+        await waitForRows(page, count);
+        await page.waitForTimeout(2200);
+      };
+      await say("en", "ja", "図面はもうできましたか？", "Is the drawing ready yet?", 1);
+      await say("ja", "en", "Yes, I finished it this morning.", "はい、今朝できました。", 2);
+      assert.deepEqual(await lines(page, "#log"), ["Is the drawing ready yet?"]);
+      assert.deepEqual(await lines(page, "#far"), ["はい、今朝できました。"]);
+      assert.equal(await page.isVisible("#farHint"), false);
+
+      for (const [width, height] of [[375, 667], [320, 568], [667, 375]]) {
+        await page.setViewportSize({ width, height });
+        const seen = await page.evaluate(() => {
+          const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+          const [far, bar, near] = ["#far", "footer", "#log"].map(box);
+          return {
+            order: far.top === 0 && far.bottom <= bar.top && bar.bottom <= near.top && near.bottom === innerHeight,
+            equal: Math.abs(far.height - near.height) < 1 && near.height > innerHeight * 0.35,
+            turned: getComputedStyle(document.getElementById("far")).rotate,
+            size: ["#far", "#log"].map((half) => parseFloat(getComputedStyle(document.querySelector(`${half} .translation`)).fontSize)),
+            covered: ["face", "voice", "start"].filter((id) => {
+              const { x, y, width, height } = document.getElementById(id).getBoundingClientRect();
+              return height < 44 || document.elementFromPoint(x + width / 2, y + height / 2)?.id !== id;
+            }),
+            cut: ["face", "voice", "start"].filter((id) => document.getElementById(id).scrollWidth > document.getElementById(id).clientWidth),
+            wide: document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        const good = { order: true, equal: true, turned: "180deg", size: [32, 32], covered: [], cut: [], wide: false };
+        assert.deepEqual(seen, good, `${width} x ${height}`);
+      }
+      await page.setViewportSize(SCREENS.phone);
+
+      await page.click("#face");
+      await app.status("Listening for Japanese");
+      assert.equal(await page.textContent("#voice"), "Voice on");
+      assert.equal(await chosen(page), "Japanese → English");
+      assert.deepEqual(await lines(page, "#log"), ["This was before.", "Is the drawing ready yet?", "はい、今朝できました。"]);
+      assert.ok(await page.isVisible(".source >> nth=0"));
+      assert.equal(app.passes.at(-1), "en");
+      assert.equal(app.passes.length, 4);
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("keeps the newest line in sight on both halves", async (t) => {
+      const app = await open2(t);
+      const { page } = app;
+      await page.click("#face");
+      await app.start();
+      for (let count = 1; count <= 8; count += 2) {
+        app.hear("en", "ja", "これは長い文章の例です。", "This is a rather long line that needs some room.");
+        await waitForRows(page, count);
+        app.hear("ja", "en", "This is a rather long line that needs some room.", "これは少し場所が必要な、やや長い文章の例です。");
+        await waitForRows(page, count + 1);
+        await page.waitForTimeout(2200);
+      }
+      const left = await page.evaluate(() =>
+        ["far", "log"].map((id) => document.getElementById(id)).map((half) => [half.scrollHeight > half.clientHeight, half.scrollHeight - half.scrollTop - half.clientHeight < 5]),
+      );
+      assert.deepEqual(left, [[true, true], [true, true]]);
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("asks to repeat on the speaker's half, and marks doubt in the reader's language", async (t) => {
+      const app = await open2(t, { check: ({ heard, live }) => ({ source: heard, translation: `[[${live}]]` }) });
+      const { page } = app;
+      await page.click("#face");
+      assert.ok(await page.isVisible("#faceHelp"));
+      await app.start();
+      assert.equal(await page.isVisible("#faceHelp"), false);
+      const half = () => page.evaluate(() => (document.getElementById("ask").getBoundingClientRect().top === 0 ? "far" : "near"));
+      app.hear("ja", "en", "Is it done?", "できましたか？");
+      await page.click("#far .doubt button");
+      assert.equal(await page.textContent("#far .doubt span"), "不確かです");
+      assert.equal(await page.textContent("#ask"), "Could you say that again, please?");
+      assert.equal(await half(), "near");
+      app.hear("en", "ja", "はい。", "Yes.");
+      await waitForRows(page, 2);
+      assert.equal(await page.isVisible("#ask"), false, "gone once someone speaks");
+      await page.click("#log .doubt button");
+      assert.equal(await page.textContent("#ask"), "もう一度お願いします");
+      assert.equal(await half(), "far");
+      await page.click("#ask");
+      assert.equal(await page.isVisible("#ask"), false);
+      await page.click("#face");
+      assert.deepEqual(await page.locator(".doubt span").allTextContents(), ["Not sure", "Not sure"]);
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("works for every pair and direction, and is not remembered", async (t) => {
+      const app = await open2(t);
+      const { page } = app;
+      const hints = () => page.locator("#nearHint, #farHint").evaluateAll((all) => all.map(({ id, lang }) => `${id} ${lang}`).sort());
+      for (const pair of ["ja-en", "ja-fil", "id-en"]) {
+        await page.selectOption("#direction", pair);
+        for (const [from, to] of [pair.split("-"), pair.split("-").reverse()]) {
+          await page.click("#face");
+          assert.deepEqual(await hints(), [`farHint ${from}`, `nearHint ${to}`]);
+          await page.click("#face");
+          await page.click("#swap");
+        }
+      }
+      await page.click("#face");
+      await page.reload();
+      assert.equal(await chosen(page), "Indonesian → English");
+      assert.equal(await page.getAttribute("#twoWay", "aria-checked"), "false");
+      await page.click("#twoWay");
+      await app.start();
+      const { length } = app.passes;
+      await page.click("#face");
+      await page.click("#face");
+      assert.equal(app.passes.length, length, "no new connection when both directions were on already");
+      assert.equal(await page.getAttribute("#twoWay", "aria-checked"), "true");
+      assert.deepEqual(app.errors, []);
+    });
+
+    test("a sign-in that is no longer valid leads back to the sign-in screen", async (t) => {
+      const app = await open2(t);
+      const { page } = app;
+      await page.click("#face");
+      await page.evaluate(() => localStorage.setItem("translator-code", "removed"));
+      await page.click("#start");
+      await page.locator("#login").waitFor();
+      assert.equal(await page.locator(".face").count(), 0);
+      assert.deepEqual(app.errors, []);
+    });
   });
 
   test("lists each pair once, and turns the direction around while listening", async (t) => {
