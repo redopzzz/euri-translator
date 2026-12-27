@@ -41,7 +41,11 @@
         <meter id="level" aria-label="Microphone level" max="1"></meter>
         <p id="status" role="status"></p>
       </div>
-      <select id="direction" aria-label="Translation direction"></select>
+      <div class="direction">
+        <select id="direction" aria-label="Translation direction"></select>
+        <button id="swap" type="button" aria-label="Swap the languages"></button>
+        <button id="twoWay" type="button" role="switch" aria-checked="false">Two-way</button>
+      </div>
       <div class="buttons">
         <button id="voice" type="button" aria-pressed="false">Voice off</button>
         <button id="start" type="button">Start</button>
