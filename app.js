@@ -262,8 +262,28 @@ const closeStream = (stream) => stream?.getTracks().forEach((track) => track.sto
 /** The microphones by name. Empty until the browser has allowed the microphone once. */
 async function microphones() {
   const devices = await navigator.mediaDevices.enumerateDevices();
-  // Chrome also lists "default" and "communications", which are what "Automatic" does.
-  return devices.filter(({ kind, label, deviceId }) => kind === "audioinput" && label && !["default", "communications"].includes(deviceId));
+  // Chrome also lists "default" and "communications", which are what "Automatic" does. On Android
+  // the earpiece is the phone's microphone once more, with the sound as quiet as in a phone call.
+  return devices.filter(
+    ({ kind, label, deviceId }) =>
+      kind === "audioinput" && label && label !== "Headset earpiece" && !["default", "communications"].includes(deviceId),
+  );
+}
+
+// Chrome on Android always uses these names, whatever the brand or the language of the phone.
+const ANDROID_PHONE = "Speakerphone";
+const ANDROID_BLUETOOTH = "Bluetooth headset";
+const ANDROID_WIRED = ["Wired headset", "USB audio"];
+const micName = (label) => (label === ANDROID_PHONE ? "Phone microphone" : label);
+
+/**
+ * Android normally takes the microphone and the sound from the same device, as in a phone call. Only
+ * without echo, noise and volume control does Chrome leave call mode, and then a Bluetooth headset
+ * keeps the sound while the phone listens. With a cable, Android would take the headset's microphone.
+ */
+function soundStaysInHeadset(mics, wanted) {
+  const has = (name) => mics.some(({ label }) => label === name);
+  return wanted?.label === ANDROID_PHONE && has(ANDROID_BLUETOOTH) && !ANDROID_WIRED.some(has);
 }
 
 // Browsers may give a microphone a new id, so its name counts too.
@@ -271,25 +291,32 @@ const findMic = (mics, { id, label }) => mics.find((mic) => mic.deviceId === id)
 
 /** Opens the chosen microphone, or another one when that is not possible, and says so in `problem`. */
 async function openMic() {
-  const open = (deviceId) =>
+  const open = (deviceId, plain = false) =>
     navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId && { deviceId }) },
+      audio: { channelCount: 1, echoCancellation: !plain, noiseSuppression: !plain, autoGainControl: !plain, ...(deviceId && { deviceId }) },
     });
   const saved = savedMic();
   if (!saved) return { stream: await open() };
-  let stream = await open({ ideal: saved.id }).catch((error) => {
+  const look = async () => {
+    const mics = await microphones();
+    const wanted = findMic(mics, saved);
+    return { wanted, plain: soundStaysInHeadset(mics, wanted) };
+  };
+  const { plain: opened } = await look(); // some browsers tell the names only after the first yes
+  let stream = await open({ ideal: saved.id }, opened).catch((error) => {
     if (error.name === "NotAllowedError") throw error;
     return open();
   });
-  const wanted = findMic(await microphones(), saved);
+  const { wanted, plain } = await look();
   const isWanted = () => micTrack(stream).getSettings().deviceId === wanted?.deviceId;
-  if (wanted && !isWanted()) {
+  if (wanted && (!isWanted() || plain !== opened)) {
     closeStream(stream);
-    stream = await open({ exact: wanted.deviceId }).catch(() => open());
+    stream = await open({ exact: wanted.deviceId }, plain).catch(() => open());
   }
-  if (isWanted()) return { stream };
+  if (isWanted()) return { stream, plain };
   const why = wanted ? "cannot be used" : "is not connected";
-  return { stream, missing: !wanted, problem: `${saved.label} ${why}. Listening with ${micTrack(stream).label || "another microphone"}.` };
+  const other = micName(micTrack(stream).label) || "another microphone";
+  return { stream, plain, missing: !wanted, problem: `${micName(saved.label)} ${why}. Listening with ${other}.` };
 }
 
 /** Starts listening with the chosen microphone, also in the middle of a talk. */
@@ -315,6 +342,7 @@ async function useMic(run) {
   run.stream = opened.stream;
   run.micMissing = Boolean(opened.missing);
   run.micProblem = opened.problem;
+  run.micPlain = opened.plain;
   run.lastSound = Date.now();
   // Headphones were taken out, for example: go on with the microphone that is left.
   micTrack(run.stream).onended = () => current() && changeMic("The microphone was disconnected.");
@@ -371,13 +399,13 @@ async function showMics() {
   const mics = navigator.mediaDevices ? await microphones() : [];
   const saved = savedMic();
   const found = saved && findMic(mics, saved);
-  const options = [new Option("Automatic", ""), ...mics.map(({ label, deviceId }) => new Option(label, deviceId))];
-  if (saved && !found) options.push(new Option(mics.length ? `${saved.label} (not connected)` : saved.label, saved.id));
+  const options = [new Option("Automatic", ""), ...mics.map(({ label, deviceId }) => new Option(micName(label), deviceId))];
+  if (saved && !found) options.push(new Option(micName(saved.label) + (mics.length ? " (not connected)" : ""), saved.id));
   const names = (list) => [...list].map(({ text, value }) => `${text}\n${value}`).join("\n");
   // Not while nothing changed: phones close the open menu and forget the choice.
   if (names($("mic").options) !== names(options)) $("mic").replaceChildren(...options);
   $("mic").value = saved ? (found?.deviceId ?? saved.id) : "";
-  const inUse = running?.stream && micTrack(running.stream).label;
+  const inUse = running?.stream && micName(micTrack(running.stream).label);
   $("micNow").textContent = inUse ? `Listening now with: ${inUse}` : mics.length ? "" : "Press Start once to see your microphones here.";
   $("micEcho").hidden = !(twoWay && voiceOn);
 }
@@ -387,10 +415,11 @@ $("micButton").addEventListener("click", () => {
   showMics();
 });
 $("micClose").addEventListener("click", () => $("micBox").close());
-$("mic").addEventListener("change", () => {
-  const { value, selectedOptions } = $("mic");
-  if (!value) localStorage.removeItem(MIC_KEY);
-  else if (value !== savedMic()?.id) localStorage.setItem(MIC_KEY, JSON.stringify({ id: value, label: selectedOptions[0].text }));
+$("mic").addEventListener("change", async () => {
+  const { value } = $("mic");
+  const picked = value && (await microphones()).find(({ deviceId }) => deviceId === value);
+  if (picked) localStorage.setItem(MIC_KEY, JSON.stringify({ id: value, label: picked.label }));
+  else if (!value) localStorage.removeItem(MIC_KEY);
   if (running) changeMic();
 });
 
@@ -399,9 +428,11 @@ navigator.mediaDevices?.addEventListener("devicechange", async () => {
   const run = running;
   const saved = savedMic();
   if (!run?.stream || !saved) return;
-  const connected = Boolean(findMic(await microphones(), saved));
-  // The chosen microphone came back, or went away without a word.
-  if (running === run && connected === run.micMissing) changeMic();
+  const mics = await microphones();
+  const wanted = findMic(mics, saved);
+  // The chosen microphone came back, or went away without a word, or a headset for the sound did.
+  const changed = Boolean(wanted) === run.micMissing || soundStaysInHeadset(mics, wanted) !== run.micPlain;
+  if (running === run && changed) changeMic();
 });
 
 /* ---------- Sound ---------- */
