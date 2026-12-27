@@ -1,12 +1,12 @@
 # euri-translator
 
-Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
+Live Japanese ⇄ English and Japanese ⇄ Tagalog translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, both at once (⇄), or the same between Japanese and Tagalog. Tagalog may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
-- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English version) so they can repeat it.
+- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English or Tagalog version) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
@@ -14,7 +14,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. **Voice on** makes the voice as high or low as the person speaking, so a man gets a man's voice and a woman a woman's voice. This happens on the device and can sound a little artificial. Tap again for **Google voice**, which is not adjusted and can change by itself. With both directions on, use headphones, or the microphone may hear it and translate it again.
-- Casual speech, slang and trend words are understood by the second check. The list of trend words is in [`worker/slang.js`](worker/slang.js); update it when new words appear.
+- Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog, [`worker/tagalog.js`](worker/tagalog.js); update them when new words appear.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
 No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.
@@ -65,7 +65,7 @@ eval/prepare.sh 10
 SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js
 ```
 
-The recordings are standard Japanese and English from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
+The recordings of people reading are from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
 
 ## Changing the code
 

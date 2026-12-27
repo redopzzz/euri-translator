@@ -428,6 +428,36 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("translates Tagalog, alone and in both directions, and asks a Tagalog speaker in Tagalog", async (t) => {
+    const checks = [];
+    const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
+    const app = await open(t, { check });
+    const { page } = app;
+    await page.selectOption("#direction", { label: "Tagalog → Japanese" });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    assert.equal(wide, false, "nothing is cut off at the side");
+    await app.start();
+    await app.status("Listening for Tagalog");
+    assert.deepEqual(app.passes, ["ja"]);
+    app.hear("ja", "en", "Na-check mo na ba yung drawing?", "図面はもう確認しましたか？"); // Google may call it English
+    await page.getByText("Say it again").click();
+    assert.equal(await page.textContent("#againText"), "Puwede po bang pakiulit?");
+    await page.click("#againClose");
+    assert.deepEqual([checks[0].from, checks[0].target], ["fil", "ja"]);
+    assert.equal(await page.getAttribute(".row .source", "lang"), "fil");
+    app.hear("ja", "ja", "はい。", "はい。");
+    await app.status("Hearing Japanese. Change the direction");
+
+    await page.selectOption("#direction", { label: "Japanese ⇄ Tagalog" });
+    await app.status("Listening…");
+    assert.deepEqual(app.passes.slice(1).sort(), ["fil", "ja"]);
+    app.hear("fil", "ja", "はい、しました。", "Opo, na-check ko na.");
+    app.hear("ja", "ja", "はい、しました。", "はい、しました。");
+    await waitForRows(page, 2);
+    assert.match((await app.rows())[1], /Opo, na-check ko na\./);
+    assert.deepEqual(app.errors, []);
+  });
+
   test("keeps the direction that was chosen before there were pairs", async (t) => {
     const app = await open(t, { init: () => localStorage.setItem("translator-direction", "ja") });
     assert.equal(await app.page.inputValue("#direction"), "en-ja");
