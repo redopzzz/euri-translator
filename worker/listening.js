@@ -1,8 +1,9 @@
 // How the second check decides when the sound alone is not clear enough.
 
-export const ALIKE = `Words that sound alike: 変える (change) and 買う (buy) are easily mixed up, above all in 変えない (kaenai) and 買わない (kawanai), 変えて (kaete) and 買って (katte). Listen first: e means change, wa or a short stop means buy. A word you hear clearly always stays, even when the other one is more usual. When the sound does not settle it, let the earlier lines and the rest of the sentence decide:
-- 変える fits things already in use: worn tools, a die or punch in the machine, settings, programs, sizes, dates, plans.
-- 買う fits things that are missing: out of stock, ordered, priced, a shop, a supplier.
-When neither the sound nor the talk settles it, write the more likely word and put it in [[ ]] in "source" and "translation". Decide in the same way for other words that sound alike.`;
+export const KANA = `Write Japanese speech in hiragana only, sound by sound, such as ぱんちはかえないとだめ. Kanji would already be a choice between words, and that choice comes later.`;
 
-export const LOUD = `Loud places: machines, traffic or a crowd can cover parts of words, and the rough transcript then often holds words that sound similar but make no sense together. Build on the parts you hear clearly. For a covered part, choose the word that fits both the remaining sounds and the meaning of the whole sentence. Do not smooth over a gap: put every word you could not clearly hear in [[ ]].`;
+export const DOUBTS = `"doubts": compare "sounds" with the rough transcript. List each word that differs, was partly covered by noise, or could be another word that sounds alike, as "sound: possible words -> choice, sure or not sure". Choose the word that fits the sound best. When two words fit it, choose by the earlier lines and the sentence. A word is "not sure" when neither settles it, or when the choice makes little sense in the sentence. Write "none" when everything is clear.`;
+
+export const ALIKE = `Words that sound alike: "source" must follow "sounds". かえない and かえて are 変える (change), かわない and かって are 買う (buy). The rough transcript often writes 買わない where かえない was said. Tools, dies, punches, settings, programs, sizes and dates in use are changed. Things out of stock, ordered or priced are bought.`;
+
+export const LOUD = `Loud places: machines, traffic or a crowd can cover parts of words, and the rough transcript then often holds words that sound similar but make no sense together. Never smooth this over. Put every word that is "not sure" in "doubts" in double square brackets, in "source" and in "translation". In a loud recording, do this for numbers and names above all.`;

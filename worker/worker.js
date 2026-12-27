@@ -14,7 +14,7 @@ import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
-import { ALIKE, LOUD } from "./listening.js";
+import { ALIKE, DOUBTS, KANA, LOUD } from "./listening.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -128,10 +128,12 @@ function checkRequest({ from: spoken, target, audio, heard, live, context, names
   const from = LANGUAGES[spoken].name;
   const pair = findPair(spoken, target);
   const hints = trial && !pair.includes("fil");
+  const fields = ["sounds", ...(hints ? ["doubts"] : []), "source", "translation"];
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
 
 Return, in this order:
-- "sounds": what you hear from start to end, from the recording alone, before looking at the rough transcript. Write spoken words as they are and every laugh as (笑), every cry as (泣). People laughing together, or a laugh that sounds like ははは, ふふ, haha or そうそう, is (笑), not words.
+- "sounds": what you hear from start to end, from the recording alone, before looking at the rough transcript.${hints && spoken === "ja" ? ` ${KANA}` : ""} Write spoken words as they are and every laugh as (笑), every cry as (泣). People laughing together, or a laugh that sounds like ははは, ふふ, haha or そうそう, is (笑), not words.${hints ? `
+- ${DOUBTS}` : ""}
 - "source": exactly what was said in ${from}, correcting the rough transcript by listening. Leave out other sentences in the recording that the rough transcript does not cover.
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
@@ -172,9 +174,9 @@ ${hints ? `${LOUD}
       responseMimeType: "application/json",
       responseSchema: {
         type: "OBJECT",
-        properties: { sounds: { type: "STRING" }, source: { type: "STRING" }, translation: { type: "STRING" } },
-        required: ["sounds", "source", "translation"],
-        propertyOrdering: ["sounds", "source", "translation"],
+        properties: Object.fromEntries(fields.map((name) => [name, { type: "STRING" }])),
+        required: fields,
+        propertyOrdering: fields,
       },
     },
   };
@@ -223,8 +225,8 @@ async function check(input, env) {
   if (!last.ok) return refused(last.status);
   try {
     const parts = last.result.candidates[0].content.parts;
-    const { source, translation } = JSON.parse(parts.map((part) => part.text ?? "").join(""));
-    return reply(200, { source: withKanji(source), translation: withKanji(translation), model: used });
+    const { sounds, doubts, source, translation } = JSON.parse(parts.map((part) => part.text ?? "").join(""));
+    return reply(200, { source: withKanji(source), translation: withKanji(translation), model: used, ...(input.trial && { sounds, doubts }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }
