@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Transcript, detectLanguage } from "../transcript.js";
+import { detectLanguage } from "../languages.js";
+import { Transcript } from "../transcript.js";
 
-function setup(t, target) {
+function setup(t, target, from = target === "ja" ? "en" : "ja") {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const rows = new Set();
   const closed = [];
-  const transcript = new Transcript(target, (row) => rows.add(row), (row) => closed.push(row));
+  const transcript = new Transcript(from, target, (row) => rows.add(row), (row) => closed.push(row));
   const shown = () => [...rows].map(({ source, translation }) => [source, translation]);
   return { transcript, shown, closed, wait: (ms) => t.mock.timers.tick(ms) };
 }
@@ -16,6 +17,35 @@ test("detects the spoken language", () => {
   assert.equal(detectLanguage("AI", "ja-JP"), "ja");
   assert.equal(detectLanguage("Hello"), "en");
   assert.equal(detectLanguage("…"), null);
+});
+
+test("detects Tagalog, also mixed with English or named as another language", () => {
+  const pair = ["ja", "fil"];
+  assert.equal(detectLanguage("I-check mo muna yung drawing", "fil-PH", pair), "fil");
+  assert.equal(detectLanguage("Okay, next week na lang", "en", pair), "fil");
+  assert.equal(detectLanguage("図面を見て", "ja", pair), "ja");
+  assert.equal(detectLanguage("15", "fil", pair), "fil");
+  assert.equal(detectLanguage("…", "fil", pair), null);
+});
+
+test("two languages with the same letters are told apart by the code, or not at all", () => {
+  const pair = ["fil", "en"];
+  assert.equal(detectLanguage("Sige", "fil-PH", pair), "fil");
+  assert.equal(detectLanguage("Sure", "en-US", pair), "en");
+  assert.equal(detectLanguage("Okay", "", pair), null);
+});
+
+test("translates Tagalog with English words in it, and hides Japanese", (t) => {
+  const { transcript, shown, closed, wait } = setup(t, "ja", "fil");
+  transcript.addSource("Na-check mo na ba ", "fil");
+  transcript.addSource("yung drawing?", "en");
+  transcript.addTranslation("図面はもう確認しましたか？");
+  wait(2000);
+  transcript.addSource("はい、しました。", "ja");
+  transcript.addTranslation("はい、しました。");
+  wait(20000);
+  assert.deepEqual(shown(), [["Na-check mo na ba yung drawing?", "図面はもう確認しましたか？"]]);
+  assert.deepEqual([closed[0].from, closed[0].target], ["fil", "ja"]);
 });
 
 test("pairs speech with its translation", (t) => {
@@ -86,7 +116,7 @@ test("late last words join the closed row instead of starting a new one", (t) =>
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const rows = new Set();
   const closed = [];
-  const transcript = new Transcript("ja", (row) => rows.add(row), (row) => closed.push(row));
+  const transcript = new Transcript("en", "ja", (row) => rows.add(row), (row) => closed.push(row));
   transcript.addSource("Find food and mates.", "en");
   transcript.addTranslation("食べ物や");
   t.mock.timers.tick(2000);

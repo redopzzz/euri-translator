@@ -54,9 +54,9 @@ To remove someone, delete their code from `ACCESS_CODES`. A pass they already ho
 
 Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/** and press **Run the test**. It plays real recordings with known translations through the app's own code, clean and with added noise. It reports how much was heard wrong, how close the translation is to a human one (chrF, 0 to 100), and the delay. It uses part of the daily free limit.
 
-**Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test who is speaking** plays three voices in turn and checks the labels.
+**Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test Tagalog** plays Tagalog and Japanese recordings in both directions; the Tagalog translations of the work sentences were written by Claude and not yet checked by a Tagalog speaker. **Test who is speaking** plays three voices in turn and checks the labels.
 
-**Run every test** does the first three in one go, and **Copy the report** copies the result. **Also ask the trial version** sends exactly the same recordings to a second version too, for changes that are not proven yet (`trial` in [`worker/worker.js`](worker/worker.js)). The work words in [`worker/work.js`](worker/work.js) went into the app after such a comparison. Nothing differs at the moment.
+**Run every Japanese and English test** does those parts in one go, and **Copy the report** copies the result. **Also ask the trial version** sends exactly the same recordings to a second version too, for changes that are not proven yet (`trial` in [`worker/worker.js`](worker/worker.js)). The work words in [`worker/work.js`](worker/work.js) went into the app after such a comparison. Nothing differs at the moment.
 
 For more recordings, use the command line:
 
@@ -73,5 +73,7 @@ There is nothing to build. The page itself needs nothing installed.
 
 - `npm test` checks the code (Node 22 or newer).
 - `npm run qa` uses the real page in a browser like a person would, with Google simulated. [`qa/browser.test.js`](qa/browser.test.js) says what to install.
+
+To add a language pair, start in [`languages.js`](languages.js).
 
 GitHub runs both on every pull request. **Merge only when both pass and the change has a test that proves it.** Record every change in [CHANGELOG.md](CHANGELOG.md).
