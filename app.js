@@ -7,10 +7,11 @@ import { Voices } from "./voices/voices.js";
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
+const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
 
 let audio; // AudioContext, created on the first Start
-let running = null; // { sessions, connect, stream, source, mic, lock }
+let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
 let voiceOn = false;
 let voices = null; // tells speakers apart, created on the first Start
@@ -126,21 +127,13 @@ async function start() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(MIC_HELP.missing);
     audio ??= new AudioContext();
     audio.resume(); // must happen during the tap, or phones stay silent
-    // Some in-app browsers never ask and never answer, so explain what to do.
-    const noQuestion = setTimeout(() => running === run && setStatus(MIC_HELP.waiting), 4000);
-    try {
-      run.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-    } finally {
-      clearTimeout(noQuestion);
-    }
+    await useMic(run);
     if (running === run) setStatus("Connecting…");
     audio.micReady ??= audio.audioWorklet.addModule("mic-worklet.js");
     await audio.micReady;
     if (running !== run) return release(run);
 
-    const onReady = () => {
+    run.ready = () => {
       if (running === run && run.sessions.every((session) => session.socket)) setStatus(listening());
     };
     const onFail = (error) => {
@@ -163,7 +156,7 @@ async function start() {
         finishRow(row, checker);
       },
       voice: play,
-      ready: onReady,
+      ready: run.ready,
       heard: (language) => running === run && setStatus(listening(language)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
       fail: onFail,
@@ -174,7 +167,6 @@ async function start() {
     };
     run.connect();
 
-    run.source = audio.createMediaStreamSource(run.stream);
     run.mic = new AudioWorkletNode(audio, "mic", { numberOfOutputs: 0 });
     run.mic.port.onmessage = ({ data }) => {
       const bytes = new Uint8Array(data);
@@ -185,8 +177,7 @@ async function start() {
       for (const session of run.sessions) session.send(chunk);
     };
     run.sound = watchSound(run);
-    run.source.connect(run.mic);
-    run.stream.getAudioTracks()[0].onended = () => running === run && stop("The microphone was disconnected.");
+    connectMic(run);
     keepScreenOn();
   } catch (error) {
     if (running !== run) return release(run);
@@ -207,7 +198,7 @@ function release(run) {
   $("level").value = 0;
   run.source?.disconnect();
   if (run.mic) run.mic.port.onmessage = null;
-  run.stream?.getTracks().forEach((track) => track.stop());
+  closeStream(run.stream);
   run.sessions.forEach((session) => session.stop());
   run.lock?.release();
 }
@@ -217,22 +208,22 @@ const SILENT = 30; // of 32768: quieter than any speech
 
 /** Shows how loud the microphone is, and says so when no sound arrives. */
 function watchSound(run) {
-  let lastSound = Date.now();
+  run.lastSound = Date.now();
   let warned = false;
   run.watch = setInterval(() => {
-    if (Date.now() - lastSound < NO_SOUND_MS) return;
+    if (Date.now() - run.lastSound < NO_SOUND_MS) return;
     // Phones pause the microphone for calls, Siri or a changed microphone mode.
     audio.resume();
     $("level").value = 0;
     warned = true;
-    setStatus("Not hearing anything. If someone is talking, press Stop, then Start.");
+    setStatus("Not hearing anything. If someone is talking, press Stop, then Start, or choose another microphone under Mic.");
   }, 1000);
   return (samples) => {
     let loudest = 0;
     for (const sample of samples) loudest = Math.max(loudest, Math.abs(sample));
     $("level").value = Math.sqrt(loudest / 32768);
     if (loudest < SILENT) return;
-    lastSound = Date.now();
+    run.lastSound = Date.now();
     if (warned) setStatus(listening());
     warned = false;
   };
@@ -241,8 +232,9 @@ function watchSound(run) {
 /** The status line while listening. `heard` is the language of the latest speech. */
 function listening(heard) {
   const [{ from, to }, other] = directions();
+  if (!other && heard === to) return `Hearing ${LANGUAGES[to].name}. Change the direction below to translate it.`;
+  if (running?.micProblem) return running.micProblem;
   if (other) return "Listening…";
-  if (heard === to) return `Hearing ${LANGUAGES[to].name}. Change the direction below to translate it.`;
   return `Listening for ${LANGUAGES[from].name}…`;
 }
 
@@ -261,6 +253,128 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden || !running) return;
   audio?.resume();
   keepScreenOn();
+});
+
+/* ---------- Microphone ---------- */
+
+const savedMic = () => JSON.parse(localStorage.getItem(MIC_KEY));
+const micTrack = (stream) => stream.getAudioTracks()[0];
+const closeStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
+
+/** The microphones by name. Empty until the browser has allowed the microphone once. */
+async function microphones() {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  // Chrome also lists "default" and "communications", which are what "Automatic" does.
+  return devices.filter(({ kind, label, deviceId }) => kind === "audioinput" && label && !["default", "communications"].includes(deviceId));
+}
+
+// Browsers may give a microphone a new id, so its name counts too.
+const findMic = (mics, { id, label }) => mics.find((mic) => mic.deviceId === id) ?? mics.find((mic) => mic.label === label);
+
+/** Opens the chosen microphone, or another one when that is not possible, and says so in `problem`. */
+async function openMic() {
+  const open = (deviceId) =>
+    navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId && { deviceId }) },
+    });
+  const saved = savedMic();
+  if (!saved) return { stream: await open() };
+  let stream = await open({ ideal: saved.id }).catch((error) => {
+    if (error.name === "NotAllowedError") throw error;
+    return open();
+  });
+  const wanted = findMic(await microphones(), saved);
+  const isWanted = () => micTrack(stream).getSettings().deviceId === wanted?.deviceId;
+  if (wanted && !isWanted()) {
+    closeStream(stream);
+    stream = await open({ exact: wanted.deviceId }).catch(() => open());
+  }
+  if (isWanted()) return { stream };
+  const why = wanted ? "cannot be used" : "is not connected";
+  return { stream, missing: !wanted, problem: `${saved.label} ${why}. Listening with ${micTrack(stream).label || "another microphone"}.` };
+}
+
+/** Starts listening with the chosen microphone, also in the middle of a talk. */
+async function useMic(run) {
+  const turn = (run.micTurn = (run.micTurn ?? 0) + 1);
+  const current = () => running === run && run.micTurn === turn; // the latest change wins
+  closeStream(run.stream); // iPhones use one microphone at a time
+  // Some in-app browsers never ask and never answer, so explain what to do.
+  const noQuestion = setTimeout(() => current() && setStatus(MIC_HELP.waiting), 4000);
+  let opened;
+  try {
+    opened = await openMic();
+  } catch (error) {
+    if (current()) throw error;
+    return;
+  } finally {
+    clearTimeout(noQuestion);
+  }
+  if (!current()) return closeStream(opened.stream);
+  run.stream = opened.stream;
+  run.micMissing = Boolean(opened.missing);
+  run.micProblem = opened.problem;
+  run.lastSound = Date.now();
+  // Headphones were taken out, for example: go on with the microphone that is left.
+  micTrack(run.stream).onended = () => current() && changeMic("The microphone was disconnected.");
+  connectMic(run);
+  showMics();
+}
+
+function connectMic(run) {
+  if (!run.stream || !run.mic) return; // still starting
+  run.source?.disconnect();
+  run.source = audio.createMediaStreamSource(run.stream);
+  run.source.connect(run.mic);
+}
+
+async function changeMic(failed) {
+  const run = running;
+  try {
+    await useMic(run);
+    if (running !== run) return;
+    audio.resume(); // phones may pause the sound when the microphone changes
+    run.ready?.();
+  } catch (error) {
+    if (running === run) stop(failed ?? MIC_HELP[error.name] ?? error.message);
+  }
+}
+
+/** Fills the microphone box. */
+async function showMics() {
+  if (!$("micBox").open) return;
+  const mics = navigator.mediaDevices ? await microphones() : [];
+  const saved = savedMic();
+  const found = saved && findMic(mics, saved);
+  const options = [new Option("Automatic", ""), ...mics.map(({ label, deviceId }) => new Option(label, deviceId))];
+  if (saved && !found) options.push(new Option(mics.length ? `${saved.label} (not connected)` : saved.label, saved.id));
+  $("mic").replaceChildren(...options);
+  $("mic").value = saved ? (found?.deviceId ?? saved.id) : "";
+  const inUse = running?.stream && micTrack(running.stream).label;
+  $("micNow").textContent = inUse ? `Listening now with: ${inUse}` : mics.length ? "" : "Press Start once to see your microphones here.";
+  $("micEcho").hidden = !(twoWay && voiceOn);
+}
+
+$("micButton").addEventListener("click", () => {
+  $("micBox").showModal();
+  showMics();
+});
+$("micClose").addEventListener("click", () => $("micBox").close());
+$("mic").addEventListener("change", () => {
+  const { value, selectedOptions } = $("mic");
+  if (!value) localStorage.removeItem(MIC_KEY);
+  else if (value !== savedMic()?.id) localStorage.setItem(MIC_KEY, JSON.stringify({ id: value, label: selectedOptions[0].text }));
+  if (running) changeMic();
+});
+
+navigator.mediaDevices?.addEventListener("devicechange", async () => {
+  showMics();
+  const run = running;
+  const saved = savedMic();
+  if (!run?.stream || !saved) return;
+  const connected = Boolean(findMic(await microphones(), saved));
+  // The chosen microphone came back, or went away without a word.
+  if (running === run && connected === run.micMissing) changeMic();
 });
 
 /* ---------- Sound ---------- */

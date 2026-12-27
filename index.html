@@ -51,6 +51,7 @@
           </div>
           <div class="buttons">
             <button id="voice" type="button" aria-pressed="false">Voice off</button>
+            <button id="micButton" type="button" aria-label="Microphone">Mic</button>
             <button id="start" type="button">Start</button>
             <button id="names" type="button">Names</button>
           </div>
@@ -75,6 +76,14 @@
         <button id="personSave" type="button">Save</button>
       </div>
       <button id="personForget" type="button">Delete this voice</button>
+    </dialog>
+    <dialog id="micBox" class="box" aria-labelledby="micTitle">
+      <h2 id="micTitle">Microphone</h2>
+      <p id="micHelp">With headphones on, phones often listen with the headphones, which hear other people badly. Choose the phone's own microphone to hear the room. The phone may then play the voice itself instead of in the headphones.</p>
+      <select id="mic" aria-labelledby="micTitle" aria-describedby="micHelp"></select>
+      <p id="micNow" role="status"></p>
+      <p id="micEcho">Two-way and Voice are both on: if the voice comes out of a speaker, this microphone may hear it and translate it again.</p>
+      <button id="micClose" type="button">Close</button>
     </dialog>
     <dialog id="namesBox" class="box" aria-labelledby="namesTitle">
       <h2 id="namesTitle">Names</h2>
