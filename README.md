@@ -2,7 +2,7 @@
 
 Live Japanese ⇄ English and Japanese ⇄ Tagalog translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, both at once (⇄), or the same between Japanese and Tagalog. Tagalog may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), or Japanese and Tagalog. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
