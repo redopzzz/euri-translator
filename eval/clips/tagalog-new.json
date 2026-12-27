@@ -47,7 +47,7 @@
     "must": [
       "マネージャ|責任者|店長|課長|部長",
       "新し|今度|次",
-      "冗談|なんて|なーんて|嘘|うそ"
+      "冗談|なんて|なーんて|なんちゃ|嘘|うそ"
     ]
   },
   {
@@ -131,6 +131,27 @@
     "must": [
       "わか|分か|理解",
       "もう|繰り返|また"
+    ]
+  },
+  {
+    "name": "tl-talk",
+    "lang": "fil",
+    "group": "Four Tagalog lines in a row, computer voice",
+    "said": "Tapos na po yung drawing. Pakitingnan na lang. May meeting tayo bukas ng umaga. Huwag kang male-late. Naiintindihan mo ba? Kung hindi, uulitin ko. Charot lang! Pero sana all may bonus.",
+    "meaning": "図面はもうできました。見ておいてください。明日の朝、会議があるよ。遅れないでね。わかる？わからなかったら、もう一回言うよ。冗談だよ！でもボーナスもらえていいなあ。",
+    "must": [
+      "図面",
+      "終わ|でき|完成|完了|仕上",
+      "見|確認|目を通|チェック|ご覧",
+      "明日|あした",
+      "朝|午前",
+      "会議|ミーティング|打ち合わせ",
+      "遅れな|遅刻し(ない|ちゃ|たら)|遅れ(ちゃ|たら|ずに)",
+      "わか|分か|理解",
+      "もう|繰り返|また",
+      "冗談|なんて|嘘|うそ",
+      "ボーナス",
+      "いいな|うらやま|羨|私も|みんな"
     ]
   }
 ]

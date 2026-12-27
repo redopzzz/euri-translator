@@ -21,6 +21,16 @@ test("the clip for the second check starts before a short sentence whose text ca
   assert.equal(wav.subarray(44).filter((byte) => byte === 1).length, 10 * CHUNK);
 });
 
+test("in a trial, a Tagalog clip goes on until now, because its last sentence is often never written", async () => {
+  const ends = async (from, trial) => {
+    let end;
+    const recording = { clip: (_, to) => ((end = to), "") };
+    await new Checker({ trial, check: async () => ({}) }, recording).improve({ ...newRow(), from, heardAt: 5 });
+    return end === 5 ? "last word" : "now";
+  };
+  assert.deepEqual(await Promise.all([ends("fil", true), ends("fil", false), ends("ja", true)]), ["now", "last word", "last word"]);
+});
+
 test("notices steady noise, but neither a quiet room, nor silence, nor too little sound", () => {
   // Pieces of 100 ms: speech for 8, then a pause of 2.
   const place = (speech, pause, count = 200) => {

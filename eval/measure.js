@@ -26,6 +26,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
   const models = [];
   const trials = []; // answers of the trial version, one per finished row
   const watched = {
+    trial: Boolean(trial),
     pass: (direction) => service.pass(direction),
     check: (request) => {
       const answer = trial?.check(request).catch((error) => problems.push(`trial: ${error.message}`) && null);
