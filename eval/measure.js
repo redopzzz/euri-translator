@@ -116,7 +116,8 @@ export async function measure(service, trial, { name, lang, said, meaning, must 
   return result;
 }
 
-const plain = (text) => text.replace(/\[\[|\]\]/g, "").replaceAll("’", "'");
+// "3mm" and "3 mm" are both right.
+const plain = (text) => text.replace(/\[\[|\]\]/g, "").replaceAll("’", "'").replace(/(\d)mm\b/g, "$1 mm");
 
 const average = (items, pick) => {
   const values = items.map(pick).filter((value) => value !== null);

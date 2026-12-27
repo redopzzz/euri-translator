@@ -93,8 +93,8 @@ function passRequest(target) {
   };
 }
 
-// `trial` turns on what has not yet been proven better with real recordings: work words, extra care
-// with numbers and negations, polite spoken Japanese, and how this person talks. Only the page eval/ asks for it.
+// `trial` turns on what has not yet been proven better with real recordings: how this person talks.
+// Only the page eval/ asks for it.
 function checkRequest({ target, audio, heard, live, context, names = [], style = "", trial = false }) {
   const to = LANGUAGES[target];
   const from = LANGUAGES[target === "en" ? "ja" : "en"];
@@ -105,17 +105,17 @@ Return, in this order:
 - "source": exactly what was said in ${from}, correcting the rough transcript by listening. Leave out other sentences in the recording that the rough transcript does not cover.
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
-${trial ? `${FACTS}
+${FACTS}
 
 Work words, as "Japanese: English". The speakers may talk about sheet metal work, CAD/CAM or office IT, and the rough transcript often writes such a word as an ordinary one that sounds alike. Use an entry only when that word was really said in that sense:
 ${WORK}
 
-` : ""}Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Tohoku, Tsugaru, Kagoshima, Hiroshima, Nagoya or Okinawan. Keep the dialect words in "source" as spoken. Translate what they mean in that dialect, not what a similar standard word means.
+Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Tohoku, Tsugaru, Kagoshima, Hiroshima, Nagoya or Okinawan. Keep the dialect words in "source" as spoken. Translate what they mean in that dialect, not what a similar standard word means.
 
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${target === "en" ? `
 
 Slang and trend words, as "word: meaning". The rough transcript often writes a new word as an ordinary one that sounds alike. Use a meaning only when that word was really said in that sense, and fit it into natural English:
-${SLANG}` : (trial ? " Use current everyday spoken Japanese: です・ます for neutral or polite speech, plain forms only when the speaker is clearly casual, never the written style である. Use slang only when the speaker uses slang." : " Use current everyday Japanese, and slang only when the speaker uses slang.")}
+${SLANG}` : " Use current everyday spoken Japanese: です・ます for neutral or polite speech, plain forms only when the speaker is clearly casual, never the written style である. Use slang only when the speaker uses slang."}
 
 ${trial && style ? `How this person talks: the message may show earlier lines by the same person. Use them to recognize this person's usual words, short forms, dialect and tone. Never copy content from them that was not said now.
 

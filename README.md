@@ -56,7 +56,7 @@ Sign in on the website, open **https://redopzzz.github.io/euri-translator/eval/*
 
 **Test casual speech** does the same with everyday spoken Japanese and trend words, spoken by a computer voice. **Test work words** plays sentences from sheet metal work, CAD and office IT, and counts whether the facts are right: numbers, units, part numbers and negations. **Test who is speaking** plays three voices in turn and checks the labels.
 
-**Run every test** does the first three in one go, and **Copy the report** copies the result. **Also ask the trial version** sends exactly the same recordings to a second version too, for changes that are not proven yet (`trial` in [`worker/worker.js`](worker/worker.js)). Being tried now: the work words in [`worker/work.js`](worker/work.js), extra care with numbers and negations, and polite spoken Japanese.
+**Run every test** does the first three in one go, and **Copy the report** copies the result. **Also ask the trial version** sends exactly the same recordings to a second version too, for changes that are not proven yet (`trial` in [`worker/worker.js`](worker/worker.js)). The work words in [`worker/work.js`](worker/work.js) went into the app after such a comparison. Nothing differs at the moment.
 
 For more recordings, use the command line:
 

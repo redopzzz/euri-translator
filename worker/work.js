@@ -15,7 +15,7 @@ V幅: die opening (V width); ヤゲン: V-die
 ヘミング: hem; Z曲げ, 段曲げ: offset bend
 抜き, 抜く: to punch or cut out; ブランク: blank
 タレパン: turret punch press; ベンダー, ブレーキプレス: press brake (not a vendor, not a brake); シャーリング: shear
-金型: tooling, die; パンチ: punch; ダイ: die (not 台, stand); パンチやダイを変える: to change the tooling (not 買う, buy)
+金型: tooling, die; パンチ: punch; ダイ: die (not 台, stand); 変えない (kaenai: not change) and 買わない (kawanai: not buy) are often mixed up, so listen for e or wa
 追い抜き, ニブリング: nibbling
 ネスティング: nesting; 定尺: standard-size sheet; 端材: offcut; 歩留まり: material yield
 ミクロジョイント, ミクロ: micro-joint; 共通切断, 共切り: common-line cutting
