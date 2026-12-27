@@ -249,5 +249,109 @@
       "front|top|face",
       "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather"
     ]
+  },
+  {
+    "name": "alike-08",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 変える",
+    "said": "刃物を変えないと、きれいに切れないです。",
+    "meaning": "It won't cut cleanly unless we change the blade.",
+    "must": [
+      "chang|swap|replac|switch"
+    ]
+  },
+  {
+    "name": "alike-09",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 変える",
+    "said": "この設定は、変えなくていいですよ。",
+    "meaning": "You don't need to change this setting.",
+    "must": [
+      "chang|swap|replac|switch",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|without"
+    ]
+  },
+  {
+    "name": "alike-10",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 変える",
+    "said": "金型を変えてから、もう一回曲げてください。",
+    "meaning": "Change the die, then bend it once more.",
+    "must": [
+      "chang|swap|replac|switch"
+    ]
+  },
+  {
+    "name": "alike-11",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 変える",
+    "said": "図面の寸法は、勝手に変えないでください。",
+    "meaning": "Please don't change the dimensions on the drawing on your own.",
+    "must": [
+      "chang|swap|replac|switch",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|without"
+    ]
+  },
+  {
+    "name": "alike-12",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 変える",
+    "said": "工具を変えたら、すぐ直りました。",
+    "meaning": "It was fixed as soon as I changed the tool.",
+    "must": [
+      "chang|swap|replac|switch"
+    ]
+  },
+  {
+    "name": "alike-13",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 買う",
+    "said": "刃物を買わないと、もう在庫がないです。",
+    "meaning": "We have to buy blades, there are none left in stock.",
+    "must": [
+      "buy|purchas|bought|get"
+    ]
+  },
+  {
+    "name": "alike-14",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 買う",
+    "said": "金型は高いから、まだ買わないでください。",
+    "meaning": "Dies are expensive, so please don't buy one yet.",
+    "must": [
+      "buy|purchas|bought|get",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|without"
+    ]
+  },
+  {
+    "name": "alike-15",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 買う",
+    "said": "新しいパソコンは、買わなくていいですよ。",
+    "meaning": "You don't need to buy a new computer.",
+    "must": [
+      "buy|purchas|bought|get",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|without"
+    ]
+  },
+  {
+    "name": "alike-16",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 買う",
+    "said": "工具を買ってから、連絡してください。",
+    "meaning": "Please contact me after you buy the tool.",
+    "must": [
+      "buy|purchas|bought|get"
+    ]
+  },
+  {
+    "name": "alike-17",
+    "lang": "ja",
+    "group": "Sounds alike, new sentences: 買う",
+    "said": "パンチを買ったら、すぐ届きました。",
+    "meaning": "The punch arrived soon after I bought it.",
+    "must": [
+      "buy|purchas|bought|get"
+    ]
   }
 ]

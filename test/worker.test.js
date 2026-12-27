@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
 import { TAGALOG, TAGALOG_SLANG, TAGALOG_TRIAL } from "../worker/tagalog.js";
-import { ALIKE, KANA } from "../worker/listening.js";
+import { ALIKE, KANA, markAlike } from "../worker/listening.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -209,12 +209,23 @@ test("uses the Indonesian notes in place of the Japanese ones for Indonesian and
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
 });
 
-test("hints for words that sound alike are only in a trial, for spoken Japanese", async (t) => {
+test("hints for words that sound alike are only in a trial, for Japanese that has them", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "変える", translation: "Change" }));
-  for (const [from, target, trial] of [["ja", "en", true], ["en", "ja", true], ["ja", "en", false], ["ja", "fil", true]]) {
-    await call("johns-long-access-code", { ...row, from, target, trial }, env, "/check");
+  for (const [from, target, trial, heard] of [
+    ["ja", "en", true, "買わない"], ["en", "ja", true, "買わない"], ["ja", "en", false, "買わない"], ["ja", "fil", true, "買わない"], ["ja", "en", true, "寒い"],
+  ]) {
+    await call("johns-long-access-code", { ...row, from, target, trial, heard }, env, "/check");
   }
   const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(KANA)), [true, false, false, false]);
-  assert.deepEqual(sent.map((text) => text.includes(ALIKE)), [true, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(KANA)), [true, false, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(ALIKE)), [true, false, false, false, false]);
+});
+
+test("marks 変える and 買う only where the two hearings disagree", () => {
+  assert.equal(markAlike("パンチは買わないで", "パンチは変えないで"), "パンチは[[変え]]ないで");
+  assert.equal(markAlike("うちは買わなくて、ダイは買わないと", "パンチは変えなくて、ダイは買わないと"), "パンチは[[変え]]なくて、ダイは買わないと");
+  assert.equal(markAlike("予定を変えないと", "予定を換えないと"), "予定を換えないと");
+  assert.equal(markAlike("パンチは買わない", "パンチは買えない"), "パンチは[[買え]]ない");
+  assert.equal(markAlike("パンチは買わないで", "[[パンチは変え]]ないで"), "[[パンチは変え]]ないで");
+  assert.equal(markAlike("今日は寒い", "変えない"), "変えない");
 });
