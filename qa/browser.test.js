@@ -113,6 +113,8 @@ describe("page", { concurrency: 4 }, () => {
       const checked = { source: "この[[電車]]、混んどるなあ。", translation: "This [[train]] is crowded." };
       const app = await open(t, { screen, signedIn: false, check: () => checked });
       const { page } = app;
+      const maker = () => page.locator(".maker:visible").allTextContents();
+      assert.deepEqual(await maker(), ["Made by John Garabiles"]);
       await page.fill("#code", "wrong");
       await page.click("#login button");
       await page.getByText("not valid").waitFor();
@@ -131,6 +133,7 @@ describe("page", { concurrency: 4 }, () => {
       assert.ok(app.sound() > 0, "sound reaches the live model");
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       assert.equal(wide, false, "nothing is cut off at the side");
+      assert.deepEqual(await maker(), ["Made by John Garabiles"]);
       await page.click("#start");
       assert.equal(await page.textContent("#start"), "Start");
       await page.click("#signOut");

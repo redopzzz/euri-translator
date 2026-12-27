@@ -60,7 +60,8 @@ button:disabled { opacity: .6; cursor: default; }
 .color4 { --person: light-dark(#00697a, #63d3e6); }
 .color5 { --person: light-dark(#6a5400, #e3c94f); }
 
-footer { padding-block: .5rem calc(.75rem + env(safe-area-inset-bottom)); }
+footer { padding-block: .5rem calc(.5rem + env(safe-area-inset-bottom)); }
+.maker { margin: .375rem 0 0; color: var(--soft); font-size: .75rem; text-align: center; }
 #status { margin: 0 0 .5rem; min-height: 1.5em; text-align: center; color: var(--soft); }
 #level { display: block; width: 100%; height: .5rem; margin-bottom: .5rem; }
 .settings { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-bottom: .5rem; }
