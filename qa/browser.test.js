@@ -876,6 +876,11 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#indonesian");
     await app.page.getByText("Casual Indonesian: 7 clips").waitFor({ timeout: 90000 });
 
+    await app.page.click("#hard");
+    await app.page.getByText("Loud machines, noise filter on: 8 clips").waitFor({ timeout: 90000 });
+    const hard = await app.page.textContent("#report");
+    for (const group of ["変える: 4 clips", "買う: 3 clips"]) assert.ok(hard.includes(group), group);
+
     await app.page.click("#talk");
     await app.page.getByText("Who is speaking: ").waitFor({ timeout: 60000 });
     const talk = await app.page.textContent("#report");
