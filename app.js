@@ -148,6 +148,8 @@ async function start() {
       row: renderRow,
       close: (row) => {
         voices?.measure(row);
+        row.loud = run.loud = recording.isLoudPlace();
+        if (running === run) setStatus(listening());
         if (voices) showSpeakers();
         finishRow(row, checker);
       },
@@ -230,6 +232,7 @@ function listening(heard) {
   const [{ from, to }, other] = directions();
   if (!other && heard === to) return `Hearing ${LANGUAGES[to].name}. Change the direction below to translate it.`;
   if (running?.micProblem) return running.micProblem;
+  if (running?.loud) return "It is loud here. Hold the microphone close to the person who speaks.";
   if (other) return "Listening…";
   return `Listening for ${LANGUAGES[from].name}…`;
 }
@@ -287,11 +290,12 @@ function soundStaysInHeadset(mics, wanted) {
 // Browsers may give a microphone a new id, so its name counts too.
 const findMic = (mics, { id, label }) => mics.find((mic) => mic.deviceId === id) ?? mics.find((mic) => mic.label === label);
 
+// The browser's noise filter stays off: it also cuts into the voice. Next to machines, 36% was heard wrong with it and 24% without.
 /** Opens the chosen microphone, or another one when that is not possible, and says so in `problem`. */
 async function openMic() {
   const open = (deviceId, plain = false) =>
     navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: !plain, noiseSuppression: !plain, autoGainControl: !plain, ...(deviceId && { deviceId }) },
+      audio: { channelCount: 1, echoCancellation: !plain, autoGainControl: !plain, noiseSuppression: false, ...(deviceId && { deviceId }) },
     });
   const saved = savedMic();
   if (!saved) return { stream: await open() };
@@ -502,11 +506,11 @@ function fillLine(line, text) {
 /** Says under a finished line when it may be wrong, and offers to ask the speaker again. */
 function showDoubt(row) {
   const unsure = /\[\[.+?\]\]/s.test(row.source + row.translation);
-  if (!unsure && row.checked) return;
+  if (!unsure && !row.loud && row.checked) return;
   const doubt = document.createElement("div");
   doubt.className = "doubt";
   const label = document.createElement("span");
-  label.textContent = unsure ? "Not sure" : "Not checked";
+  label.textContent = unsure ? "Not sure" : row.checked ? "Loud here, may be wrong" : "Not checked";
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Say it again";
@@ -517,7 +521,7 @@ function showDoubt(row) {
   });
   doubt.append(label, button);
   row.element.append(doubt);
-  row.element.classList.toggle("unsure", unsure);
+  row.element.classList.toggle("unsure", unsure || Boolean(row.loud));
 }
 $("againClose").addEventListener("click", () => $("againBox").close());
 

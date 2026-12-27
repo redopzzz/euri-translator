@@ -20,3 +20,21 @@ test("the clip for the second check starts before a short sentence whose text ca
   const wav = Buffer.from(recording.clip(104_800, 104_800), "base64"); // its text came 4.8 s after the start
   assert.equal(wav.subarray(44).filter((byte) => byte === 1).length, 10 * CHUNK);
 });
+
+test("notices steady noise, but neither a quiet room, nor silence, nor too little sound", () => {
+  // Pieces of 100 ms: speech for 8, then a pause of 2.
+  const place = (speech, pause, count = 200) => {
+    const recording = new Recording();
+    for (let i = 0; i < count; i++) {
+      const strength = i % 10 < 8 ? speech : pause;
+      recording.add(new Uint8Array(Int16Array.from({ length: 1600 }, (_, n) => (n % 2 ? strength : -strength)).buffer));
+    }
+    return recording.isLoudPlace();
+  };
+  assert.equal(place(3000, 1000), true);
+  assert.equal(place(300, 100), true, "also when everything is recorded quietly");
+  assert.equal(place(3000, 100), false);
+  assert.equal(place(3000, 0), false);
+  assert.equal(place(0, 0), false);
+  assert.equal(place(3000, 1000, 50), false);
+});
