@@ -319,6 +319,7 @@ async function useMic(run) {
   // Headphones were taken out, for example: go on with the microphone that is left.
   micTrack(run.stream).onended = () => current() && changeMic("The microphone was disconnected.");
   if (!audio) openAudio();
+  audio.hasMic = true;
   await connectMic(run);
   showMics();
 }
@@ -349,7 +350,6 @@ async function connectMic(run) {
   run.mic.port.onmessage = run.hear;
   run.source = context.createMediaStreamSource(stream);
   run.source.connect(run.mic);
-  context.hasMic = true;
 }
 
 async function changeMic(failed) {
