@@ -1,12 +1,12 @@
 # euri-translator
 
-Live Japanese ⇄ English translation in the browser, on phone, laptop and PC.
+Live Japanese ⇄ English and Indonesian ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the direction: Japanese → English (the default), English → Japanese, or both, and the same for Indonesian and English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
-- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English version) so they can repeat it.
+- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the version in their language) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The bar above the direction menu shows how loud the microphone hears you. If it does not move while someone talks, the microphone is the problem.
@@ -15,6 +15,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.
 - **Voice**: also speaks the translation. **Voice on** makes the voice as high or low as the person speaking, so a man gets a man's voice and a woman a woman's voice. This happens on the device and can sound a little artificial. Tap again for **Google voice**, which is not adjusted and can change by itself. With both directions on, use headphones, or the microphone may hear it and translate it again.
 - Casual speech, slang and trend words are understood by the second check. The list of trend words is in [`worker/slang.js`](worker/slang.js); update it when new words appear.
+- Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than both: a sentence of only names or borrowed words can land in the wrong direction.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
 No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.

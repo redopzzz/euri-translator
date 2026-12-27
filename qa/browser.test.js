@@ -428,6 +428,28 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("translates Indonesian and English, one row per sentence, also with both directions on", async (t) => {
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: `[[${live}]]` }) });
+    const { page } = app;
+    await page.selectOption("#direction", "id-en");
+    await app.start();
+    await app.status("Listening for Indonesian");
+    app.hear("en", "en", "The drawing is not ready.", "The drawing is not ready.");
+    await app.status("Hearing English. Change the direction");
+    assert.equal(await page.locator(".row").count(), 0, "English is ignored");
+
+    await page.selectOption("#direction", "id-en,en-id");
+    await app.status("Listening…");
+    for (const [target, translation] of [["en", "The file has not been sent."], ["id", ""]]) {
+      app.hear(target, "en", "File-nya belum dikirim.", translation);
+    }
+    await waitForRows(page, 1);
+    assert.equal(await page.locator(".source").getAttribute("lang"), "id");
+    await page.getByRole("button", { name: "Say it again" }).click({ timeout: 10000 });
+    assert.equal(await page.textContent("#againText"), "Maaf, bisa tolong diulang sekali lagi?");
+    assert.deepEqual(app.errors, []);
+  });
+
   test("keeps the direction that was chosen before there were pairs", async (t) => {
     const app = await open(t, { init: () => localStorage.setItem("translator-direction", "ja") });
     assert.equal(await app.page.inputValue("#direction"), "en-ja");
