@@ -7,7 +7,7 @@
 
 const TAGALOG_WORK = `
 kapal: 板厚, thickness; lapad: 幅, width; haba: 長さ, length; taas: 高さ, height; lalim: 深さ, depth; sukat: 寸法, size
-yero, plancha: 板金, sheet metal; piraso, piraso ng plancha, piras: 枚 for sheets, 個 for parts; materyales: 材料
+plancha, plate, sheet: 板, 板金; yero: トタン, thin galvanized sheet only; piraso: 枚 for sheets, 個 for parts; materyales: 材料
 butas: 穴, hole; butasan: 穴を開ける; turnilyo: ねじ, screw; tornilyuhan: ねじを締める
 baluktot, tupi, bend: 曲げ; baluktutin, i-bend, tupiin: 曲げる; tuwid: まっすぐ, straight; pantay: 面一 or 水平, flush or level
 putol, tabas, cut: 切断; hinang, welding, weld: 溶接; hinangin, i-weld: 溶接する; kiskisin, i-grind: 削る, grind
@@ -41,9 +41,10 @@ export const TAGALOG = `Tagalog: this is everyday Tagalog (Filipino) as spoken b
 - Small words carry meaning: na (already, now) and pa (still, yet) are opposites; daw or raw means that someone else said it (って, らしい, そうです); pala is a sudden realization (だったんだ); naman, nga, kasi, sana and yata (maybe) change the tone. Kami leaves out the listener, tayo includes the listener.
 - Siya can be he or she. When it is not known, leave the person out in Japanese. Never guess.
 - Politeness: po and opo are polite, です・ます in Japanese. Into Tagalog, use po when the Japanese is polite, and leave it out when the Japanese is casual.
-- Negation: listen for hindi, 'di, hindi pa (not yet), hindi na (no longer), wala, wala pa, huwag or wag (do not), hindi kailangan or di na kailangan (no need to). "Hindi A, B" means not A but B.
+- Negation: listen for hindi, 'di, hindi pa (not yet), hindi na (no longer), wala, wala pa, huwag or wag (do not), hindi kailangan or di na kailangan (no need to). "Hindi A, B" means not A but B. Into Tagalog, also use hindi for this ("0.8, hindi 0.5"). Huwag only tells someone not to do something.
 - Numbers are often said in English or Spanish: uno 1, dos 2, tres 3, kwatro 4, singko 5, sais 6, syete 7, otso 8, nuwebe 9, diyes 10, onse 11, dose 12, trese 13, katorse 14, kinse 15, bente 20, bente-singko 25, trenta 30, kwarenta 40, singkwenta 50, sisenta 60, setenta 70, otsenta 80, nobenta 90, isang daan 100. Punto or point is the decimal point, kalahati is half. Easily mixed up: sais and syete, dos and dose, tres and trese, sisenta and setenta. Write them all as digits.
 - Into Tagalog, write what a Filipino coworker would really say: natural spoken Tagalog, with the English word where Filipinos normally use it, above all for technical, computer and office words. Never bookish Tagalog such as talaksan or kagamitang pampanday. Codes, sizes and software names stay unchanged.
+- Say who does it only when the speaker did, and never turn a statement into a request.
 - Names: write a listed name in Tagalog with its listed English spelling.
 
 Tagalog work words, as "Tagalog: meaning". Filipinos also use the English words for all work words listed above, such as clearance hole, bend or tolerance:
