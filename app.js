@@ -327,7 +327,8 @@ async function useMic(run) {
 function openAudio() {
   audio = new AudioContext();
   audio.resume();
-  audio.micReady = audio.audioWorklet.addModule("mic-worklet.js");
+  // Closing the sound while this loads also makes it fail, which does not matter then.
+  audio.micReady = audio.audioWorklet.addModule("mic-worklet.js").catch((error) => error);
   playUntil = 0;
 }
 
@@ -342,8 +343,9 @@ async function connectMic(run) {
   const { stream } = run;
   const context = audio;
   if (!stream || !run.hear) return; // still starting
-  await context.micReady;
+  const failed = await context.micReady;
   if (running !== run || run.stream !== stream || audio !== context) return; // changed again
+  if (failed) throw failed;
   if (run.mic) run.mic.port.onmessage = null;
   run.source?.disconnect();
   run.mic = new AudioWorkletNode(context, "mic", { numberOfOutputs: 0 });
