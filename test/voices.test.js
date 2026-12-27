@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { BANDS, Cutter, People, features } from "../voices/speakers.js";
+import { maleScore } from "../voices/male-female.js";
 import { Timeline } from "../voices/timeline.js";
 
 const RATE = 16000;
@@ -79,4 +81,11 @@ test("names nobody when a line belongs to two people or to no known sound", () =
   assert.equal(timeline.who([{ time: 12_000, length: 15, lang: "ja" }]), null);
   assert.equal(timeline.who([{ time: 30_000, length: 15, lang: "ja" }]), null);
   assert.equal(timeline.who([]), null);
+});
+
+test("tells a male voice from a female one", async () => {
+  // Voiceprints of two computer voices, made by voiceprint.onnx.
+  const { man, woman } = JSON.parse(await readFile(new URL("voiceprints.json", import.meta.url), "utf8"));
+  assert.ok(maleScore(man) > 1, `${maleScore(man)}`);
+  assert.ok(maleScore(woman) < -1, `${maleScore(woman)}`);
 });
