@@ -300,72 +300,35 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
-  test("speaks as high or low as the person at the microphone, or as Google sends it", async (t) => {
-    // A man talks, a woman talks, and Google answers both with the same woman's voice.
+  test("speaks with Google's voice, unchanged, only while the voice is on", async (t) => {
     const init = () => {
       window.played = [];
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer.sampleRate === 24000) window.played.push(...this.buffer.getChannelData(0));
+        window.played.push(...this.buffer.getChannelData(0));
         return start.apply(this, args);
       };
-      navigator.mediaDevices.getUserMedia = async () => {
-        const audio = new AudioContext();
-        const out = audio.createMediaStreamDestination();
-        window.load = async (name, rate) => {
-          const file = await (await fetch(`eval/clips/${name}.flac`)).arrayBuffer();
-          return new OfflineAudioContext(1, 1, rate).decodeAudioData(file);
-        };
-        window.talk = async (name) => {
-          const source = new AudioBufferSourceNode(audio, { buffer: await window.load(name, 48000) });
-          source.connect(new GainNode(audio, { gain: name.startsWith("en") ? 50 : 1 })).connect(out); // recorded very quietly
-          source.start(0, 1, 4);
-        };
-        return out.stream;
-      };
     };
-    const app = await open(t, { init, check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const app = await open(t, { init });
     const { page } = app;
     await app.start();
-    const google = await page.evaluate(async () => {
-      const samples = (await window.load("en-1544", 24000)).getChannelData(0).slice(24000, 24000 * 4);
-      const loudest = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
-      const bytes = new Uint8Array(Int16Array.from(samples, (value) => (value / loudest) * 20000).buffer);
-      return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
-    });
-    const press = async (label) => {
-      await page.click("#voice");
-      assert.equal(await page.textContent("#voice"), label);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const sound = Int16Array.from({ length: 2400 }, (_, i) => Math.sin(i / 20) * 9000);
+    const data = Buffer.from(sound.buffer).toString("base64");
+    /** Google translates a line and says it. Returns what was played. */
+    const answer = async () => {
+      await page.evaluate(() => (window.played = []));
+      app.hear("en", "ja", "おはよう。", "Morning.");
+      app.sockets[0].socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+      await page.waitForTimeout(300);
+      return page.evaluate(() => window.played.map((value) => value * 32768));
     };
-    /** Somebody talks and Google answers in pieces. Returns the pitch and the length (s) of what was played. */
-    const answer = async (name) => {
-      await page.evaluate((clip) => ((window.played = []), window.talk(clip)), name);
-      await page.waitForTimeout(4500);
-      app.hear("en", "ja", "これは四秒ぐらいの長さで話している文章の例です。", "An example.");
-      const { socket } = app.sockets[0];
-      for (let i = 0; i < google.length; i += 6400) {
-        const data = google.slice(i, i + 6400);
-        socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
-      }
-      await page.waitForTimeout(4500);
-      return page.evaluate(async () => {
-        const { pitchOfVoice } = await import("/voices/pitch.js");
-        return { hertz: pitchOfVoice(Float32Array.from(window.played)), seconds: window.played.length / 24000 };
-      });
-    };
-    assert.equal((await answer("ja-1554")).seconds, 0, "silent until the voice is turned on");
-    await press("Voice on");
-    const man = await answer("ja-1554");
-    assert.ok(man.hertz > 100 && man.hertz < 130, `the man speaks at 114 hertz, the voice at ${man.hertz}`);
-    assert.ok(Math.abs(man.seconds - 3) < 0.05, `${man.seconds} of 3 seconds`);
-    const woman = await answer("en-1544");
-    assert.ok(woman.hertz > 175 && woman.hertz < 230, `the woman speaks at 200 hertz, the voice at ${woman.hertz}`);
-    await press("Google voice");
-    const original = await answer("ja-1554");
-    assert.ok(original.hertz > 180, `Google's own voice, ${original.hertz}`);
-    assert.equal(original.seconds, 3);
-    await press("Voice off");
+    assert.deepEqual(await answer(), []);
+    await page.click("#voice");
+    assert.equal(await page.textContent("#voice"), "Voice on");
+    assert.deepEqual(await answer(), [...sound]);
+    await page.click("#voice");
+    assert.equal(await page.textContent("#voice"), "Voice off");
+    assert.deepEqual(await answer(), []);
     assert.deepEqual(app.errors, []);
   });
 
