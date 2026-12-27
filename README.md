@@ -19,10 +19,10 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **Mic**: chooses the microphone. **Automatic** leaves it to the device, which often takes the headphones' microphone when they are connected. Choose the phone's own microphone to hear other people in the room. The names appear after the first **Start**, and the choice is remembered on that device. If the chosen microphone is not connected, the app says so and listens with another one. While the phone listens:
   - **Android (Chrome), Bluetooth headset or earbuds of any brand:** the voice should stay in the headset. For this the app turns off the phone's echo, noise and volume control, so quiet speech may be harder to hear.
   - **Android, headset with a cable:** the voice may come from the phone.
-  - **iPhone, AirPods or any other Bluetooth headset:** the iPhone decides where the voice plays, and may play it itself.
+  - **iPhone:** works with AirPods. Other Bluetooth headsets are not tested; the iPhone decides where the voice plays, and may play it itself.
   - **PC:** the voice plays wherever the computer's sound is set to go.
 
-  None of this has been tested on real phones and headsets yet.
+  Android and PC have not been tested with real headsets yet.
 - Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog and Indonesian, [`worker/tagalog.js`](worker/tagalog.js) and [`worker/indonesian.js`](worker/indonesian.js); update them when new words appear.
 - Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than **Two-way**: a sentence of only names or borrowed words can land in the wrong direction.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
