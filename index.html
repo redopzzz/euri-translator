@@ -67,8 +67,6 @@
       <p>Save this voice to see the name next time. The voice stays on this device and is never sent.</p>
       <label for="personName">Name</label>
       <input id="personName" maxlength="40" autocomplete="off">
-      <label for="personVoice">Voice for the translation</label>
-      <select id="personVoice"><option value="">Automatic</option><option value="man">Man</option><option value="woman">Woman</option></select>
       <label class="tick"><input id="personAgreed" type="checkbox"> This person agreed that I save their voice</label>
       <p id="personError" role="alert"></p>
       <div>
@@ -99,7 +97,6 @@
   <dialog id="maker" aria-labelledby="madeBy">
     <img src="look/mark.svg" alt="" width="186" height="120">
     <p id="madeBy">Made by John Garabiles</p>
-    <p>The voices you hear are computer voices: <a href="https://huggingface.co/Supertone/supertonic-3">Supertonic 3</a> by Supertone (<a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE">licence and rules of use</a>), and Google.</p>
     <button id="makerClose" type="button">Close</button>
   </dialog>
   <script type="module" src="app.js"></script>

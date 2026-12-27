@@ -1,9 +1,8 @@
 // Runs the voiceprint model away from the page, so that the live text never waits for it.
 // Takes { samples, time } and answers with every known piece of
-// speech, { from, to, person, male }, and every person, { person, count, print }.
+// speech, { from, to, person }, and every person, { person, count, print }.
 
 import * as ort from "./ort.js";
-import { maleScore } from "./male-female.js";
 import { BANDS, Cutter, People, features } from "./speakers.js";
 
 ort.env.wasm.numThreads = 1; // more threads need special website settings that GitHub Pages lacks
@@ -26,5 +25,5 @@ async function recognize({ from, to, samples }) {
   const feeds = { feats: new ort.Tensor("float32", input, [1, input.length / BANDS, BANDS]) };
   const { embedding } = await session.run(feeds);
   people.add({ from, to, spoken: samples.length / 16, print: Float64Array.from(embedding.data) });
-  postMessage({ pieces: people.pieces.map(({ from, to, person, print }) => ({ from, to, person, male: maleScore(print) })), people: people.list() });
+  postMessage({ pieces: people.pieces.map(({ from, to, person }) => ({ from, to, person })), people: people.list() });
 }
