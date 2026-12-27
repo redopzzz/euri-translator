@@ -1,4 +1,5 @@
 import { SERVICE_URL } from "./config.js";
+import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { Ears, SteadyVoice } from "./voices/pitch.js";
@@ -46,7 +47,7 @@ $("login").addEventListener("submit", async (event) => {
   $("loginError").textContent = "";
   try {
     const code = $("code").value.trim();
-    await new Service(SERVICE_URL, code).pass("en");
+    await new Service(SERVICE_URL, code).pass({ from: "ja", to: "en" });
     localStorage.setItem(CODE_KEY, code);
     $("code").value = "";
     showScreen();
@@ -57,6 +58,31 @@ $("login").addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+/* ---------- Direction ---------- */
+
+// A choice in the menu is one direction, "ja-en", or both of a pair, "ja-en,en-ja".
+// Tagalog joins the menu once the accuracy test (eval/) has shown how well it works.
+const choices = PAIRS.filter((pair) => !pair.includes("fil")).flatMap(([a, b]) => [
+  [`${a}-${b}`, `${LANGUAGES[a].name} → ${LANGUAGES[b].name}`],
+  [`${b}-${a}`, `${LANGUAGES[b].name} → ${LANGUAGES[a].name}`],
+  [`${a}-${b},${b}-${a}`, `${LANGUAGES[a].name} ⇄ ${LANGUAGES[b].name}`],
+]);
+const OLD_CHOICES = { en: "ja-en", ja: "en-ja", both: "ja-en,en-ja" }; // saved before there was a second pair
+
+function fillDirections() {
+  $("direction").replaceChildren(...choices.map(([value, name]) => new Option(name, value)));
+  const saved = localStorage.getItem(DIRECTION_KEY);
+  const choice = OLD_CHOICES[saved] ?? saved;
+  if (choices.some(([value]) => value === choice)) $("direction").value = choice;
+}
+
+/** The chosen directions, such as [{ from: "ja", to: "en" }]. */
+const directions = () =>
+  $("direction")
+    .value.split(",")
+    .map((direction) => direction.split("-"))
+    .map(([from, to]) => ({ from, to }));
 
 /* ---------- Start and stop ---------- */
 
@@ -121,9 +147,7 @@ async function start() {
     };
     run.connect = () => {
       run.sessions.forEach((session) => session.stop());
-      const direction = $("direction").value;
-      const targets = direction === "both" ? ["en", "ja"] : [direction];
-      run.sessions = targets.map((target) => new Session(service, target, on));
+      run.sessions = directions().map((direction) => new Session(service, direction, on));
     };
     run.connect();
 
@@ -194,10 +218,10 @@ function watchSound(run) {
 
 /** The status line while listening. `heard` is the language of the latest speech. */
 function listening(heard) {
-  const target = $("direction").value;
-  if (target === "both") return "Listening…";
-  const [from, to] = target === "en" ? ["Japanese", "English"] : ["English", "Japanese"];
-  return heard === target ? `Hearing ${to}. Change the direction below to translate it.` : `Listening for ${from}…`;
+  const [{ from, to }, other] = directions();
+  if (other) return "Listening…";
+  if (heard === to) return `Hearing ${LANGUAGES[to].name}. Change the direction below to translate it.`;
+  return `Listening for ${LANGUAGES[from].name}…`;
 }
 
 async function keepScreenOn() {
@@ -266,7 +290,7 @@ function renderRow(row) {
     row.element = document.createElement("div");
     row.element.className = "row";
     rows.push(row);
-    for (const [name, lang] of [["source", row.target === "en" ? "ja" : "en"], ["translation", row.target]]) {
+    for (const [name, lang] of [["source", row.from], ["translation", row.target]]) {
       const line = document.createElement("p");
       line.className = name;
       line.lang = lang;
@@ -294,13 +318,10 @@ function fillLine(line, text) {
   );
 }
 
-const AGAIN = { ja: "もう一度お願いします", en: "Could you say that again, please?" };
-
 /** Says under a finished line when it may be wrong, and offers to ask the speaker again. */
 function showDoubt(row) {
   const unsure = /\[\[.+?\]\]/s.test(row.source + row.translation);
   if (!unsure && row.checked) return;
-  const [source] = row.element.children;
   const doubt = document.createElement("div");
   doubt.className = "doubt";
   const label = document.createElement("span");
@@ -309,8 +330,8 @@ function showDoubt(row) {
   button.type = "button";
   button.textContent = "Say it again";
   button.addEventListener("click", () => {
-    $("againText").textContent = AGAIN[source.lang];
-    $("againText").lang = source.lang;
+    $("againText").textContent = LANGUAGES[row.from].again;
+    $("againText").lang = row.from;
     $("againBox").showModal();
   });
   doubt.append(label, button);
@@ -430,7 +451,7 @@ $("voice").addEventListener("click", () => {
   $("voice").setAttribute("aria-pressed", voiceMode !== "off");
 });
 
-$("direction").value = localStorage.getItem(DIRECTION_KEY) ?? "en";
+fillDirections();
 showScreen();
 
 $("refresh").addEventListener("click", () => location.reload());

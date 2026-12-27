@@ -1,0 +1,304 @@
+[
+  {
+    "name": "fil-1530",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Nakatakda na itong putulin sa Martes, ngunit nailigtas matapos ang madaliang pagpapasya sa korte.",
+    "meaning": "ここは火曜日に伐採される予定だったが、裁判所による緊急判決によって救われました。",
+    "must": [
+      "火曜"
+    ]
+  },
+  {
+    "name": "fil-1554",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Gumawa siya ng WiFi na timbre para sa pintuan, sabi niya.",
+    "meaning": "彼はWi-Fiで鳴るドアベルを作ったそうです。",
+    "must": [
+      "Wi-?Fi"
+    ]
+  },
+  {
+    "name": "fil-1562",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Naging laganap ang gawaing ito, nguni't ang asero ay naging sanhi ng lalong pagka-upod ng mga gulong na kahoy ng mga karwahe.",
+    "meaning": "これが一般的になりましたが、鉄は馬車の木製車輪の摩耗が進む原因になりました。"
+  },
+  {
+    "name": "fil-1572",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Tatlo pang bomba ang sumabog malapit sa mga gusali ng gobyerno sa loob ng dalawang oras.",
+    "meaning": "その後2時間のうちに、さらに3つの爆弾が官庁施設の付近で爆発しました。",
+    "must": [
+      "3|三|３",
+      "2|二|２"
+    ]
+  },
+  {
+    "name": "fil-1577",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Tila hindi iyon nagkaroon ng kabuluhan para sa akin; tiyak na hindi iyon patas.",
+    "meaning": "意味があるように思えませんでしたし、確かに不公平でした。",
+    "must": [
+      "公平|公正|フェア"
+    ]
+  },
+  {
+    "name": "fil-1587",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Ang mga unang kaso ng sakit na nangyari sa panahong ito ay naiulat noong huling bahagi ng Hulyo.",
+    "meaning": "今シーズン最初の発病例が報告されたのは7月下旬でした。",
+    "must": [
+      "7月|七月|７月"
+    ]
+  },
+  {
+    "name": "fil-1619",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Gayunpaman, halos lahat ng karatula ay nakasulat lamang sa Catalan dahil ito ay itinakda ng kautusan bilang ang unang opisyal na wika.",
+    "meaning": "しかし、カタルーニャ語が第一公用語として法律で定められているため、ほとんどの標識がカタルーニャ語のみで表示されています。",
+    "must": [
+      "カタル|カタロニア"
+    ]
+  },
+  {
+    "name": "fil-1656",
+    "lang": "fil",
+    "group": "Tagalog, read aloud",
+    "said": "Sinabi ng pulisya na mukhang mga isang araw nang naroon ang katawan.",
+    "meaning": "警察によると、その遺体は1日ほど前からそこにあったという。",
+    "must": [
+      "警察",
+      "1日|一日|１日"
+    ]
+  },
+  {
+    "name": "ja-1530 to Tagalog",
+    "file": "ja-1530",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, read aloud",
+    "said": "ここは火曜日に伐採される予定だったが、裁判所による緊急判決によって救われました。",
+    "meaning": "Nakatakda na itong putulin sa Martes, ngunit nailigtas matapos ang madaliang pagpapasya sa korte.",
+    "must": [
+      "martes",
+      "korte|hukuman|court"
+    ]
+  },
+  {
+    "name": "ja-1554 to Tagalog",
+    "file": "ja-1554",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, read aloud",
+    "said": "彼はWi-Fiで鳴るドアベルを作ったそうです。",
+    "meaning": "Gumawa siya ng WiFi na timbre para sa pintuan, sabi niya.",
+    "must": [
+      "wi-?fi"
+    ]
+  },
+  {
+    "name": "ja-1619 to Tagalog",
+    "file": "ja-1619",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, read aloud",
+    "said": "しかし、カタルーニャ語が第一公用語として法律で定められているため、ほとんどの標識がカタルーニャ語のみで表示されています。",
+    "meaning": "Gayunpaman, halos lahat ng karatula ay nakasulat lamang sa Catalan dahil ito ay itinakda ng kautusan bilang ang unang opisyal na wika.",
+    "must": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "work-01 to Tagalog",
+    "file": "work-01",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "この板厚は1.6ミリで、公差はプラマイ0.1です。",
+    "meaning": "1.6 mm ang kapal ng plate na 'to, at plus or minus 0.1 ang tolerance.",
+    "must": [
+      "1\\.6",
+      "\\b0?\\.1\\b",
+      "±|plus|\\+/-"
+    ]
+  },
+  {
+    "name": "work-02 to Tagalog",
+    "file": "work-02",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "バカ穴は8.5パイで開けといて。",
+    "meaning": "Pakibutasan ng 8.5 mm diameter para sa clearance hole.",
+    "must": [
+      "clearance",
+      "8\\.5"
+    ]
+  },
+  {
+    "name": "work-03 to Tagalog",
+    "file": "work-03",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "ここは曲げないで、そのまま出して。",
+    "meaning": "Huwag mong i-bend 'to, ipadala mo na lang nang ganyan.",
+    "must": [
+      "bend|baluktot|tupi|tiklop",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b"
+    ]
+  },
+  {
+    "name": "work-04 to Tagalog",
+    "file": "work-04",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "ネスティングは終わったけど、ミクロジョイントはまだ付けてない。",
+    "meaning": "Tapos na ang nesting, pero hindi ko pa nalalagyan ng micro-joint.",
+    "must": [
+      "nest",
+      "micro.?joint",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b"
+    ]
+  },
+  {
+    "name": "work-06 to Tagalog",
+    "file": "work-06",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "コンマ2ミリ足りないから、作り直しになります。",
+    "meaning": "Kulang ng 0.2 mm, kaya kailangang gawin ulit.",
+    "must": [
+      "0?\\.2\\b",
+      "kulang|maikli|short",
+      "ulit|muli|uulitin|remake|redo|rework"
+    ]
+  },
+  {
+    "name": "work-07 to Tagalog",
+    "file": "work-07",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "品番はAの1024の3です。",
+    "meaning": "Ang part number ay A-1024-3.",
+    "must": [
+      "1024",
+      "\\b3\\b",
+      "\\bA\\b",
+      "part|item|product"
+    ]
+  },
+  {
+    "name": "work-08 to Tagalog",
+    "file": "work-08",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "内Rは0.5じゃなくて、0.8にしてください。",
+    "meaning": "Pakigawang 0.8 ang inside radius, hindi 0.5.",
+    "must": [
+      "inside|inner|loob",
+      "\\b0?\\.8\\b",
+      "\\b0?\\.5\\b",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b"
+    ]
+  },
+  {
+    "name": "work-10 to Tagalog",
+    "file": "work-10",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "サーバーが落ちてるんで、共有フォルダに入れません。",
+    "meaning": "Down ang server, kaya hindi ako makapasok sa shared folder.",
+    "must": [
+      "server",
+      "down|bumagsak|crash|patay",
+      "shared? (folder|drive)",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b"
+    ]
+  },
+  {
+    "name": "work-12 to Tagalog",
+    "file": "work-12",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "材料はSUS304の2ミリ、50枚お願いします。",
+    "meaning": "2 mm na SUS304 ang materyales, 50 piraso po.",
+    "must": [
+      "304",
+      "\\b(2|dalawang)\\b",
+      "\\b(50|limampung|singkwenta)\\b"
+    ]
+  },
+  {
+    "name": "work-14 to Tagalog",
+    "file": "work-14",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "バリ取りは、しなくていいです。",
+    "meaning": "Hindi na kailangang i-deburr.",
+    "must": [
+      "burr",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b"
+    ]
+  },
+  {
+    "name": "new-13 to Tagalog",
+    "file": "new-13",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "パンチは買わなくていいけど、ダイは買わないとダメ。",
+    "meaning": "Hindi mo kailangang bilhin ang punch, pero kailangan mong bilhin ang die.",
+    "must": [
+      "bil[hi]|buy",
+      "punch",
+      "\\bdie\\b",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b",
+      "kailangan|dapat"
+    ]
+  },
+  {
+    "name": "new-14 to Tagalog",
+    "file": "new-14",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "この穴、5ミリじゃなくて6ミリに変えてください。",
+    "meaning": "Pakipalitan po ng 6 mm ang butas na ito, hindi 5 mm.",
+    "must": [
+      "\\b6\\b",
+      "\\b5\\b",
+      "\\b(hindi|di|huwag|wag|wala|walang|no need)\\b|mula|from|imbes|instead"
+    ]
+  },
+  {
+    "name": "new-15 to Tagalog",
+    "file": "new-15",
+    "lang": "ja",
+    "to": "fil",
+    "group": "Japanese to Tagalog, work",
+    "said": "今日中に出荷しないといけないので、検査を先にやって。",
+    "meaning": "Kailangang ma-ship ngayong araw, kaya unahin mo ang inspection.",
+    "must": [
+      "ship|padala",
+      "ngayon|today",
+      "kailangan|dapat",
+      "inspe|check|suri",
+      "una|muna|first"
+    ]
+  }
+]

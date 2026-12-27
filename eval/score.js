@@ -15,7 +15,7 @@ function editDistance(a, b) {
   return previous[b.length];
 }
 
-/** Share of the speech heard wrong: characters for Japanese, words for English. 0 is perfect. */
+/** Share of the speech heard wrong: characters for Japanese, words for the others. 0 is perfect. */
 export function hearingError(expected, actual, lang) {
   const units = (text) =>
     lang === "ja" ? [...normalize(text).replace(/\s/g, "")] : normalize(text).split(/\s+/).filter(Boolean);

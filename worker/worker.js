@@ -1,7 +1,7 @@
 // Sign-in service for the translator, run as a free Cloudflare Worker.
 // It checks the access code, then does one of two things:
 //   /pass   hands back a short-lived, single-use pass that works only for live
-//           Japanese/English translation
+//           translation between the two languages of one pair
 //   /check  listens to one finished sentence again and translates it carefully
 // The Google key never leaves here.
 //
@@ -9,7 +9,9 @@
 //   GEMINI_API_KEY  your Google AI Studio key
 //   ACCESS_CODES    one code per person, separated by commas, 16+ characters each
 
+import { LANGUAGES, findPair } from "../languages.js";
 import { SLANG } from "./slang.js";
+import { TAGALOG, TAGALOG_SLANG } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
@@ -24,7 +26,6 @@ const CHECKS = [
   { model: "gemini-3.8-flash", seconds: 8 },
 ];
 const MIN_CODE_LENGTH = 16;
-const LANGUAGES = { en: "English", ja: "Japanese" };
 const MAX_AUDIO = 1_200_000; // base64 characters, about 28 seconds
 const MAX_TEXT = 4000;
 const MAX_NAMES = 100;
@@ -74,7 +75,7 @@ const areNames = (names) =>
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
 
-function passRequest(target) {
+function passRequest({ from, target }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   return {
     uses: 1,
@@ -87,17 +88,31 @@ function passRequest(target) {
         translationConfig: { targetLanguageCode: target, echoTargetLanguage: false },
       },
       // The live model accepts customVocabulary but ignores it (tried 2026-12-25), so names are left to /check.
-      inputAudioTranscription: { languageCodes: ["ja", "en"] },
+      inputAudioTranscription: { languageCodes: findPair(from, target) },
       outputAudioTranscription: {},
     },
   };
 }
 
+const slang = (words, to) => `
+
+Slang and trend words, as "word: meaning". The rough transcript often writes a new word as an ordinary one that sounds alike. Use a meaning only when that word was really said in that sense, and fit it into natural ${to}:
+${words}`;
+
+/** How to speak the target language, and the slang of the spoken one. */
+function manner(from, target) {
+  const everyday = {
+    ja: " Use current everyday spoken Japanese: です・ます for neutral or polite speech, plain forms only when the speaker is clearly casual, never the written style である. Use slang only when the speaker uses slang.",
+  };
+  const words = { ja: SLANG, fil: TAGALOG_SLANG };
+  return (everyday[target] ?? "") + (words[from] ? slang(words[from], LANGUAGES[target].name) : "");
+}
+
 // `trial` turns on what has not yet been proven better with real recordings: how this person talks.
 // Only the page eval/ asks for it.
-function checkRequest({ target, audio, heard, live, context, names = [], style = "", trial = false }) {
-  const to = LANGUAGES[target];
-  const from = LANGUAGES[target === "en" ? "ja" : "en"];
+function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], style = "", trial = false }) {
+  const to = LANGUAGES[target].name;
+  const from = LANGUAGES[spoken].name;
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
 
 Return, in this order:
@@ -112,12 +127,11 @@ ${WORK}
 
 Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Tohoku, Tsugaru, Kagoshima, Hiroshima, Nagoya or Okinawan. Keep the dialect words in "source" as spoken. Translate what they mean in that dialect, not what a similar standard word means.
 
-Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${target === "en" ? `
+Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}
 
-Slang and trend words, as "word: meaning". The rough transcript often writes a new word as an ordinary one that sounds alike. Use a meaning only when that word was really said in that sense, and fit it into natural English:
-${SLANG}` : " Use current everyday spoken Japanese: です・ます for neutral or polite speech, plain forms only when the speaker is clearly casual, never the written style である. Use slang only when the speaker uses slang."}
+${[spoken, target].includes("fil") ? `${TAGALOG}
 
-${trial && style ? `How this person talks: the message may show earlier lines by the same person. Use them to recognize this person's usual words, short forms, dialect and tone. Never copy content from them that was not said now.
+` : ""}${trial && style ? `How this person talks: the message may show earlier lines by the same person. Use them to recognize this person's usual words, short forms, dialect and tone. Never copy content from them that was not said now.
 
 ` : ""}Unclear words: when a word is mumbled, cut off or covered by noise, work out the most likely word from the sound, the sentence and the earlier lines. Put each such guess in double square brackets in "source" and "translation", for example [[station]]. Mark only real guesses.
 
@@ -168,8 +182,8 @@ async function askGoogle(path, body, env, seconds = 15) {
 
 const refused = (status) => reply(502, { error: `Google refused the request (${status}).` });
 
-async function pass({ target }, env) {
-  const { ok, status, result } = await askGoogle("auth_tokens", passRequest(target), env);
+async function pass(input, env) {
+  const { ok, status, result } = await askGoogle("auth_tokens", passRequest(input), env);
   return ok && result.name ? reply(200, { token: result.name }) : refused(status);
 }
 
@@ -217,7 +231,9 @@ export default {
     const action = { "/pass": pass, "/check": check }[new URL(request.url).pathname];
     if (!action) return reply(404, { error: "Not found." });
     const input = await request.json().catch(() => null);
-    if (!Object.hasOwn(LANGUAGES, input?.target)) return reply(400, { error: "Unknown language." });
+    // Pages opened before there was a second pair do not say which language is spoken.
+    if (input) input.from ??= input.target === "en" ? "ja" : "en";
+    if (!findPair(input?.from, input?.target)) return reply(400, { error: "Unknown language." });
     return action(input, env);
   },
 };

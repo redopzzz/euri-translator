@@ -28,8 +28,8 @@ export class Service {
   }
 
   /** A short-lived pass to the live model, locked to one direction. */
-  async pass(target) {
-    return (await this.#post("/pass", { target })).token;
+  async pass({ from, to }) {
+    return (await this.#post("/pass", { from, target: to })).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
@@ -106,11 +106,11 @@ export class Session {
   stopped = false;
 
   /** `on` has: row, close, voice(sound, transcript), ready, reconnecting, fail, and optionally heard(language). */
-  constructor(service, target, on) {
+  constructor(service, direction, on) {
     this.service = service;
-    this.target = target;
+    this.direction = direction; // { from, to }, such as { from: "ja", to: "en" }
     this.on = on;
-    this.transcript = new Transcript(target, on.row, on.close);
+    this.transcript = new Transcript(direction.from, direction.to, on.row, on.close);
     this.#connect();
   }
 
@@ -136,7 +136,7 @@ export class Session {
     if (this.connecting || this.stopped) return;
     this.connecting = true;
     try {
-      const token = await this.service.pass(this.target);
+      const token = await this.service.pass(this.direction);
       if (!this.stopped) this.#open(token);
     } catch (error) {
       this.connecting = false;
@@ -216,6 +216,7 @@ export class Checker {
     this.history = [...this.history, row].slice(-CONTEXT_ROWS);
     try {
       const { source, translation } = await this.service.check({
+        from: row.from,
         target: row.target,
         audio: this.recording.clip(row.startedAt, row.heardAt),
         heard: row.source,
