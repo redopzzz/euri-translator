@@ -1,12 +1,12 @@
 # euri-translator
 
-Live Japanese ⇄ English and Japanese ⇄ Tagalog translation in the browser, on phone, laptop and PC.
+Live Japanese ⇄ English, Japanese ⇄ Tagalog and Indonesian ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), or Japanese and Tagalog. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), Japanese and Tagalog, or Indonesian and English. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
-- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the English or Tagalog version) so they can repeat it.
+- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the version in their language) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The small sound bars above the direction menu show how loud the microphone hears you. If they do not move while someone talks, the microphone is the problem.
@@ -22,7 +22,8 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
   - **PC:** the voice plays wherever the computer's sound is set to go.
 
   None of this has been tested on real phones and headsets yet.
-- Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog, [`worker/tagalog.js`](worker/tagalog.js); update them when new words appear.
+- Casual speech, slang and trend words are understood by the second check. The lists of trend words are in [`worker/slang.js`](worker/slang.js) and, for Tagalog and Indonesian, [`worker/tagalog.js`](worker/tagalog.js) and [`worker/indonesian.js`](worker/indonesian.js); update them when new words appear.
+- Indonesian and English use the same letters, so the app tells them apart by their everyday words. When people mix the two, choosing one direction is safer than **Two-way**: a sentence of only names or borrowed words can land in the wrong direction.
 - Dialects such as Kansai, Hakata, Tohoku or Okinawan are translated by meaning, mostly by the second check.
 
 No translator is 100% accurate. Do not rely on it alone for medical, legal or safety matters.

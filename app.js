@@ -64,8 +64,6 @@ $("login").addEventListener("submit", async (event) => {
 
 // The menu lists each pair of languages once. The swap button turns the arrow around, and the
 // Two-way switch translates both directions at the same time.
-// Indonesian joins the menu once the accuracy test (eval/) has shown how well it works.
-const pairs = PAIRS.filter((pair) => !pair.includes("id"));
 const OLD_CHOICES = { en: "ja-en", ja: "en-ja", both: "ja-en,en-ja" }; // saved before there was a second pair
 let swapped = false;
 let twoWay = false;
@@ -80,7 +78,7 @@ function directions() {
 /** Writes every pair in the menu the way it would be translated now. */
 function showDirections() {
   [...$("direction").options].forEach((option, i) => {
-    const [from, to] = (swapped ? [...pairs[i]].reverse() : pairs[i]).map((language) => LANGUAGES[language].name);
+    const [from, to] = (swapped ? [...PAIRS[i]].reverse() : PAIRS[i]).map((language) => LANGUAGES[language].name);
     option.textContent = `${from} ${twoWay ? "↔" : "→"} ${to}`;
   });
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
@@ -88,11 +86,11 @@ function showDirections() {
 }
 
 function fillDirections() {
-  $("direction").replaceChildren(...pairs.map((pair) => new Option("", pair.join("-"))));
+  $("direction").replaceChildren(...PAIRS.map((pair) => new Option("", pair.join("-"))));
   const saved = localStorage.getItem(DIRECTION_KEY);
   const [first = "", second] = (OLD_CHOICES[saved] ?? saved ?? "").split(","); // such as "ja-en" or "ja-en,en-ja"
   const languages = first.split("-");
-  const pair = pairs.find(([a, b]) => languages.includes(a) && languages.includes(b));
+  const pair = PAIRS.find(([a, b]) => languages.includes(a) && languages.includes(b));
   if (pair) {
     $("direction").value = pair.join("-");
     swapped = pair[0] !== languages[0];
