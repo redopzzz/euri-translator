@@ -1,0 +1,136 @@
+[
+  {
+    "name": "tl-15",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "55 po yung kapal, hindi 50.",
+    "meaning": "厚さは55です。50じゃありません。",
+    "must": [
+      "(?<!\\d)55(?!\\d)|五十五",
+      "(?<!\\d)50(?!\\d)|五十(?!五)",
+      "厚",
+      "じゃ|では|でな|なく"
+    ]
+  },
+  {
+    "name": "tl-16",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "550 piraso po ang order, hindi 50.",
+    "meaning": "注文は550個です。50個じゃありません。",
+    "must": [
+      "(?<!\\d)550(?!\\d)|五百五十",
+      "(?<!\\d)50(?!\\d)|(?<!百)五十",
+      "注文|オーダー",
+      "じゃ|では|でな|なく"
+    ]
+  },
+  {
+    "name": "tl-17",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "30 piraso lang po ang dumating, hindi 13.",
+    "meaning": "届いたのは30個だけです。13個じゃありません。",
+    "must": [
+      "(?<!\\d)30(?!\\d)|(?<!\\d)三十",
+      "(?<!\\d)13(?!\\d)|十三",
+      "届|来|着",
+      "だけ|しか"
+    ]
+  },
+  {
+    "name": "tl-18",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "Ikaw na ang bagong manager. Charot!",
+    "meaning": "あなたが新しいマネージャーだよ。なんてね！",
+    "must": [
+      "マネージャ|責任者|店長|課長|部長",
+      "新し|今度|次",
+      "冗談|なんて|なーんて|嘘|うそ"
+    ]
+  },
+  {
+    "name": "tl-19",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "Tapos na po yung drawing. Pakitingnan na lang.",
+    "meaning": "図面はもうできました。見ておいてください。",
+    "must": [
+      "図面",
+      "終わ|でき|完成|完了|仕上",
+      "見|確認|目を通|チェック|ご覧"
+    ]
+  },
+  {
+    "name": "tl-20",
+    "lang": "fil",
+    "group": "New Tagalog sentences, computer voice",
+    "said": "May meeting tayo bukas ng umaga. Huwag kang male-late.",
+    "meaning": "明日の朝、会議があるよ。遅れないでね。",
+    "must": [
+      "明日|あした",
+      "朝|午前",
+      "会議|ミーティング|打ち合わせ",
+      "遅れな|遅刻し(ない|ちゃ|たら)|遅れ(ちゃ|たら|ずに)"
+    ]
+  },
+  {
+    "name": "tl-07b",
+    "lang": "fil",
+    "group": "Tagalog sentences that failed before, computer voice",
+    "said": "50 piraso po ang kailangan, hindi 15.",
+    "meaning": "必要なのは50個です。15個じゃありません。",
+    "must": [
+      "(?<!\\d)50|五十",
+      "(?<!\\d)15(?!\\d)|十五",
+      "じゃ|では|なく"
+    ]
+  },
+  {
+    "name": "tl-13",
+    "lang": "fil",
+    "group": "Tagalog sentences that failed before, computer voice",
+    "said": "Charot lang! Pero sana all may bonus.",
+    "meaning": "冗談だよ！でもボーナスもらえていいなあ。",
+    "must": [
+      "冗談|なんて|嘘|うそ",
+      "ボーナス",
+      "いいな|うらやま|羨|私も|みんな"
+    ]
+  },
+  {
+    "name": "tl-13b",
+    "lang": "fil",
+    "group": "Tagalog sentences that failed before, computer voice",
+    "said": "Charot lang! Pero sana all may bonus.",
+    "meaning": "冗談だよ！でもボーナスもらえていいなあ。",
+    "must": [
+      "冗談|なんて|嘘|うそ",
+      "ボーナス",
+      "いいな|うらやま|羨|私も|みんな"
+    ]
+  },
+  {
+    "name": "tl-14",
+    "lang": "fil",
+    "group": "Tagalog sentences that failed before, computer voice",
+    "said": "Naiintindihan mo ba? Kung hindi, uulitin ko.",
+    "meaning": "わかる？わからなかったら、もう一回言うよ。",
+    "must": [
+      "わか|分か|理解",
+      "もう|繰り返|また"
+    ]
+  },
+  {
+    "name": "tl-14b",
+    "lang": "fil",
+    "group": "Tagalog sentences that failed before, computer voice",
+    "said": "Naiintindihan mo ba? Kung hindi, uulitin ko.",
+    "meaning": "わかる？わからなかったら、もう一回言うよ。",
+    "must": [
+      "わか|分か|理解",
+      "もう|繰り返|また"
+    ]
+  }
+]
