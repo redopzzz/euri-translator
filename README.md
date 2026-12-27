@@ -4,9 +4,10 @@ Live Japanese ⇄ English, Japanese ⇄ Tagalog and Indonesian ⇄ English trans
 
 Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), Japanese and Tagalog, or Indonesian and English. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
+- **Loud here, may be wrong**: machines or other steady noise were nearly as loud as the speaker. Hold the microphone close to the person who speaks. People talking nearby are not noticed.
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
 - **Not checked**: the second check did not work for this line, for example because the daily free limit is used up. Only the quick live translation is shown.
-- **Say it again**, on both kinds of lines, shows the speaker a large もう一度お願いします (or the version in their language) so they can repeat it.
+- **Say it again**, on all these lines, shows the speaker a large もう一度お願いします (or the version in their language) so they can repeat it.
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The small sound bars above the direction menu show how loud the microphone hears you. If they do not move while someone talks, the microphone is the problem.

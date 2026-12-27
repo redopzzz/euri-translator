@@ -10,7 +10,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Live translation between Japanese and Tagalog, one direction or both, with everyday Tagalog mixed with English, its slang and its work words. Not yet checked by a Tagalog speaker.
 - Indonesian to English, English to Indonesian, or both at once, with casual Indonesian and English words mixed in. Not yet checked by an Indonesian speaker.
 - Second check of each sentence (another model takes over when the first is busy, slow or out of its free limit) for dialects and unclear words, with guesses marked.
-- Background sounds are reduced by the microphone and ignored by the second check.
+- Background sounds are ignored by the second check. Lines spoken next to loud machines are marked, and the app asks to hold the microphone closer.
 - A microphone level bar, a message when no sound arrives, and a hint when the speech does not match the direction.
 - A choice of microphone, changeable while listening, so the phone can listen while headphones are connected. On Android the voice then stays in a Bluetooth headset. When a microphone is disconnected, the app goes on with another one and says so.
 - Casual spoken Japanese and the trend words of 2026 are translated by meaning.

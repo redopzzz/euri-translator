@@ -660,9 +660,10 @@ describe("page", { concurrency: 4 }, () => {
       media.enumerateDevices = async () =>
         ["Default", ...window.connected].map((label) => ({ kind: "audioinput", label, deviceId: label === "Default" ? "default" : `id ${label}` }));
       media.getUserMedia = async ({ audio }) => {
-        const { deviceId, echoCancellation, noiseSuppression, autoGainControl } = audio;
+        const { deviceId, echoCancellation, autoGainControl } = audio;
         const id = deviceId?.exact ?? deviceId?.ideal ?? "default";
-        const processing = [echoCancellation, noiseSuppression, autoGainControl];
+        const processing = [echoCancellation, autoGainControl];
+        if (audio.noiseSuppression !== false) throw new Error("the noise filter must stay off");
         window.asked.push(`${id.replace("id ", "")}: ${new Set(processing).size > 1 ? "mixed" : processing[0] ? "call" : "plain"}`);
         const context = new AudioContext();
         const tone = new OscillatorNode(context);
@@ -764,6 +765,32 @@ describe("page", { concurrency: 4 }, () => {
     await page.getByText("Not sure").waitFor();
     await page.getByText("Say it again").click();
     assert.equal(await page.textContent("#againText"), "Could you say that again, please?");
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("marks lines spoken next to loud machines, and asks to hold the microphone closer", async (t) => {
+    const init = () => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const out = audio.createMediaStreamDestination();
+        const buffer = await audio.decodeAudioData(await (await fetch("eval/clips/loud-05-off.flac")).arrayBuffer());
+        const source = new AudioBufferSourceNode(audio, { buffer, loop: true });
+        source.connect(out);
+        source.start();
+        return out.stream;
+      };
+    };
+    const app = await open(t, { init, check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const { page } = app;
+    await app.start();
+    app.hear("en", "ja", "発音は簡単です。", "Pronunciation is easy.");
+    await waitForRows(page, 1);
+    await page.waitForTimeout(12000); // it needs 10 s of sound to judge
+    assert.equal(await page.locator(".doubt").count(), 0, "too early to judge the first line");
+    app.hear("en", "ja", "この板厚は1.6ミリです。", "This sheet is 1.6 mm thick.");
+    await page.getByText("Loud here, may be wrong").waitFor();
+    await page.getByText("It is loud here. Hold the microphone close").waitFor();
+    assert.equal(await page.locator(".unsure").count(), 1);
     assert.deepEqual(app.errors, []);
   });
 
