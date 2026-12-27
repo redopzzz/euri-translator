@@ -105,7 +105,7 @@ export class Session {
   connecting = false;
   stopped = false;
 
-  /** `on` has: row, close, voice, ready, reconnecting, fail, and optionally heard(language). */
+  /** `on` has: row, close, voice(sound, transcript), ready, reconnecting, fail, and optionally heard(language). */
   constructor(service, target, on) {
     this.service = service;
     this.target = target;
@@ -183,7 +183,7 @@ export class Session {
     }
     if (translated?.text) this.transcript.addTranslation(translated.text);
     for (const part of content.modelTurn?.parts ?? []) {
-      if (part.inlineData && this.transcript.active) this.on.voice(part.inlineData.data);
+      if (part.inlineData && this.transcript.active) this.on.voice(part.inlineData.data, this.transcript);
     }
   }
 

@@ -3,6 +3,7 @@
 
 import { Checker, Recording, Session, toBase64 } from "../live.js";
 import { Timeline } from "../voices/timeline.js";
+import { Ears, SteadyVoice, pitchOfVoice } from "../voices/pitch.js";
 import { chrF, hearingError } from "./score.js";
 
 const CHUNK_BYTES = 3200; // 100 ms
@@ -164,23 +165,43 @@ export function details(result) {
 
 const GAP_MS = 1200; // quiet between two people
 const LAST_WORDS_MS = 8000;
+const NEAR = 1.25; // a man and a woman usually differ by about 1.7
+const hertz = (value) => (value ? `${Math.round(value)} Hz` : "-");
 
 /**
  * Plays a talk between several people, one clip { name, said, person, pcm } after another, and
- * checks who the app thinks said each line. Leaves out the second check, so it does not use its limit.
+ * checks who the app thinks said each line, and how high the spoken translation is. Leaves out the second check, so it does not use its limit.
  */
 export async function measureTalk(service, clips) {
+  for (const clip of clips) {
+    const ears = new Ears();
+    for (let at = 0; at + CHUNK_BYTES <= clip.pcm.length; at += CHUNK_BYTES) ears.add(new Int16Array(clip.pcm.slice(at, at + CHUNK_BYTES).buffer), at / 32);
+    clip.pitch = ears.pitch([{ from: -Infinity, to: Infinity }]);
+  }
   const timeline = new Timeline();
   const voices = new Worker(new URL("../voices/worker.js", import.meta.url), { type: "module" });
   let problem = "";
   voices.onmessage = ({ data }) => (data.failed ? (problem = data.failed) : (timeline.pieces = data.pieces));
   const rows = new Set();
+  const ears = new Ears();
+  const steady = new SteadyVoice();
+  const spoken = new Map(); // row -> { google, app }: the voice from Google, and as the app plays it
+  const speak = (base64, { row }) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
+    steady.target = ears.speaker(row, timeline) ?? steady.target;
+    const app = steady.add(samples);
+    if (!row) return;
+    const sound = spoken.get(row) ?? spoken.set(row, { google: [], app: [] }).get(row);
+    sound.google.push(...samples);
+    sound.app.push(...app);
+  };
   let session;
   await new Promise((ready, fail) => {
     session = new Session(service, "en", {
       row: (row) => rows.add(row),
       close: (row) => row.words && timeline.measure(row.words[0], row.words.previous),
-      voice() {},
+      voice: speak,
       ready,
       reconnecting() {},
       fail,
@@ -193,6 +214,7 @@ export async function measureTalk(service, clips) {
   for (let i = 0; i * CHUNK_BYTES < sound.length; i++) {
     const chunk = sound.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
     session.send(toBase64(chunk));
+    ears.add(new Int16Array(chunk.buffer), Date.now());
     voices.postMessage({ samples: chunk.buffer, time: Date.now() });
     await sleep(started + (i + 1) * 100 - Date.now());
   }
@@ -204,9 +226,13 @@ export async function measureTalk(service, clips) {
     const likeness = clips.map(({ said }) => chrF(said, row.source));
     const { person } = clips[likeness.indexOf(Math.max(...likeness))];
     const times = row.words.map(({ time }) => ((time - started) / 1000).toFixed(1));
-    return { person, label: timeline.who(row.words), source: row.source, times };
+    const { google = [], app = [] } = spoken.get(row) ?? {};
+    const pitches = [clips.find((clip) => clip.person === person).pitch, ...[google, app].map((sound) => pitchOfVoice(Float32Array.from(sound)))];
+    return { person, pitches, label: timeline.who(row.words), source: row.source, times };
   });
   const { right, none } = matchLabels(lines);
+  const voiced = lines.filter(({ pitches }) => pitches.every(Boolean));
+  const near = (which) => voiced.filter(({ pitches }) => Math.max(pitches[0] / pitches[which], pitches[which] / pitches[0]) < NEAR).length;
   let at = 0;
   const heard = clips.map(({ name, person, pcm }) => {
     const from = at;
@@ -217,9 +243,11 @@ export async function measureTalk(service, clips) {
   return [
     `Who is speaking: ${right} of ${lines.length} lines right, ${none} without a label, ${lines.length - right - none} wrong`,
     `  text delay ${(timeline.delay / 1000).toFixed(1)} s, measured ${timeline.delays.length} times`,
+    `Voice as high as the speaker: Google ${near(1)} of ${voiced.length} lines, the app ${near(2)} of ${voiced.length}`,
     ...(problem ? [`  problem  ${problem}`] : []),
     ...heard,
     ...timeline.pieces.map(({ from, to, person }) => `  voice  ${person ?? "?"}  ${seconds(from)} to ${seconds(to)} s`),
+    ...lines.map(({ person, pitches: [own, google, app] }) => `  pitch  ${person}  speaks ${hertz(own)}, Google ${hertz(google)}, app ${hertz(app)}`),
     ...lines.map(({ person, label, source, times }) => `  line   ${person} -> ${label ?? "?"}  ${source}  [${times.join(" ")}]`),
   ].join("\n");
 }
