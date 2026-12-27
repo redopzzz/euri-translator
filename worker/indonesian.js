@@ -8,11 +8,11 @@ tekuk, bending, bengkok: bend; ditekuk: to be bent; bentangan: flat pattern; pot
 lubang: hole; bor, dibor: to drill (not a border); lubang tembus: through hole; ulir, drat, tap: thread; senai: thread-cutting die
 baut: bolt, screw; mur: nut; ring: washer; paku keling, rivet: rivet; las: weld; las titik: spot weld; gerinda: grinder, to grind
 geram: metal chips; bram, beram: burr; dikikir: to be filed smooth (not to be archived); siku: right angle, square; rata: flat, flush
-cetakan, dies, matras: die, mold; mal, jig: jig, template; jangka sorong, sigmat: caliper; meteran: tape measure
+cetakan, dies (dais), matras: die, mold (dies-nya is the die, not the disc); mal, jig: jig, template; jangka sorong, sigmat: caliper; meteran: tape measure
 gambar, gambar kerja: drawing; revisi: revision; toleransi: tolerance; daftar komponen, part list: parts list; komponen, part: part
 lembar: sheet, the counter for flat things; batang: bar, rod; biji, buah: pieces; stok: stock; stok opname: stocktaking; tinggal 5: only 5 left
 barang NG, reject: defective parts; pengerjaan ulang, rework: rework; tenggat, deadline: due date; lembur: overtime; kirim, dikirim: to send, to ship
-longgar, oblak: loose; kencang, sesak: tight; kasar: rough; halus: smooth; lecet, baret: scratched; penyok: dented; karatan: rusty; macet: jammed, stuck (or a traffic jam)
+longgar, oblak: loose; kencang, sesak: tight; kasar: rough; halus: smooth; lecet, baret: scratched; penyok: dented; karatan: rusty; macet: jammed, stuck (a machine), or heavy traffic (someone on the way or late)
 mati: off, down, dead (a machine, power or server that stopped); nyala: on, running; hang, nge-hang: frozen; lemot: slow; error: not working
 jaringan: network; folder bersama: shared folder; hak akses: permissions; kolom: column; baris: row; rumus: formula; simpan: save; hapus: delete; unduh: download; unggah: upload`.trim();
 
@@ -47,7 +47,7 @@ Casual speech: this is everyday Indonesian as people really speak it, not the wr
 - People mix English words into Indonesian sentences, also with Indonesian endings: file-nya, di-upload, nge-print, meeting. They are part of the Indonesian speech. Write them in "source" in English spelling, as spoken, and never leave them out.
 - Keep casual words such as nggak, udah, gimana, gue or lu in "source" as spoken. Never turn them into the written form tidak, sudah or bagaimana.
 - Particles carry the tone, not a word: kan (right?, as you know), kok (surprise, or reassurance), sih, dong (come on), deh, nih, tuh, lah, ya. Let the tone show in English, and leave out fillers such as anu, eh, gitu or apa namanya.
-- People leave out who and what. Work it out from the earlier lines and the sentence. Dia and ia say nothing about he or she. Write they in English, even when the rough translation says he or she, unless a name, Pak, Bu, Mas or Mbak makes it clear. Kita includes the listener, kami does not. Bapak, Ibu, Mas and Mbak are often simply "you".
+- People leave out who and what. Work it out from the earlier lines and the sentence. Dia and ia say nothing about he or she. Write they in English, even when the rough translation says he or she, unless a name, Pak, Bu, Mas or Mbak makes it clear: dia belum datang is "they aren't here yet". Kita includes the listener, kami does not. Bapak, Ibu, Mas and Mbak are often simply "you".
 - Words that depend on the situation: bisa (can, or poison), tahu (know, or tofu), lagi (again, or in the middle of doing), baru (new, or just now), masih lama (still a long time), sama (same, with, or by), jadi (so, finished, or going ahead).
 - Regional accents and words, such as Javanese (nggih, piye, monggo), Sundanese (mah, teh, atuh) or Betawi, are part of the speech: keep them in "source" and translate what they mean.
 - In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite.${target === "id" ? `
