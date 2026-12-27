@@ -202,6 +202,74 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("hides the controls and brings them back, and still shows the microphone, news and the newest line", async (t) => {
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const { page } = app;
+    assert.equal(await page.isVisible("#panel"), false, "nothing to make room for yet");
+    await app.start();
+    const long = "This is a long line that fills the screen, so that older lines have to scroll away. ".repeat(3);
+    for (let count = 1; count <= 3; count++) {
+      app.hear("en", "ja", "これは長い文章の例です。", long);
+      await waitForRows(page, count);
+      await page.waitForTimeout(2200);
+    }
+    const look = () =>
+      page.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const log = document.getElementById("log");
+        const { x, y, width, height } = box("#panel");
+        const status = document.getElementById("status");
+        return {
+          text: box("#log").width * box("#log").height,
+          atEnd: log.scrollHeight - log.scrollTop - log.clientHeight < 5,
+          wide: document.documentElement.scrollWidth > innerWidth,
+          handle: width >= 44 && height >= 44 && document.elementFromPoint(x + width / 2, y + height / 2)?.id === "panel",
+          bars: box("#level").width === 58 && box("#level").bottom <= innerHeight,
+          news: status.offsetHeight > 15 && document.elementFromPoint(box("#status").x + 5, box("#status").y + 5)?.id === "status",
+        };
+      });
+    for (const [width, height, gain] of [[375, 667, 1.4], [667, 375, 1.6], [1280, 800, 1.2]]) {
+      const where = `${width} x ${height}`;
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      const before = await look();
+      await page.focus("#panel");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(400);
+      const after = await look();
+      assert.ok(after.text > before.text * gain, `${after.text / before.text} times the room, ${where}`);
+      for (const { atEnd, wide, handle, bars } of [before, after]) assert.deepEqual([atEnd, wide, handle, bars], [true, false, true, true], where);
+      for (const id of ["start", "voice", "names", "direction", "signOut"]) assert.equal(await page.isVisible(`#${id}`), false, `${id}, ${where}`);
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#controls, header"))), false, "hidden buttons are skipped");
+
+      app.hear("en", "en", "Hello there.", "Hello there.");
+      await app.status("Hearing English");
+      await page.evaluate(() => (document.getElementById("update").hidden = false));
+      assert.ok((await look()).news, `news is readable, ${where}`);
+      const covered = await page.evaluate(() => {
+        const [line, news] = [".row:last-child .translation", "#status"].map((selector) => document.querySelector(selector).getBoundingClientRect());
+        return line.bottom > news.top;
+      });
+      assert.equal(covered, false, `news does not cover the newest line, ${where}`);
+      assert.ok(await page.locator("#refresh").click({ trial: true }).then(() => true), "the new-version notice is in reach");
+      await page.evaluate(() => (document.getElementById("update").hidden = true));
+
+      app.hear("en", "ja", "はい。", "Yes.");
+      await app.status("Listening for Japanese");
+      await page.waitForTimeout(2200);
+      await page.click("#panel");
+      await page.waitForTimeout(400);
+      const back = await look();
+      assert.deepEqual([back.text, back.atEnd], [before.text, true], where);
+    }
+    await page.click("#panel");
+    await page.evaluate(() => document.getElementById("signOut").click());
+    assert.ok(await page.isVisible("#login"));
+    assert.equal(await page.getAttribute("#panel", "aria-expanded"), "true", "the next sign-in starts with the controls");
+    assert.deepEqual(app.errors, []);
+  });
+
   test("saves names on the device and uses them for the second check at once", async (t) => {
     const checks = [];
     const app = await open(t, { check: (body) => (checks.push(body), {}) });

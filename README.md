@@ -10,6 +10,7 @@ Open **https://redopzzz.github.io/euri-translator/**, enter your access code, pr
 - **A new version is ready**: press **Refresh**. This clears the lines on the screen.
 - Background sounds such as music, traffic or machines are mostly ignored. Other people talking nearby are still voices, so keep the phone close to the speaker. On iPhone, while listening, you can also try **Control Center → Controls → Voice Isolation**.
 - The small sound bars above the direction menu show how loud the microphone hears you. If they do not move while someone talks, the microphone is the problem.
+- The small arrow above the direction menu hides the buttons, so only the translation shows. The sound bars stay while the app is listening. Press the arrow again to bring the buttons back.
 - **Names**: list the people you often mention, one per line, such as `長谷川, はせさん = Hasegawa` (short names after a comma), so the second check recognizes them and spells them right. The live text may first show a wrong name. The list is saved only on that device, not in this public repository, and is sent with the speech while translating.
 - **Person 1, Person 2 …** above a line shows who is speaking, once a second voice is heard. Tap the label to save that voice with a name, so it is recognized next time, or to delete it. In noise, or for very short answers, a line may have no label, and a label can be wrong. Ask people before saving their voice.
 - A laugh is shown as (笑) and crying as (泣), once the second check has heard it. The live text may first show a word such as そうそう.

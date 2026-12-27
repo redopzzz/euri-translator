@@ -36,6 +36,7 @@ function signOut(message) {
   voices = null;
   rows = [];
   $("empty").hidden = false;
+  showPanel(true);
   showScreen(message);
 }
 
@@ -301,6 +302,9 @@ function play(samples) {
 
 function setStatus(text) {
   $("status").textContent = text;
+  // With the panel at the side hidden, only news is shown in words. The sound bars show the rest.
+  $("status").classList.toggle("news", Boolean(text) && !text.startsWith("Listening"));
+  stayAtEnd(); // the news may take some room
 }
 
 function setButton() {
@@ -478,6 +482,31 @@ $("voice").addEventListener("click", () => {
   $("voice").textContent = VOICE_MODES[voiceMode];
   $("voice").setAttribute("aria-pressed", voiceMode !== "off");
 });
+
+/* ---------- Hiding the controls ---------- */
+
+/** Slides the controls away, so that only the translation shows, or back. The handle and the sound bars stay. */
+function showPanel(shown) {
+  $("app").classList.toggle("bare", !shown);
+  $("controls").inert = !shown;
+  document.querySelector("header").inert = !shown;
+  $("panel").setAttribute("aria-expanded", shown);
+  $("panel").setAttribute("aria-label", shown ? "Hide the controls" : "Show the controls");
+}
+$("panel").addEventListener("click", () => showPanel($("app").classList.contains("bare")));
+
+// Keeps the newest line in sight while the space for the text changes.
+let atEnd = true;
+let logHeight = 0;
+$("log").addEventListener("scroll", () => {
+  const { scrollHeight, scrollTop, clientHeight } = $("log");
+  if (clientHeight === logHeight) atEnd = scrollHeight - scrollTop - clientHeight < 120;
+});
+function stayAtEnd() {
+  logHeight = $("log").clientHeight;
+  if (atEnd) $("log").scrollTop = $("log").scrollHeight;
+}
+new ResizeObserver(stayAtEnd).observe($("log"));
 
 fillDirections();
 showScreen();

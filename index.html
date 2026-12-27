@@ -40,18 +40,23 @@
       <div class="hearing">
         <meter id="level" aria-label="Microphone level" max="1"></meter>
         <p id="status" role="status"></p>
+        <button id="panel" type="button" aria-controls="controls" aria-expanded="true" aria-label="Hide the controls"></button>
       </div>
-      <div class="direction">
-        <select id="direction" aria-label="Translation direction"></select>
-        <button id="swap" type="button" aria-label="Swap the languages"></button>
-        <button id="twoWay" type="button" role="switch" aria-checked="false">Two-way</button>
+      <div id="controls">
+        <div>
+          <div class="direction">
+            <select id="direction" aria-label="Translation direction"></select>
+            <button id="swap" type="button" aria-label="Swap the languages"></button>
+            <button id="twoWay" type="button" role="switch" aria-checked="false">Two-way</button>
+          </div>
+          <div class="buttons">
+            <button id="voice" type="button" aria-pressed="false">Voice off</button>
+            <button id="start" type="button">Start</button>
+            <button id="names" type="button">Names</button>
+          </div>
+          <p class="maker">Made by John Garabiles</p>
+        </div>
       </div>
-      <div class="buttons">
-        <button id="voice" type="button" aria-pressed="false">Voice off</button>
-        <button id="start" type="button">Start</button>
-        <button id="names" type="button">Names</button>
-      </div>
-      <p class="maker">Made by John Garabiles</p>
     </footer>
     <dialog id="againBox" aria-labelledby="againText">
       <p id="againText"></p>
