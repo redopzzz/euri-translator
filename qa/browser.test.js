@@ -115,6 +115,9 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
 const waitForRows = (page, count) =>
   page.waitForFunction((want) => document.querySelectorAll(".row").length === want, count);
 
+/** The direction as the menu shows it. */
+const chosen = (page) => page.locator("#direction option:checked").textContent();
+
 describe("page", { concurrency: 4 }, () => {
   for (const screen of Object.keys(SCREENS)) {
     test(`signs in, translates, marks guesses and signs out (${screen})`, async (t) => {
@@ -182,7 +185,7 @@ describe("page", { concurrency: 4 }, () => {
           const levels = [getComputedStyle(lines[0]).color, getComputedStyle(document.body).backgroundColor].map(light).sort((a, b) => b - a);
           const [older, newest] = lines.map((line) => parseFloat(getComputedStyle(line).fontSize));
           // What a finger would hit in the middle of each button.
-          const covered = ["start", "voice", "names", "direction", "signOut"].filter((id) => {
+          const covered = ["start", "voice", "names", "direction", "swap", "twoWay", "signOut"].filter((id) => {
             const { x, y, width, height } = document.getElementById(id).getBoundingClientRect();
             return height < 44 || document.elementFromPoint(x + width / 2, y + height / 2)?.id !== id;
           });
@@ -385,7 +388,7 @@ describe("page", { concurrency: 4 }, () => {
     let guess = false;
     const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: guess ? `[[${live}]]` : live }) });
     const { page } = app;
-    await page.selectOption("#direction", "en-ja");
+    await page.click("#swap");
     await app.start();
     app.hear("ja", "en", "Good morning.", "おはよう。");
     await waitForRows(page, 1);
@@ -432,18 +435,18 @@ describe("page", { concurrency: 4 }, () => {
   test("starts with Japanese to English, switches while listening and remembers it", async (t) => {
     const app = await open(t);
     const { page } = app;
-    assert.equal(await page.inputValue("#direction"), "ja-en");
+    assert.equal(await chosen(page), "Japanese → English");
     await app.start();
     assert.deepEqual(app.passes, ["en"]);
     app.hear("en", "en", "Hello there.", "Hello there.");
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".row").count(), 0, "the other language is ignored");
     await app.status("Hearing English. Change the direction");
-    await page.selectOption("#direction", "ja-en,en-ja");
+    await page.click("#twoWay");
     await app.status("Listening");
     assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"]);
     await page.reload();
-    assert.equal(await page.inputValue("#direction"), "ja-en,en-ja");
+    assert.equal(await chosen(page), "Japanese ↔ English");
     assert.deepEqual(app.errors, []);
   });
 
@@ -452,7 +455,9 @@ describe("page", { concurrency: 4 }, () => {
     const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
     const app = await open(t, { check });
     const { page } = app;
-    await page.selectOption("#direction", { label: "Tagalog → Japanese" });
+    await page.selectOption("#direction", { label: "Japanese → Tagalog" });
+    await page.click("#swap");
+    assert.equal(await chosen(page), "Tagalog → Japanese");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(wide, false, "nothing is cut off at the side");
     await app.start();
@@ -467,7 +472,7 @@ describe("page", { concurrency: 4 }, () => {
     app.hear("ja", "ja", "はい。", "はい。");
     await app.status("Hearing Japanese. Change the direction");
 
-    await page.selectOption("#direction", { label: "Japanese ⇄ Tagalog" });
+    await page.click("#twoWay");
     await app.status("Listening…");
     assert.deepEqual(app.passes.slice(1).sort(), ["fil", "ja"]);
     app.hear("fil", "ja", "はい、しました。", "Opo, na-check ko na.");
@@ -477,11 +482,51 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
-  test("keeps the direction that was chosen before there were pairs", async (t) => {
-    const app = await open(t, { init: () => localStorage.setItem("translator-direction", "ja") });
-    assert.equal(await app.page.inputValue("#direction"), "en-ja");
+  test("lists each pair once, and turns the direction around while listening", async (t) => {
+    const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
+    const { page } = app;
+    const menu = () => page.locator("#direction option").allTextContents();
+    assert.deepEqual(await menu(), ["Japanese → English", "Japanese → Tagalog"]);
     await app.start();
-    assert.deepEqual(app.passes, ["ja"]);
+    app.hear("en", "ja", "おはよう。", "Good morning.");
+    await waitForRows(page, 1);
+    await page.click("#swap");
+    assert.deepEqual(await menu(), ["English → Japanese", "Tagalog → Japanese"]);
+    await app.status("Listening for English");
+    assert.deepEqual(app.passes, ["en", "ja"]);
+    app.hear("ja", "en", "Good morning.", "おはよう。");
+    await waitForRows(page, 2); // the line from before stays
+
+    await page.click("#twoWay");
+    assert.deepEqual(await menu(), ["English ↔ Japanese", "Tagalog ↔ Japanese"]);
+    assert.ok(await page.isDisabled("#swap"), "nothing to turn around");
+    await app.status("Listening…");
+    assert.deepEqual(app.passes.slice(2).sort(), ["en", "ja"]);
+    await page.click("#twoWay");
+    await app.status("Listening for English");
+    assert.equal(await chosen(page), "English → Japanese", "the direction from before comes back");
+    await page.reload();
+    assert.equal(await chosen(page), "English → Japanese");
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("keeps the direction that was saved by earlier versions", async (t) => {
+    const app = await open(t, { init: () => sessionStorage.getItem("set") || localStorage.setItem("translator-direction", "ja") });
+    const { page } = app;
+    assert.equal(await chosen(page), "English → Japanese");
+    await page.evaluate(() => sessionStorage.setItem("set", "1"));
+    const saved = {
+      en: "Japanese → English",
+      both: "Japanese ↔ English",
+      "fil-ja": "Tagalog → Japanese",
+      "ja-fil,fil-ja": "Japanese ↔ Tagalog",
+      "xx-yy": "Japanese → English",
+    };
+    for (const [value, shown] of Object.entries(saved)) {
+      await page.evaluate((text) => localStorage.setItem("translator-direction", text), value);
+      await page.reload();
+      assert.equal(await chosen(page), shown, value);
+    }
     assert.deepEqual(app.errors, []);
   });
 
