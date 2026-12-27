@@ -23,7 +23,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Sign-in with a personal access code.
 - A look of its own: a logo, indigo with a Japanese wave pattern, light and dark. The translation stays on a plain background and the newest line is the largest.
 - The controls can be hidden, so that only the translation shows.
-- The name of the maker is shown at the bottom of the page.
+- The logo shows who made the app when it is pressed.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
 - Automatic code and browser tests on every pull request.
 - Clear instructions when the microphone is blocked or the browser does not ask for it.
