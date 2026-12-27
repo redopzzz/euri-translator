@@ -124,13 +124,28 @@ describe("page", { concurrency: 4 }, () => {
       const checked = { source: "この[[電車]]、混んどるなあ。", translation: "This [[train]] is crowded." };
       const app = await open(t, { screen, signedIn: false, check: () => checked });
       const { page } = app;
-      const maker = () => page.locator(".maker:visible").allTextContents();
-      assert.deepEqual(await maker(), ["Made by John Garabiles"]);
+      /** The maker's name is not on the page itself, only on a card behind the logo. */
+      const findMaker = async (count) => {
+        const maker = page.getByText("Made by");
+        assert.equal(await maker.isVisible(), false);
+        const logos = page.locator(".logo:visible");
+        assert.equal(await logos.count(), count);
+        for (const logo of await logos.all()) {
+          await logo.click();
+          assert.equal(await maker.textContent(), "Made by John Garabiles");
+          assert.ok(await maker.isVisible());
+          await page.click("#makerClose");
+          assert.equal(await maker.isVisible(), false);
+        }
+      };
+      await findMaker(1);
       await page.fill("#code", "wrong");
-      await page.click("#login button");
+      await page.click("#login button[type=submit]");
       await page.getByText("not valid").waitFor();
       await page.fill("#code", CODE);
-      await page.click("#login button");
+      await page.click("#login button[type=submit]");
+      await page.locator("#app").waitFor();
+      await findMaker(2); // the small and the big logo
       await app.start();
       app.hear("en", "ja", "このでんしゃ、混んどるなあ。", "This is crowded.");
       await page.locator(".guess", { hasText: "train" }).waitFor();
@@ -144,7 +159,7 @@ describe("page", { concurrency: 4 }, () => {
       assert.ok(app.sound() > 0, "sound reaches the live model");
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       assert.equal(wide, false, "nothing is cut off at the side");
-      assert.deepEqual(await maker(), ["Made by John Garabiles"]);
+      await findMaker(1);
       await page.click("#start");
       assert.equal(await page.textContent("#start"), "Start");
       await page.click("#signOut");

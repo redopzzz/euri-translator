@@ -43,7 +43,7 @@ function signOut(message) {
 $("login").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!SERVICE_URL) return;
-  const button = $("login").querySelector("button");
+  const button = $("login").querySelector("[type=submit]");
   button.disabled = true;
   $("loginError").textContent = "";
   try {
@@ -602,6 +602,11 @@ $("voice").addEventListener("click", () => {
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
 });
+
+/* ---------- Who made this ---------- */
+
+for (const logo of document.querySelectorAll(".logo")) logo.addEventListener("click", () => $("maker").showModal());
+$("makerClose").addEventListener("click", () => $("maker").close());
 
 /* ---------- Hiding the controls ---------- */
 

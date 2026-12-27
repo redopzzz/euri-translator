@@ -42,7 +42,7 @@ button:disabled { opacity: .6; cursor: default; }
 
 /* Waves under a layer of indigo, --from at the top and --to at the bottom. */
 /* :is() keeps the rest working in browsers without :has(). */
-:is(#login, footer, #app:has(#empty:not([hidden]))) {
+:is(#login, footer, #maker, #app:has(#empty:not([hidden]))) {
   color-scheme: dark;
   color: var(--ink);
   background:
@@ -60,12 +60,15 @@ button:disabled { opacity: .6; cursor: default; }
   gap: .75rem;
   padding: 2rem 1.25rem;
 }
-#login img { justify-self: center; }
+/* The logo is also a button: it shows who made the app. */
+.logo { min-height: 0; border: 0; border-radius: 12px; padding: 0; line-height: 0; }
+#login .logo { justify-self: center; }
+header .logo { padding: 5px; margin: 0 -5px; }
 #login h1 { margin: 0 0 1rem; font-size: 1.75rem; letter-spacing: -.02em; text-align: center; }
 #login input { border-color: #7f97bf; background: var(--indigo); }
 #loginError { margin: 0; min-height: 1.5em; }
 #namesSave, #personSave { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-#login button, #start { background: #fff; border-color: #fff; color: var(--indigo); font-weight: 700; }
+#login [type="submit"], #start { background: #fff; border-color: #fff; color: var(--indigo); font-weight: 700; }
 
 #app { height: 100dvh; display: flex; flex-direction: column; }
 header {
@@ -85,7 +88,9 @@ header span { white-space: nowrap; }
 
 /* Before the first line: the logo and what to do. */
 #empty { min-height: 100%; margin: 0; padding: 1rem 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; text-align: center; }
-#empty img { flex: 0 1 auto; min-height: 0; width: min(80%, 19rem); height: auto; margin-bottom: 1.5rem; }
+#empty .logo { width: min(80%, 19rem); margin-bottom: 1.5rem; }
+#empty img { width: 100%; height: auto; max-height: 34vh; }
+@media (max-height: 500px) { #empty img { max-height: 24vh; } #empty .logo { margin-bottom: .5rem; } }
 #empty strong { font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.25rem); line-height: 1.2; letter-spacing: -.02em; }
 #app:has(#empty:not([hidden])) footer { background: none; }
 
@@ -116,7 +121,6 @@ footer {
   padding: .5rem 1.25rem calc(.5rem + env(safe-area-inset-bottom));
   border-radius: 24px 24px 0 0;
 }
-.maker { margin: 0; color: var(--soft); font-size: .8125rem; text-align: center; }
 .hearing { position: relative; display: flex; align-items: center; justify-content: center; gap: .75rem; min-height: 2.25rem; padding-inline: 2.5rem; }
 /* The handle that hides the controls. It stays when they are hidden. */
 #panel { --icon: url("look/chevron.svg"); position: absolute; inset: 50% -.625rem auto auto; display: grid; place-items: center; width: 48px; margin-top: -24px; padding: 0; border: 0; }
@@ -125,9 +129,9 @@ footer {
 #app:not(.on, .bare):has(#empty:not([hidden])) #panel { display: none; } /* nothing to make room for yet */
 
 #controls { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .25s, visibility .25s; }
-#controls > div { display: grid; gap: .75rem; min-height: 0; overflow: hidden; margin: 0 -1.25rem; padding: .5rem 1.25rem 0; }
+#controls > div { display: grid; gap: .75rem; min-height: 0; overflow: hidden; margin: 0 -1.25rem; padding: .5rem 1.25rem .5rem; } /* room for the ring around Stop */
 .bare #controls { grid-template-rows: 0fr; visibility: hidden; }
-.bare #controls > div { padding-top: 0; }
+.bare #controls > div { padding-block: 0; }
 .bare header { display: none; }
 .bare #log { padding-top: env(safe-area-inset-top); }
 
@@ -184,7 +188,7 @@ footer {
   /* Here the controls keep their height and slide to the side, so the handle stays at the same level. */
   #controls { width: calc(var(--side) - 2rem); transition: translate .25s, visibility .25s; }
   .bare #controls { grid-template-rows: 1fr; translate: -110% 0; }
-  .bare #controls > div { padding-top: .5rem; }
+  .bare #controls > div { padding-block: .5rem; }
   .bare .hearing { flex-direction: column; justify-content: end; gap: 0; padding: 0; margin-inline: -1rem; }
   .bare #panel { position: static; margin: 0; }
   .bare #panel::before { rotate: -90deg; }
@@ -224,9 +228,16 @@ footer {
 #againHelp { color: var(--soft); }
 #againBox button { width: 100%; }
 
+#maker { width: min(20rem, calc(100vw - 2rem)); border: 0; border-radius: 24px; padding: 2.25rem 1.25rem 1.25rem; text-align: center; }
+#maker::backdrop { background: rgb(0 0 0 / .5); }
+#maker p { margin: 1.25rem 0 1.5rem; font-size: 1.125rem; font-weight: 600; }
+#maker button { width: 100%; border-color: #7f97bf; background: var(--indigo); }
+#maker[open] img { animation: wave 1.2s ease-in-out; }
+@keyframes wave { 25% { transform: translateY(-8px) rotate(-5deg); } 60% { transform: translateY(5px) rotate(4deg); } }
+
 #update { position: fixed; z-index: 1; inset: calc(.5rem + env(safe-area-inset-top)) .75rem auto; display: flex; align-items: center; justify-content: space-between; gap: .75rem; max-width: 30rem; margin: 0 auto; padding: .5rem .5rem .5rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / .2); }
 
-@media (prefers-reduced-motion: reduce) { #app, #controls, #panel::before { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #app, #controls, #panel::before { transition: none !important; } #maker img { animation: none !important; } }
 
 #eval { max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
 #eval a { color: inherit; }

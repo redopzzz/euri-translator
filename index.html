@@ -17,23 +17,22 @@
     <button id="refresh" type="button">Refresh</button>
   </div>
   <form id="login" hidden>
-    <img src="look/mark.svg" alt="" width="186" height="120">
+    <button class="logo" type="button" aria-label="About this app"><img src="look/mark.svg" alt="" width="186" height="120"></button>
     <h1>euri-translator</h1>
     <label for="code">Access code</label>
     <input id="code" type="password" autocomplete="current-password" required>
     <button type="submit">Sign in</button>
     <p id="loginError" role="alert"></p>
-    <p class="maker">Made by John Garabiles</p>
   </form>
 
   <div id="app" hidden>
     <header>
-      <img src="look/icon.svg" alt="" width="34" height="34">
+      <button class="logo" type="button" aria-label="About this app"><img src="look/icon.svg" alt="" width="34" height="34"></button>
       <span>euri-translator</span>
       <button id="signOut" type="button">Sign out</button>
     </header>
     <main id="log">
-      <p id="empty"><img src="look/mark.svg" alt="" width="310" height="200"><strong>Press Start, then speak.</strong><span lang="ja">「Start」を押して、話してください。</span><span lang="fil">Pindutin ang Start, tapos magsalita.</span></p>
+      <p id="empty"><button class="logo" type="button" aria-label="About this app"><img src="look/mark.svg" alt="" width="310" height="200"></button><strong>Press Start, then speak.</strong><span lang="ja">「Start」を押して、話してください。</span><span lang="fil">Pindutin ang Start, tapos magsalita.</span></p>
       <div id="rows" aria-live="polite"></div>
     </main>
     <footer>
@@ -55,7 +54,6 @@
             <button id="start" type="button">Start</button>
             <button id="names" type="button">Names</button>
           </div>
-          <p class="maker">Made by John Garabiles</p>
         </div>
       </div>
     </footer>
@@ -96,6 +94,11 @@
       </div>
     </dialog>
   </div>
+  <dialog id="maker" aria-labelledby="madeBy">
+    <img src="look/mark.svg" alt="" width="186" height="120">
+    <p id="madeBy">Made by John Garabiles</p>
+    <button id="makerClose" type="button">Close</button>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>
