@@ -4,7 +4,7 @@ import { SERVICE_URL } from "../config.js";
 import { details, summary } from "./measure.js";
 
 const RATE = 16000;
-const NOISY = ["ja-1530", "ja-1596", "en-1562"]; // played a second time with noise
+const NOISY = ["ja-1530", "ja-1596", "en-1562", "id-casual-04", "id-work-03", "en-id-02"]; // played a second time with noise
 const SPEECH_TO_NOISE = 2; // speech is twice as strong as the noise (6 dB): a loud street or café
 
 const $ = (id) => document.getElementById(id);
