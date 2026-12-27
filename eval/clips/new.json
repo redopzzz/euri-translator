@@ -139,5 +139,57 @@
       "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
       "need|have to|must|has to"
     ]
+  },
+  {
+    "name": "new-13",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "パンチは買わなくていいけど、ダイは買わないとダメ。",
+    "meaning": "You don't need to buy the punch, but you have to buy the die.",
+    "must": [
+      "buy|purchas",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "\\bdies?\\b",
+      "need|have to|must|has to"
+    ]
+  },
+  {
+    "name": "new-14",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "この穴、5ミリじゃなくて6ミリに変えてください。",
+    "meaning": "Please change this hole to 6 mm, not 5 mm.",
+    "must": [
+      "\\b(6|six)\\b",
+      "\\b(5|five)\\b",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b|instead|rather|from",
+      "chang|mak"
+    ]
+  },
+  {
+    "name": "new-15",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "今日中に出荷しないといけないので、検査を先にやって。",
+    "meaning": "It has to ship today, so do the inspection first.",
+    "must": [
+      "ship|sen[dt]",
+      "today|end of the day",
+      "have to|has to|must|need",
+      "inspect|check",
+      "first"
+    ]
+  },
+  {
+    "name": "new-16",
+    "lang": "ja",
+    "group": "New work sentences",
+    "said": "ルーターを再起動したら、ネットがつながりました。",
+    "meaning": "After I restarted the router, the internet connected.",
+    "must": [
+      "router",
+      "restart|reboot",
+      "connect|working|back|online"
+    ]
   }
 ]

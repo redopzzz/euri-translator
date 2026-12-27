@@ -140,17 +140,18 @@ test("knows Japanese slang when translating from Japanese, and leaves the list o
   for (const line of SLANG.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
 
-test("a trial adds work words, care with numbers and how this person talks; a normal check does not", async (t) => {
+test("every check knows work words and takes care with numbers; how this person talks is only in a trial", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "バカ穴", translation: "Clearance hole" }));
   const style = "バカ穴でいいっすわ";
   await call("johns-long-access-code", { ...row, style }, env, "/check");
   await call("johns-long-access-code", { ...row, style, trial: true }, env, "/check");
   const [normal, trial] = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body));
   const all = (body) => JSON.stringify(body);
-  for (const text of ["clearance hole", "missed \\\"not\\\"", style]) {
-    assert.ok(all(trial).includes(text), text);
-    assert.ok(!all(normal).includes(text), text);
+  for (const text of ["clearance hole", "missed \\\"not\\\""]) {
+    assert.ok(all(normal).includes(text), text);
   }
+  assert.ok(all(trial).includes(style));
+  assert.ok(!all(normal).includes(style));
   assert.equal((await call("johns-long-access-code", { ...row, style: "x".repeat(1001) }, env, "/check")).status, 400);
   for (const line of WORK.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
