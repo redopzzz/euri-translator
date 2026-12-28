@@ -9,7 +9,6 @@ const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
-const TRY_VOICES = new URLSearchParams(location.search).has("voices"); // a last test with Google before everybody gets them
 const $ = (id) => document.getElementById(id);
 
 let audio = null; // AudioContext, a new one for each opened microphone
@@ -499,7 +498,8 @@ function play(samples) {
 function connectVoices(run) {
   for (const session of run.sessions) {
     session.spoken?.stop();
-    const wanted = TRY_VOICES && voiceOn && voices?.worker && canSpeak(session.direction);
+    // Two-way would need four more, and Google then refuses some for a while.
+    const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
     session.spoken = wanted ? new Spoken(run.service, session.direction, play) : null;
   }
 }
@@ -704,12 +704,14 @@ $("twoWay").addEventListener("click", () => {
   changeDirection();
 });
 $("signOut").addEventListener("click", () => signOut());
-$("voice").addEventListener("click", () => setVoice(!voiceOn));
+$("voice").addEventListener("click", () => {
+  setVoice(!voiceOn);
+  if (running?.connect) connectVoices(running);
+});
 function setVoice(on) {
   voiceOn = on;
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
-  if (running?.connect) connectVoices(running);
 }
 
 /* ---------- Face to face ---------- */
