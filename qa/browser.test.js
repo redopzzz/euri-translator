@@ -439,7 +439,7 @@ describe("page", { concurrency: 4 }, () => {
         return start.apply(this, args);
       };
     };
-    const app = await open(t, { init, path: "?voices" });
+    const app = await open(t, { init });
     const { page } = app;
     await app.start();
     assert.deepEqual(app.passes, ["en"], "no more connections while the voice is off");
@@ -488,6 +488,12 @@ describe("page", { concurrency: 4 }, () => {
     await page.click("#voice");
     await page.waitForTimeout(500);
     assert.equal(app.passes.at(-1), "fil", "other languages keep today's voice");
+    await page.selectOption("#direction", { label: "Japanese → English" });
+    await page.waitForTimeout(500);
+    assert.deepEqual(app.passes.slice(-3).toSorted(), names.toSorted());
+    await page.click("#twoWay");
+    await page.waitForTimeout(500);
+    assert.deepEqual(app.passes.slice(-2).toSorted(), ["en", "ja"], "Two-way keeps today's voice");
     assert.deepEqual(app.errors, []);
   });
 
