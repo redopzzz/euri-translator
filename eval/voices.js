@@ -16,19 +16,26 @@ const TALKS = [
 ];
 const BEGINNINGS = ["ja-1530", "ja-1596", "ja-1619"];
 
+const GAP_MS = 3000; // quiet between two people
+const QUICK_MS = 600;
+const SETS = ["work", "clips", "casual", "everyday"]; // for the comparison of mistakes
+
 const $ = (id) => document.getElementById(id);
 const code = localStorage.getItem("translator-code");
-const buttons = ["samples", "talk", "repeat"];
+const buttons = ["samples", "talk", "quick", "repeat", "mistakes"];
 const label = (voice) => voice ?? "today's model";
 
-async function load(name) {
+async function load(name, clip) {
   const file = await (await fetch(`clips/${name}.flac`)).arrayBuffer();
   const samples = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(file)).getChannelData(0);
-  return { name, lang: name.startsWith("en") ? "en" : "ja", pcm: new Uint8Array(Int16Array.from(samples, (sample) => sample * 32767).buffer) };
+  return { name, lang: name.startsWith("en") ? "en" : "ja", ...clip, pcm: new Uint8Array(Int16Array.from(samples, (sample) => sample * 32767).buffer) };
 }
 
-/** Plays `clips` through one connection for each voice, all at the same time. Returns [voice, result] pairs. */
-function ask(voices, clips) {
+/**
+ * Plays `clips` through one connection for each voice, all at the same time. Returns [voice, result] pairs.
+ * `options` are { gap } or { score, guided }, see voices-worker.js.
+ */
+function ask(voices, clips, options = { gap: GAP_MS }) {
   return Promise.all(voices.map((voice) => new Promise((done) => {
     const worker = new Worker("voices-worker.js", { type: "module" });
     const finish = (result) => {
@@ -37,7 +44,7 @@ function ask(voices, clips) {
     };
     worker.onerror = () => finish({ failed: "the test could not run in this browser" });
     worker.onmessage = ({ data }) => finish(data);
-    worker.postMessage({ url: SERVICE_URL, code, voice, clips });
+    worker.postMessage({ url: SERVICE_URL, code, voice, clips, ...options });
   })));
 }
 
@@ -90,18 +97,37 @@ const actions = {
       }
     }
   },
-  async talk() {
+  async talk(gap = GAP_MS) {
+    window.runs = []; // the whole answers, to look into from the browser's console
     for (const talk of TALKS) {
-      const clips = await Promise.all(talk.map(load));
-      for (const result of await ask(COMPARED, clips)) {
+      const clips = await Promise.all(talk.map((name) => load(name)));
+      const results = await ask(COMPARED, clips, { gap });
+      window.runs.push(results);
+      for (const result of results) {
         addTitle(`${clips[0].lang === "ja" ? "Japanese" : "English"} talk, ${label(result[0])}`);
         report(`${clips[0].lang} talk`, result);
       }
     }
   },
+  quick: () => actions.talk(QUICK_MS),
+  /** Which model makes fewer mistakes in its live text: today's, or the newer one with and without instructions. */
+  async mistakes() {
+    for (const set of SETS) {
+      const list = await (await fetch(`clips/${set}.json`)).json();
+      const clips = await Promise.all(list.map((clip) => load(clip.name, clip)));
+      const [[today], [plain], [guided]] = await Promise.all([
+        ask([undefined], clips, { score: true }),
+        ask(["Charon"], clips, { score: true }),
+        ask(["Charon"], clips, { score: true, guided: true }),
+      ]);
+      for (const [title, [, { failed, summary, details }]] of [["today's model", today], ["newer model", plain], ["newer model, with instructions", guided]]) {
+        write([`=== ${set}, ${title} ===`, ...(failed.length ? [`failed: ${failed}`] : []), summary, details].join("\n"));
+      }
+    }
+  },
   /** Google's newer model is known to say old words again when a sentence starts like an earlier one. */
   async repeat() {
-    const clips = (await Promise.all(BEGINNINGS.map(load))).flatMap((clip) => {
+    const clips = (await Promise.all(BEGINNINGS.map((name) => load(name)))).flatMap((clip) => {
       const half = Math.floor(clip.pcm.length / 4) * 2;
       return [clip, { ...clip, name: `${clip.name}, first half`, pcm: clip.pcm.slice(0, half) }, clip];
     });

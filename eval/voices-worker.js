@@ -2,12 +2,12 @@
 // Away from the page, because browsers slow down the timers of pages in the background.
 
 import { Service, Session, toBase64 } from "../live.js";
+import { measure, summary, details } from "./measure.js";
 import { maleScore } from "../voices/male-female.js";
 import * as ort from "../voices/ort.js";
 import { BANDS, features } from "../voices/speakers.js";
 
 const CHUNK_BYTES = 3200; // 100 ms
-const GAP_MS = 3000; // quiet between two people
 const LAST_WORDS_MS = 9000;
 const IN = 16000;
 const OUT = 24000;
@@ -61,15 +61,34 @@ function join(parts) {
   return all;
 }
 
-onmessage = async ({ data: { url, code, voice, clips } }) => {
+onmessage = async ({ data: { url, code, voice, guided, clips, gap, score } }) => {
+  const service = new Service(url, code);
+  // Every connection of this worker uses the same voice.
+  const chosen = { pass: (direction) => service.pass({ ...direction, voice, guided }) };
   try {
-    postMessage(await play(new Service(url, code), voice, clips));
+    postMessage(await (score ? compare(chosen, clips) : play(chosen, clips, gap)));
   } catch (error) {
     postMessage({ failed: error.message });
   }
 };
 
-async function play(service, voice, clips) {
+/** Scores the live text of each clip, without the second check, so that no corrections are used. */
+async function compare(service, clips) {
+  const results = [];
+  const failed = [];
+  const check = () => Promise.reject(new Error("not asked"));
+  for (const clip of clips) {
+    try {
+      results.push({ ...(await measure({ ...service, check }, null, clip)), group: clip.group, problems: [] });
+    } catch (error) {
+      failed.push(`${clip.name}: ${error.message}`);
+    }
+  }
+  return { results, failed, summary: summary(results), details: results.map(details).join("\n") };
+}
+
+/** Plays the clips one after another, with `gap` ms of quiet between them. */
+async function play(service, clips, gap) {
   await model; // loading it later would make the sound late
   const from = clips[0].lang;
   const pieces = []; // { time, samples } as they arrive
@@ -77,7 +96,7 @@ async function play(service, voice, clips) {
   const rows = new Map(); // row -> length of its translation so far
   let session;
   await new Promise((ready, fail) => {
-    session = new Session(service, { from, to: from === "ja" ? "en" : "ja", voice }, {
+    session = new Session(service, { from, to: from === "ja" ? "en" : "ja" }, {
       row: (row) => {
         const known = rows.get(row) ?? 0;
         if (row.translation.length > known) texts.push({ time: Date.now(), text: row.translation.slice(known) });
@@ -105,7 +124,7 @@ async function play(service, voice, clips) {
     const begin = seconds(Date.now());
     await send(pcm);
     spoken.push({ name, from: begin, to: seconds(Date.now()), pcm });
-    await send(new Uint8Array(GAP_MS * 32));
+    await send(new Uint8Array(gap * 32));
   }
   await send(new Uint8Array(LAST_WORDS_MS * 32));
   session.stop();
@@ -119,7 +138,7 @@ async function play(service, voice, clips) {
     else if (audible) bursts.push({ time, parts: [samples], heard: time });
     if (audible) bursts.at(-1).heard = time;
   }
-  const result = { clips: [], bursts: [], all: join(bursts.flatMap(({ parts }) => parts)) };
+  const result = { started, pieces, clips: [], bursts: [], all: join(bursts.flatMap(({ parts }) => parts)) };
   for (const { pcm, ...clip } of spoken) {
     const [score] = await judge(toFloat(new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length >> 1)));
     result.clips.push({ ...clip, score });
