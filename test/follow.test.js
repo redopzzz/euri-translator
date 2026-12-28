@@ -97,3 +97,9 @@ test("no words are lost when the voice before stops first, and the new one has a
 test("a woman who speaks first is heard in a woman's voice at once", () => {
   assert.deepEqual(listen([[3000, 7000]], [[2700, 900, -1]]), [["woman", 3000, 7000]]);
 });
+
+test("somebody whose words are not translated here changes nothing, and old sound is not played again", () => {
+  // The man speaks Japanese, the woman answers in English from 8 to 14 s, then the man goes on.
+  const judged = [[1900, 0, 1], [9800, 8000, -1], [16800, 15000, 1]];
+  assert.deepEqual(listen([[3000, 7000], [18000, 21000]], judged), [["man", 3000, 7000], ["man", 18000, 21000]]);
+});

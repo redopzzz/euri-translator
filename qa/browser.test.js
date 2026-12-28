@@ -32,7 +32,7 @@ let site;
 
 before(async () => {
   const server = createServer(async ({ url }, response) => {
-    const path = url.replace(/\/$/, "/index.html");
+    const path = url.split("?")[0].replace(/\/$/, "/index.html");
     const file = await readFile(new URL(`.${path}`, ROOT)).catch(() => null);
     response.writeHead(file ? 200 : 404, { "Content-Type": TYPES[extname(path)] ?? "text/plain" }).end(file);
   });
@@ -75,8 +75,9 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     if (request.headers().authorization !== `Bearer ${CODE}`) return route.fulfill({ status: 401, headers, json: {} });
     const body = request.postDataJSON();
     if (request.url().endsWith("/check")) return route.fulfill({ headers, json: check(body) });
-    passes.push(body.target);
-    return route.fulfill({ headers, json: { token: body.target } });
+    const name = [body.target, body.voice].filter(Boolean).join("-"); // "en", or "en-Kore" for a chosen voice
+    passes.push(name);
+    return route.fulfill({ headers, json: { token: name } });
   });
   await page.routeWebSocket(/generativelanguage/, (socket) => {
     const target = new URL(socket.url()).searchParams.get("access_token");
@@ -414,6 +415,79 @@ describe("page", { concurrency: 4 }, () => {
     await page.click("#voice");
     assert.equal(await page.textContent("#voice"), "Voice off");
     assert.deepEqual(await answer(), []);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("speaks in a man's voice for a man and a woman's for a woman, between Japanese and English", async (t) => {
+    const init = () => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const out = audio.createMediaStreamDestination();
+        const load = async (name) => audio.decodeAudioData(await (await fetch(`eval/clips/${name}.flac`)).arrayBuffer());
+        const clips = { man: await load("ja-1530"), woman: await load("en-1562") };
+        window.talk = (who) => {
+          const source = new AudioBufferSourceNode(audio, { buffer: clips[who] });
+          source.connect(out);
+          source.start(0, 0, 4);
+        };
+        return out.stream;
+      };
+      window.played = new Set();
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer.sampleRate === 24000) for (const value of this.buffer.getChannelData(0)) window.played.add(Math.round(value * 32768));
+        return start.apply(this, args);
+      };
+    };
+    const app = await open(t, { init, path: "?voices" });
+    const { page } = app;
+    await app.start();
+    assert.deepEqual(app.passes, ["en"], "no more connections while the voice is off");
+    await page.click("#voice");
+    const VOICES = { en: 500, "en-Charon": 1000, "en-Kore": 2000 }; // how each one sounds here
+    const names = Object.keys(VOICES);
+    while (app.sockets.length < 3) await page.waitForTimeout(50);
+    assert.deepEqual(app.passes.toSorted(), names.toSorted());
+    for (const name of names) app.hear(name, "ja", "これは例です", "This is");
+    let speaking = false;
+    const talking = setInterval(() => {
+      for (const name of names) {
+        const data = Buffer.from(new Int16Array(6000).fill(speaking ? VOICES[name] : 0).buffer).toString("base64");
+        app.sockets.find(({ target }) => target === name)?.socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+      }
+    }, 250);
+    t.after(() => clearInterval(talking));
+    /** Google speaks for 1.5 s. Returns what was heard, without silence. */
+    const heard = async () => {
+      await page.evaluate(() => window.played.clear());
+      speaking = true;
+      await page.waitForTimeout(1500);
+      speaking = false;
+      await page.waitForTimeout(1800);
+      return page.evaluate(() => [...window.played].filter(Boolean));
+    };
+    /** Somebody talks for 4 s, and the translation starts just before the end. */
+    const turn = async (who) => {
+      await page.evaluate((name) => window.talk(name), who);
+      await page.waitForTimeout(3500);
+      return heard();
+    };
+    assert.deepEqual(await heard(), [VOICES.en], "nobody was heard yet");
+    // Every new line must keep the connections of the voices on this speech.
+    for (const [who, voice] of [["man", "en-Charon"], ["woman", "en-Kore"], ["man", "en-Charon"]]) {
+      for (const name of names) app.hear(name, "ja", "これは例です", "This is");
+      assert.deepEqual(await turn(who), [VOICES[voice]], who);
+    }
+    app.sockets.find(({ target }) => target === "en-Kore").socket.close();
+    await page.waitForTimeout(200);
+    assert.deepEqual(await heard(), [VOICES.en], "the voice of the text helps out while one is missing, until the end of its sentence");
+
+    await page.click("#voice");
+    assert.deepEqual(await heard(), []);
+    await page.selectOption("#direction", { label: "Japanese → Tagalog" });
+    await page.click("#voice");
+    await page.waitForTimeout(500);
+    assert.equal(app.passes.at(-1), "fil", "other languages keep today's voice");
     assert.deepEqual(app.errors, []);
   });
 
