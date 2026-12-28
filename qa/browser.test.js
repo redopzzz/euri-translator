@@ -1047,7 +1047,7 @@ describe("page", { concurrency: 4 }, () => {
 
       await page.click("#face");
       await app.status("Listening…");
-      assert.deepEqual(app.passes.slice(1).sort(), ["en", "ja"], "listens for both languages");
+      assert.deepEqual(app.passes.slice(3).sort(), ["en", "ja"], "listens for both languages");
       assert.equal(await page.textContent("#voice"), "Voice off");
       assert.equal(await page.locator(".row").count(), 0, "the other person does not see earlier lines");
       assert.ok(await page.isVisible("#farHint"));
@@ -1094,8 +1094,8 @@ describe("page", { concurrency: 4 }, () => {
       assert.equal(await chosen(page), "Japanese → English");
       assert.deepEqual(await lines(page, "#log"), ["This was before.", "Is the drawing ready yet?", "はい、今朝できました。"]);
       assert.ok(await page.isVisible(".source >> nth=0"));
-      assert.equal(app.passes.at(-1), "en");
-      assert.equal(app.passes.length, 4);
+      await page.waitForTimeout(300);
+      assert.deepEqual(app.passes.slice(5).sort(), ["en", "en-Charon", "en-Kore"], "the text and both voices, each only once");
       assert.deepEqual(app.errors, []);
     });
 

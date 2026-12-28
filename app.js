@@ -704,12 +704,14 @@ $("twoWay").addEventListener("click", () => {
   changeDirection();
 });
 $("signOut").addEventListener("click", () => signOut());
-$("voice").addEventListener("click", () => setVoice(!voiceOn));
+$("voice").addEventListener("click", () => {
+  setVoice(!voiceOn);
+  if (running?.connect) connectVoices(running);
+});
 function setVoice(on) {
   voiceOn = on;
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
-  if (running?.connect) connectVoices(running);
 }
 
 /* ---------- Face to face ---------- */
