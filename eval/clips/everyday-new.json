@@ -104,5 +104,96 @@
       "uncle|middle-aged|man",
       "grand|old|elder"
     ]
+  },
+  {
+    "name": "everyday-new-11",
+    "lang": "ja",
+    "group": "Ordinary words",
+    "said": "この機械、壊れたから、直しといて。",
+    "meaning": "This machine is broken, so fix it.",
+    "must": [
+      "fix|repair"
+    ]
+  },
+  {
+    "name": "everyday-new-12",
+    "lang": "ja",
+    "group": "Ordinary words",
+    "said": "一人で起きたの？えらいね。",
+    "meaning": "You got up by yourself? Good for you.",
+    "must": [
+      "good|great|proud|impress|well done|nice"
+    ]
+  },
+  {
+    "name": "everyday-new-13",
+    "lang": "ja",
+    "group": "Ordinary words",
+    "said": "新しい鍵、買っといて。",
+    "meaning": "Buy a new key.",
+    "must": [
+      "buy|purchas|get",
+      "key|lock"
+    ]
+  },
+  {
+    "name": "everyday-new-14",
+    "lang": "ja",
+    "group": "Ordinary words",
+    "said": "そのボール、投げて。",
+    "meaning": "Throw me that ball.",
+    "must": [
+      "throw|toss|pass"
+    ]
+  },
+  {
+    "name": "everyday-new-15",
+    "lang": "ja",
+    "group": "Ordinary words",
+    "said": "怖い夢を見たんだ。",
+    "meaning": "I had a scary dream.",
+    "must": [
+      "scary|nightmare|frighten|terrif|bad dream"
+    ]
+  },
+  {
+    "name": "everyday-new-16",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "ゴミ、投げといて。",
+    "meaning": "Throw the garbage away.",
+    "must": [
+      "throw.*(out|away)|(take|put|toss).*out|dispos|toss|trash"
+    ]
+  },
+  {
+    "name": "everyday-new-17",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "階段で、体がこわい。",
+    "meaning": "The stairs have worn me out.",
+    "must": [
+      "tired|exhaust|worn|heavy|weak|beat"
+    ]
+  },
+  {
+    "name": "everyday-new-18",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "これ、さらやから、あげるわ。",
+    "meaning": "This is brand new, so you can have it.",
+    "must": [
+      "new|unused"
+    ]
+  },
+  {
+    "name": "everyday-new-19",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "机、つって。",
+    "meaning": "Help me carry the desk.",
+    "must": [
+      "carry|lift|move"
+    ]
   }
 ]

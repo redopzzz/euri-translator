@@ -9,12 +9,13 @@
 //   GEMINI_API_KEY  your Google AI Studio key
 //   ACCESS_CODES    one code per person, separated by commas, 16+ characters each
 
+import { DIALECTS } from "./dialects.js";
 import { LANGUAGES, findPair } from "../languages.js";
 import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
-import { VERB, markAlike, soundsAlike, verbQuestion, withVerbs } from "./listening.js";
+import { VERB, markAlike, soundsAlike, verbQuestions, withVerbs } from "./listening.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -31,6 +32,7 @@ const MIN_CODE_LENGTH = 16;
 const MAX_AUDIO = 1_200_000; // base64 characters, about 28 seconds
 const MAX_TEXT = 4000;
 const MAX_NAMES = 100;
+const MAX_QUESTIONS = 3; // about words that sound alike, per line
 const MAX_NAME = 80; // characters
 
 const reply = (status, body) =>
@@ -123,7 +125,8 @@ Casual speech: people talk in short, unfinished sentences. In Japanese they leav
 // Not tested with Tagalog, so not used there.
 const usesHints = ({ from, target, heard }) => from === "ja" && target !== "fil" && soundsAlike(heard);
 
-// `trial` turns on what has not yet been proven better with real recordings: older lines of the conversation.
+// `trial` turns on what has not yet been proven better with real recordings: older lines of the conversation,
+// the dialect list (dialects.js), and a question of its own for 変える and 買う (listening.js).
 // Only the page eval/ asks for it.
 function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], earlier = "", trial = false }) {
   const to = LANGUAGES[target].name;
@@ -141,10 +144,13 @@ ${hints ? `- ${VERB}
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
 ${pair.includes("ja") ? japanese(spoken, target) : indonesian(target)}
-
+${trial && spoken === "ja" && target !== "fil" ? `
+Dialect words that look like ordinary words. Use the dialect meaning only when the ordinary one does not fit the sentence, or when the speaker clearly uses that dialect:
+${DIALECTS}
+` : ""}
 ${pair.includes("fil") ? `${TAGALOG}${spoken === "fil" ? `\n${HEARING_TAGALOG}` : ""}
 
-` : ""}${older ? `Older lines: the message also shows older lines of the same conversation, by anyone. Use them for the topic, and for the names, special words, short forms and dialect of these people. When the sound fits several words, such as 機械 and 機会, choose the one that fits the conversation. What is heard clearly always wins, also when it does not fit. Never copy content from older lines that was not said now.
+` : ""}${older ? `Older lines: the message also shows older lines of the same conversation, by anyone. They serve one purpose: when the recording fits several words that sound the same, such as 機械 and 機会, and this sentence alone leaves both possible, choose the one that fits the older lines. If only one of them makes sense with the other words of this sentence, take that one, whatever the older lines are about: people change the subject. Never copy content from older lines that was not said now.
 
 ` : ""}Unclear words: when a word is mumbled, cut off or covered by noise, work out the most likely word from the sound, the sentence and the earlier lines. Put each such guess in double square brackets in "source" and "translation", for example [[station]]. Mark only real guesses.
 
@@ -232,15 +238,15 @@ async function check(input, env) {
   }
   if (!areNames(names)) return reply(400, { error: "The list of names is too long." });
   // In a trial: first ask only for the word that sounds alike, and correct the rough transcript with it.
-  const question = input.trial && usesHints(input) ? verbQuestion(audio, heard) : null;
-  const verbs = question && (await askModels(question, env)).answer;
-  const rough = verbs ? withVerbs(heard, verbs) : heard;
+  const questions = input.trial && usesHints(input) ? verbQuestions(audio, heard).slice(0, MAX_QUESTIONS) : [];
+  const verbs = (await Promise.all(questions.map((question) => askModels(question, env)))).map(({ answer }) => answer?.gap);
+  const rough = withVerbs(heard, verbs);
   const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "" }), env);
   if (status) return refused(status);
   try {
     const { verb, sounds, source, translation } = answer;
     const marked = usesHints(input) ? markAlike(heard, source) : source;
-    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, verb: JSON.stringify(verbs ?? verb) }) });
+    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, verb: [...verbs, verb].join(" ") }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }

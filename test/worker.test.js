@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "../worker/tagalog.js";
-import { VERB, markAlike, verbQuestion, withVerbs } from "../worker/listening.js";
+import { DIALECTS } from "../worker/dialects.js";
+import { VERB, markAlike, verbQuestions, withVerbs } from "../worker/listening.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -222,19 +223,19 @@ test("marks 変える and 買う only where the two hearings disagree", () => {
 });
 
 test("asks which word is spoken without showing it, and corrects the rough transcript", () => {
-  const heard = "ダイは買わなくていいけど、パンチは変えて、工具を買った";
-  const text = verbQuestion("AA", heard).contents[0].parts[1].text;
-  assert.match(text, /ダイは\(1\)くていいけど、パンチは\(2\)、工具を\(3\)/);
-  assert.doesNotMatch(text, /[変買]/);
-  assert.equal(withVerbs(heard, { gap1: "かえな", gap2: "かって", gap3: "かえた" }), "ダイは変えなくていいけど、パンチは買って、工具を変えた");
-  assert.equal(withVerbs(heard, {}), heard);
-  assert.equal(withVerbs("金型を替えて", { gap1: "かえて" }), "金型を替えて");
-  assert.equal(verbQuestion("AA", "今日は寒い"), null);
+  const heard = "ダイは買わなくていいけど、パンチは変えて工具を買った";
+  const texts = verbQuestions("AA", heard).map(({ contents }) => contents[0].parts[1].text);
+  assert.deepEqual(texts.map((text) => text.split("\n")[0].split(": ")[1]), ["ダイは＿＿くていいけど、", "パンチは＿＿工具を…", "パンチは…工具を＿＿"]);
+  for (const text of texts) assert.doesNotMatch(text, /[変買]/);
+  assert.equal(withVerbs(heard, ["かえな", "かって", "かえた"]), "ダイは変えなくていいけど、パンチは買って工具を変えた");
+  assert.equal(withVerbs(heard, []), heard);
+  assert.equal(withVerbs("金型を替えて", ["かえて"]), "金型を替えて");
+  assert.deepEqual(verbQuestions("AA", "今日は寒い"), []);
 });
 
 test("in a trial, the word that was heard replaces the one in the rough transcript", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async (_, { body }) =>
-    answer(body.includes("gap1") ? { gap1: "かえな" } : { source: "パンチは変えないと", translation: "Change it" }),
+    answer(body.includes("gap") ? { gap: "かえな" } : { source: "パンチは変えないと", translation: "Change it" }),
   );
   const heard = "パンチは買わないと";
   await call("johns-long-access-code", { ...row, heard }, env, "/check");
@@ -244,4 +245,14 @@ test("in a trial, the word that was heard replaces the one in the rough transcri
   const sent = JSON.parse(google.mock.calls[2].arguments[1].body).contents[0].parts[1].text;
   assert.match(sent, /パンチは変えないと\n\nRough translation:\n\(none\)/);
   assert.equal((await response.json()).source, "パンチは[[変え]]ないと");
+});
+
+test("the dialect list is only in a trial, for spoken Japanese, and well formed", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "寒い", translation: "Cold" }));
+  for (const [from, target, trial] of [["ja", "en", true], ["en", "ja", true], ["ja", "fil", true], ["ja", "en", false]]) {
+    await call("johns-long-access-code", { ...row, from, target, trial }, env, "/check");
+  }
+  const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
+  assert.deepEqual(sent.map((text) => text.includes(DIALECTS)), [true, false, false, false]);
+  for (const line of DIALECTS.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });

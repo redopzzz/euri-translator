@@ -22,38 +22,35 @@ const kana = (word) => word.replace(/[変替換買]/, "か");
 const isChange = (word) => !word.startsWith("買");
 
 /**
- * Asks only which of the two words is spoken, with a gap where the rough transcript has one of them.
- * The model must not see that word: it repeats what it reads, also when the recording says something else.
+ * Asks only which of the two words is spoken, with a gap where the rough transcript has one of them: one question per gap.
+ * The model must not see the words: it repeats what it reads, also when the recording says something else.
+ * With two gaps in one question it lets one answer decide the other, so each question shows only its own part of the sentence.
  */
-export function verbQuestion(audio, heard) {
-  const words = heard.match(FORMS);
-  if (!words) return null;
-  let gap = 0;
-  const text = heard.replace(FORMS, () => `(${++gap})`);
-  const options = words.map((word) => PAIRS.find((pair) => pair.includes(kana(word))));
-  const fields = options.map((_, i) => `gap${i + 1}`);
-  const question = `Japanese speech, with gaps: ${text}\n\nListen to the recording. What is spoken in each gap? Go by the sound alone, not by which word is likelier.\n${options.map(([change, buy], i) => `(${i + 1}): ${change} or ${buy}`).join("\n")}`;
-  return {
-    contents: [{ role: "user", parts: [{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: question }] }],
-    generationConfig: {
-      thinkingConfig: { thinkingLevel: "LOW" },
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "OBJECT",
-        properties: Object.fromEntries(options.map(([change, buy], i) => [fields[i], { type: "STRING", enum: [change, buy] }])),
-        required: fields,
-        propertyOrdering: fields,
-      },
-    },
-  };
+export function verbQuestions(audio, heard) {
+  const parts = heard.split(/(?<=[、。？！?!\n])/);
+  return parts.flatMap((part) =>
+    [...part.matchAll(FORMS)].map(({ 0: word, index }) => {
+      const [change, buy] = PAIRS.find((pair) => pair.includes(kana(word)));
+      const gapped = `${part.slice(0, index)}＿＿${part.slice(index + word.length)}`.replace(FORMS, "…").trim();
+      const question = `Part of this Japanese recording, with a gap: ${gapped}\n\nListen to the recording. What is spoken in the gap, ${change} or ${buy}? Go by the sound alone, not by which word is likelier.`;
+      return {
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: question }] }],
+        generationConfig: {
+          thinkingConfig: { thinkingLevel: "LOW" },
+          responseMimeType: "application/json",
+          responseSchema: { type: "OBJECT", properties: { gap: { type: "STRING", enum: [change, buy] } }, required: ["gap"] },
+        },
+      };
+    }),
+  );
 }
 
-/** Puts the words that were heard into the rough transcript. */
-export function withVerbs(heard, answer) {
+/** Puts the words that were heard, one per gap, into the rough transcript. */
+export function withVerbs(heard, sounds) {
   let gap = 0;
   return heard.replace(FORMS, (word) => {
     const [change, buy, changing, buying] = PAIRS.find((pair) => pair.includes(kana(word)));
-    const sound = answer[`gap${++gap}`];
+    const sound = sounds[gap++];
     if (sound === change) return isChange(word) ? word : changing;
     return sound === buy ? buying : word;
   });
