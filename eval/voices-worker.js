@@ -1,0 +1,134 @@
+// Plays recordings through one live connection and keeps what Google says, for voices.js.
+// Away from the page, because browsers slow down the timers of pages in the background.
+
+import { Service, Session, toBase64 } from "../live.js";
+import { maleScore } from "../voices/male-female.js";
+import * as ort from "../voices/ort.js";
+import { BANDS, features } from "../voices/speakers.js";
+
+const CHUNK_BYTES = 3200; // 100 ms
+const GAP_MS = 3000; // quiet between two people
+const LAST_WORDS_MS = 9000;
+const IN = 16000;
+const OUT = 24000;
+const AUDIBLE = 40; // of 32768
+const BREAK_MS = 1000; // quiet this long separates two bursts of Google's voice
+const PART = 3 * IN; // as long as the pieces that the app judges
+
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = { wasm: new URL("../voices/ort-wasm-simd-threaded.wasm", import.meta.url).href };
+const model = ort.InferenceSession.create(new URL("../voices/voiceprint.onnx", import.meta.url).href);
+
+/** Man or woman for each 3 s of 16 kHz sound, or null when it is too short to tell. */
+async function judge(samples) {
+  const scores = [];
+  for (let at = 0; at === 0 || samples.length - at > IN; at += PART) {
+    const part = samples.subarray(at, at + PART);
+    if (part.length < 0.8 * IN) return [null];
+    const input = features(part);
+    const { embedding } = await (await model).run({ feats: new ort.Tensor("float32", input, [1, input.length / BANDS, BANDS]) });
+    scores.push(maleScore(embedding.data));
+  }
+  return scores;
+}
+
+const toFloat = (pcm) => Float32Array.from(pcm, (value) => value / 32768);
+
+/** From 24 to 16 kHz, with a filter against false high tones. */
+function resample(sound) {
+  const reach = 16;
+  return Float32Array.from({ length: Math.floor((sound.length * IN) / OUT) }, (_, i) => {
+    const center = (i * OUT) / IN;
+    let sum = 0;
+    let weights = 0;
+    for (let k = Math.ceil(center - reach); k <= center + reach; k++) {
+      const x = (k - center) * (IN / OUT);
+      const weight = (x ? Math.sin(Math.PI * x) / (Math.PI * x) : 1) * (0.5 + 0.5 * Math.cos((Math.PI * (k - center)) / reach));
+      sum += weight * (sound[k] ?? 0);
+      weights += weight;
+    }
+    return sum / weights;
+  });
+}
+
+function join(parts) {
+  const all = new Int16Array(parts.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.length;
+  }
+  return all;
+}
+
+onmessage = async ({ data: { url, code, voice, clips } }) => {
+  try {
+    postMessage(await play(new Service(url, code), voice, clips));
+  } catch (error) {
+    postMessage({ failed: error.message });
+  }
+};
+
+async function play(service, voice, clips) {
+  await model; // loading it later would make the sound late
+  const from = clips[0].lang;
+  const pieces = []; // { time, samples } as they arrive
+  const texts = []; // { time, text }
+  const rows = new Map(); // row -> length of its translation so far
+  let session;
+  await new Promise((ready, fail) => {
+    session = new Session(service, { from, to: from === "ja" ? "en" : "ja", voice }, {
+      row: (row) => {
+        const known = rows.get(row) ?? 0;
+        if (row.translation.length > known) texts.push({ time: Date.now(), text: row.translation.slice(known) });
+        rows.set(row, row.translation.length);
+      },
+      close() {},
+      voice: (data) => pieces.push({ time: Date.now(), samples: new Int16Array(Uint8Array.from(atob(data), (char) => char.charCodeAt(0)).buffer) }),
+      ready,
+      reconnecting() {},
+      fail,
+    });
+  });
+
+  const started = Date.now();
+  const seconds = (time) => (time - started) / 1000;
+  const spoken = [];
+  let sent = 0;
+  const send = async (sound) => {
+    for (let at = 0; at < sound.length; at += CHUNK_BYTES) {
+      session.send(toBase64(sound.subarray(at, at + CHUNK_BYTES)));
+      await new Promise((done) => setTimeout(done, started + ++sent * 100 - Date.now()));
+    }
+  };
+  for (const { name, pcm } of clips) {
+    const begin = seconds(Date.now());
+    await send(pcm);
+    spoken.push({ name, from: begin, to: seconds(Date.now()), pcm });
+    await send(new Uint8Array(GAP_MS * 32));
+  }
+  await send(new Uint8Array(LAST_WORDS_MS * 32));
+  session.stop();
+
+  // Google may also send silence, so only audible pieces start or continue a burst.
+  const bursts = [];
+  for (const { time, samples } of pieces) {
+    const last = bursts.at(-1);
+    const audible = samples.some((sample) => Math.abs(sample) > AUDIBLE);
+    if (last && time - last.heard < BREAK_MS) last.parts.push(samples);
+    else if (audible) bursts.push({ time, parts: [samples], heard: time });
+    if (audible) bursts.at(-1).heard = time;
+  }
+  const result = { clips: [], bursts: [], all: join(bursts.flatMap(({ parts }) => parts)) };
+  for (const { pcm, ...clip } of spoken) {
+    const [score] = await judge(toFloat(new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length >> 1)));
+    result.clips.push({ ...clip, score });
+  }
+  for (const [i, { time, parts }] of bursts.entries()) {
+    const sound = join(parts);
+    const until = bursts[i + 1]?.time ?? Infinity;
+    const text = texts.filter((words) => (i === 0 || words.time >= time - 500) && words.time < until - 500).map(({ text }) => text).join("");
+    result.bursts.push({ from: seconds(time), seconds: sound.length / OUT, scores: await judge(resample(toFloat(sound))), text, sound });
+  }
+  return result;
+}

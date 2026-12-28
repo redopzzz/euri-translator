@@ -20,6 +20,9 @@ import { VERB, markAlike, soundsAlike, verbQuestions, withVerbs } from "./listen
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
+// Newer, and speaks in a chosen voice for the whole connection. Being tried out: only eval/voices.html asks for it.
+const VOICE_MODEL = "models/gemini-4-live-translate";
+const COPY = "copy"; // instead of the name of a voice: sound like the speaker, as the older model does
 // Tried in this order until one answers. Each model has its own free limit, so the next one
 // takes over at once when a limit is used up. Free limits on 2026-12-25: the two Flash-Lite
 // models 500 a day and 15 a minute each, Flash 20 a day.
@@ -78,17 +81,18 @@ const areNames = (names) =>
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
 
-function passRequest({ from, target }) {
+function passRequest({ from, target, voice }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   return {
     uses: 1,
     newSessionExpireTime: minutes(1),
     expireTime: minutes(15),
     bidiGenerateContentSetup: {
-      model: LIVE_MODEL,
+      model: voice ? VOICE_MODEL : LIVE_MODEL,
       generationConfig: {
         responseModalities: ["AUDIO"],
         translationConfig: { targetLanguageCode: target, echoTargetLanguage: false },
+        ...(voice && voice !== COPY && { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }),
       },
       // The live model accepts customVocabulary but ignores it (tried 2026-12-25), so names are left to /check.
       inputAudioTranscription: { languageCodes: findPair(from, target) },
@@ -202,6 +206,8 @@ async function askGoogle(path, body, env, seconds = 15) {
 const refused = (status) => reply(502, { error: `Google refused the request (${status}).` });
 
 async function pass(input, env) {
+  const { voice = COPY } = input;
+  if (typeof voice !== "string" || !/^[A-Za-z]{2,30}$/.test(voice)) return reply(400, { error: "Unknown voice." });
   const { ok, status, result } = await askGoogle("auth_tokens", passRequest(input), env);
   return ok && result.name ? reply(200, { token: result.name }) : refused(status);
 }
