@@ -34,7 +34,7 @@ async function load(name, clip) {
 
 /**
  * Plays `clips` through one connection for each voice, all at the same time. Returns [voice, result] pairs.
- * `options` are { gap } or { score, guided }, see voices-worker.js.
+ * `options` are { gap, guided } or { score, guided }, see voices-worker.js.
  */
 function ask(voices, clips, options = { gap: GAP_MS }) {
   return Promise.all(voices.map((voice) => new Promise((done) => {
@@ -135,7 +135,7 @@ const actions = {
     window.runs = []; // the whole answers, to look into from the browser's console
     for (const talk of TALKS) {
       const clips = await Promise.all(talk.map((name) => load(name)));
-      const results = await ask(COMPARED, clips, { gap });
+      const results = await ask(COMPARED, clips, { gap, guided: true });
       window.runs.push(results);
       const voices = results.slice(0, KINDS.length).map(([, result]) => result);
       if (!voices.some(({ failed }) => failed)) {
