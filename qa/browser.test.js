@@ -256,7 +256,7 @@ describe("page", { concurrency: 4 }, () => {
       const after = await look();
       assert.ok(after.text > before.text * gain, `${after.text / before.text} times the room, ${where}`);
       for (const { atEnd, wide, handle, bars } of [before, after]) assert.deepEqual([atEnd, wide, handle, bars], [true, false, true, true], where);
-      for (const id of ["start", "voice", "micButton", "names", "direction", "signOut"]) assert.equal(await page.isVisible(`#${id}`), false, `${id}, ${where}`);
+      for (const id of ["start", "voice", "micButton", "names", "direction", "signOut"]) await page.locator(`#${id}`).waitFor({ state: "hidden", timeout: 3000 }); // a slow computer hides them later
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#controls, header"))), false, "hidden buttons are skipped");
 

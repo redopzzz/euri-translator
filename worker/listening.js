@@ -56,10 +56,10 @@ export function withVerbs(heard, sounds) {
   });
 }
 
-/** Marks 変える and 買う as unsure where the rough transcript and the second check heard different ones. */
-export function markAlike(heard, source) {
+/** Marks 変える and 買う as unsure where the rough transcript and the second check heard different ones. With `always`, everywhere. */
+export function markAlike(heard, source, always = false) {
   const [first, second] = [kinds(heard), kinds(source)];
-  if (first.length !== second.length) return source;
+  if (!always && first.length !== second.length) return source;
   let i = 0;
-  return source.replace(ALIKE_WORDS, (word) => (first[i] === second[i++] ? word : `[[${word}]]`)).replace(/\[\[([^\]]*)\[\[([^\]]*)\]\]([^\]]*)\]\]/g, "[[$1$2$3]]");
+  return source.replace(ALIKE_WORDS, (word) => (first[i] === second[i++] && !always ? word : `[[${word}]]`)).replace(/\[\[([^\]]*)\[\[([^\]]*)\]\]([^\]]*)\]\]/g, "[[$1$2$3]]");
 }
