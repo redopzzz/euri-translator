@@ -1263,6 +1263,61 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("the test of Google's voices asks for each voice and tells man from woman", async (t) => {
+    const signedOut = await open(t, { signedIn: false, path: "eval/voices.html" });
+    await signedOut.page.getByText("Sign in first").waitFor();
+
+    // This Google says back what it hears, so each voice must be judged like the recording itself.
+    const simulated = () => {
+      const [wait, now, start, load] = [setTimeout, Date.now, Date.now(), fetch];
+      globalThis.setTimeout = (run, ms, ...args) => wait(run, ms / 8, ...args);
+      Date.now = () => start + (now() - start) * 8;
+      globalThis.fetch = (url, options) =>
+        String(url).endsWith("/pass") ? Promise.resolve(Response.json({ token: JSON.parse(options.body).target })) : load(url, options);
+      globalThis.WebSocket = class {
+        static OPEN = 1;
+        readyState = 1;
+        constructor(url) {
+          this.lang = new URL(url).searchParams.get("access_token") === "en" ? "ja" : "en";
+          queueMicrotask(() => this.onopen());
+        }
+        send(text) {
+          const say = (message) => queueMicrotask(() => this.onmessage({ data: JSON.stringify(message) }));
+          const { setup, realtimeInput } = JSON.parse(text);
+          if (setup) return say({ setupComplete: {} });
+          if (!realtimeInput.audio) return;
+          if (!this.answered) {
+            this.answered = true;
+            say({ serverContent: { inputTranscription: { text: this.lang === "ja" ? "テスト" : "Test", languageCode: this.lang } } });
+            say({ serverContent: { outputTranscription: { text: this.lang === "ja" ? "Test" : "テスト" } } });
+          }
+          const heard = new Int16Array(Uint8Array.from(atob(realtimeInput.audio.data), (char) => char.charCodeAt(0)).buffer);
+          const slower = Int16Array.from({ length: heard.length * 1.5 }, (_, i) => heard[Math.floor(i / 1.5)]);
+          const data = btoa(String.fromCharCode(...new Uint8Array(slower.buffer)));
+          say({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } });
+        }
+        close() {}
+      };
+    };
+    const code = await readFile(new URL("eval/voices-worker.js", ROOT), "utf8");
+    const app = await open(t, { path: "eval/voices.html" });
+    await app.page.context().route("**/eval/voices-worker.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", body: `${code}\n(${simulated})();` }),
+    );
+    await app.page.click("#talk");
+    await app.page.getByText("Finished.").waitFor({ timeout: 90000 });
+    const report = await app.page.textContent("#report");
+    for (const voice of ["Charon", "Kore", "copy", "today's model"]) assert.ok(report.includes(`=== ja talk, ${voice} ===`), voice);
+    assert.doesNotMatch(report, /failed/);
+    const kinds = (line) => [...report.matchAll(line)].map(([, kind]) => kind);
+    const spoken = kinds(/spoken .* s {2}(man|woman)/g);
+    assert.equal(spoken.length, 48);
+    assert.equal(new Set(spoken).size, 2, "the talk has a man and a woman");
+    assert.deepEqual(kinds(/long {2}(man|woman)/g), spoken, report);
+    assert.equal(await app.page.locator("#sounds button").count(), 48);
+    assert.deepEqual(app.errors, []);
+  });
+
   test("the voice test says when the voice cannot be downloaded, and when the browser closed the page", async (t) => {
     const app = await open(t, {
       path: "voice-test/",

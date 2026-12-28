@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Voice test - euri-translator</title>
+  <link rel="icon" href="../look/tab-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main id="eval">
+    <h1>Voice test</h1>
+    <p>Tries Google's newer voices with recorded speech. The normal translator does not use them. The microphone and the daily corrections are not used.</p>
+    <button id="samples" type="button">Make voice samples</button>
+    <button id="talk" type="button">Test a talk between a man and a woman (3 minutes)</button>
+    <button id="repeat" type="button">Test repeated beginnings (2 minutes)</button>
+    <p id="progress" role="status"></p>
+    <div id="sounds"></div>
+    <pre id="report"></pre>
+    <p>Recordings: <a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a> by Google, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and the computer voices HTS Voice "Mei" by the <a href="http://www.mmdagent.jp/">MMDAgent Project Team</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, and <a href="https://github.com/supertone-inc/supertonic">Supertonic 3</a>. The voices you hear are made by a computer at Google.</p>
+  </main>
+  <script type="module" src="voices.js"></script>
+</body>
+</html>

@@ -32,9 +32,9 @@ export class Service {
     this.code = code;
   }
 
-  /** A short-lived pass to the live model, locked to one direction. */
-  async pass({ from, to }) {
-    return (await this.#post("/pass", { from, target: to }, AbortSignal.timeout(ANSWER_MS))).token;
+  /** A short-lived pass to the live model, locked to one direction and, while being tried out in eval/, one voice. */
+  async pass({ from, to, voice }) {
+    return (await this.#post("/pass", { from, target: to, voice }, AbortSignal.timeout(ANSWER_MS))).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
@@ -129,7 +129,7 @@ export class Session {
   /** `on` has: row, close, voice, ready, reconnecting, fail, and optionally heard(language). */
   constructor(service, direction, on) {
     this.service = service;
-    this.direction = direction; // { from, to }, such as { from: "ja", to: "en" }
+    this.direction = direction; // { from, to, voice }, such as { from: "ja", to: "en" }
     this.on = on;
     this.transcript = new Transcript(direction.from, direction.to, on.row, on.close);
     this.#connect();

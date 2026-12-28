@@ -40,6 +40,22 @@ test("gives a single-use pass locked to translation, and never the key", async (
   assert.equal(sent.bidiGenerateContentSetup.generationConfig.translationConfig.targetLanguageCode, "ja");
 });
 
+test("uses the newer model only when a voice is asked for", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => Response.json({ name: "auth_tokens/abc" }));
+  const setup = async (voice) => {
+    assert.equal((await call("johns-long-access-code", { from: "ja", target: "en", voice })).status, 200);
+    return JSON.parse(google.mock.calls.at(-1).arguments[1].body).bidiGenerateContentSetup;
+  };
+  const [today, copy, chosen] = [await setup(), await setup("copy"), await setup("Kore")];
+  assert.equal(today.model, "models/gemini-3.5-live-translate-preview");
+  assert.equal(today.generationConfig.speechConfig, undefined);
+  assert.equal(copy.model, "models/gemini-4-live-translate");
+  assert.equal(copy.generationConfig.speechConfig, undefined);
+  assert.equal(chosen.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");
+  for (const voice of ["", "../x", 5, null]) assert.equal((await call("johns-long-access-code", { target: "en", voice })).status, 400);
+  assert.equal(google.mock.callCount(), 3);
+});
+
 test("reports a Google failure without exposing details", async (t) => {
   t.mock.method(console, "error", () => {});
   t.mock.method(globalThis, "fetch", async () => Response.json({ error: { message: "secret detail" } }, { status: 400 }));
