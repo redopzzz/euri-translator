@@ -78,3 +78,22 @@ test("the new voice waits until the voice before has finished", () => {
   const spoken = played.filter(Boolean);
   assert.deepEqual(spoken, [...Array(100).fill(MAN), ...Array(50).fill(WOMAN)]); // 5 s and 2.5 s, nothing mixed or lost
 });
+
+test("no words are lost when the voice before stops first, and the new one has already begun", () => {
+  const played = [];
+  const follow = new Follow((samples) => played.push(...samples.filter((_, i) => i % 1200 === 0)));
+  const speech = { man: [[1500, 5500], [8000, 10500]], woman: [[1500, 5750], [7000, 9500]] };
+  follow.judged(0, 1);
+  for (let now = 0; now < 20000; now += 250) {
+    if (now === 7500) follow.judged(5000, -1);
+    for (const kind of KINDS) {
+      const speaking = speech[kind].some(([from, to]) => now >= from && now < to);
+      follow.add(kind, new Int16Array(6000).fill(speaking ? { man: MAN, woman: WOMAN }[kind] : 0), now);
+    }
+  }
+  assert.deepEqual(played.filter(Boolean), [...Array(80).fill(MAN), ...Array(50).fill(WOMAN)]); // 4 s and the whole 2.5 s
+});
+
+test("a woman who speaks first is heard in a woman's voice at once", () => {
+  assert.deepEqual(listen([[3000, 7000]], [[2700, 900, -1]]), [["woman", 3000, 7000]]);
+});
