@@ -24,6 +24,11 @@ export class Cutter {
   quiet = 0; // frames since the last spoken one
   rest = new Float32Array(0);
 
+  /** Pieces have at most `longest` samples of speech. */
+  constructor(longest = LONGEST) {
+    this.longest = longest;
+  }
+
   /** Takes sound that ended at `time` (ms). Returns the finished pieces: { from, to, samples }. */
   add(samples, time) {
     const all = new Float32Array(this.rest.length + samples.length);
@@ -55,7 +60,7 @@ export class Cutter {
       this.quiet++;
     }
     const length = this.piece.length * FRAME;
-    const finished = length >= LONGEST || (this.piece.length && this.quiet >= (length < SHORTEST ? LONG_PAUSE : PAUSE));
+    const finished = length >= this.longest || (this.piece.length && this.quiet >= (length < SHORTEST ? LONG_PAUSE : PAUSE));
     if (!finished) return null;
     const samples = new Float32Array(length);
     this.piece.forEach((part, i) => samples.set(part, i * FRAME));

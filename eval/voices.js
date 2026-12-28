@@ -1,6 +1,7 @@
 // The page that tries Google's voices, see voices.html. It uses the sign-in from the main page.
 
 import { SERVICE_URL } from "../config.js";
+import { Follow, KINDS } from "../voices/follow.js";
 
 const SAMPLES = {
   "Men's voices": ["Charon", "Orus", "Iapetus", "Algieba"],
@@ -8,7 +9,7 @@ const SAMPLES = {
 };
 const SENTENCES = ["ja-1554", "en-1562"];
 // One voice of each kind, the newer model without a chosen voice, and today's model.
-const COMPARED = ["Charon", "Kore", "copy", undefined];
+const COMPARED = ["Charon", "Kore", "copy", undefined]; // the man and the woman first
 // A man and a woman take turns.
 const TALKS = [
   ["ja-1530", "work-12", "ja-1554", "work-05", "ja-1619", "work-01"],
@@ -64,6 +65,39 @@ function addSound(place, text, sound) {
   place.append(button);
 }
 
+/**
+ * What a listener would hear: the speakers, quietly, and the translation in the voice that fits.
+ * `voices` are the results of the man's and the woman's voice, played at the same moment.
+ */
+function follow(voices, clips) {
+  const [{ judged, clips: spoken, started }] = voices;
+  const events = [
+    ...judged.map(({ from, known, score }) => ({ time: known - started, run: (voice) => voice.judged(from - started, score) })),
+    ...voices.flatMap((result, i) =>
+      result.pieces.map(({ time, samples }) => ({ time: time - result.started, run: (voice, now) => voice.add(KINDS[i], samples, now) })),
+    ),
+  ].sort((a, b) => a.time - b.time);
+  const all = new Int16Array(Math.max(...events.map(({ time }) => time + 5000)) * 24);
+  let now = 0;
+  let until = 0;
+  const voice = new Follow((samples) => {
+    const at = Math.max(until, Math.round(now * 24));
+    all.set(samples.subarray(0, all.length - at), at);
+    until = at + samples.length;
+  });
+  for (const { time, run } of events) run(voice, (now = time));
+  const translation = all.slice();
+  spoken.forEach(({ from }, i) => {
+    const sound = new Int16Array(clips[i].pcm.buffer);
+    const loudest = sound.reduce((most, sample) => Math.max(most, Math.abs(sample)), 1);
+    const start = Math.round(from * 24000);
+    for (let k = 0; k < sound.length * 1.5; k++) {
+      all[start + k] = Math.max(-32768, Math.min(32767, all[start + k] + (sound[Math.floor(k / 1.5)] * 5000) / loudest));
+    }
+  });
+  return { translation, all };
+}
+
 function addTitle(text) {
   $("sounds").append(Object.assign(document.createElement("h2"), { textContent: text }));
 }
@@ -103,6 +137,13 @@ const actions = {
       const clips = await Promise.all(talk.map((name) => load(name)));
       const results = await ask(COMPARED, clips, { gap });
       window.runs.push(results);
+      const voices = results.slice(0, KINDS.length).map(([, result]) => result);
+      if (!voices.some(({ failed }) => failed)) {
+        addTitle(`${clips[0].lang === "ja" ? "Japanese" : "English"} talk, voice follows the speaker`);
+        const { all, translation } = follow(voices, clips);
+        addSound($("sounds"), "Speakers (quiet) and translation", all);
+        addSound($("sounds"), "Only the translation", translation);
+      }
       for (const result of results) {
         addTitle(`${clips[0].lang === "ja" ? "Japanese" : "English"} talk, ${label(result[0])}`);
         report(`${clips[0].lang} talk`, result);

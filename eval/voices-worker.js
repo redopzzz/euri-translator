@@ -5,15 +5,18 @@ import { Service, Session, toBase64 } from "../live.js";
 import { measure, summary, details } from "./measure.js";
 import { maleScore } from "../voices/male-female.js";
 import * as ort from "../voices/ort.js";
-import { BANDS, features } from "../voices/speakers.js";
+import { BANDS, Cutter, features } from "../voices/speakers.js";
 
-const CHUNK_BYTES = 3200; // 100 ms
+const CHUNK_BYTES = 3200;
+const CHUNK_MS = 100;
 const LAST_WORDS_MS = 9000;
 const IN = 16000;
 const OUT = 24000;
 const AUDIBLE = 40; // of 32768
 const BREAK_MS = 1000; // quiet this long separates two bursts of Google's voice
 const PART = 3 * IN; // as long as the pieces that the app judges
+const ENOUGH = 1.6 * IN; // the first 1.6 s of 79 test voices said the same about man or woman as 7 s
+const WORK_MS = 200; // time for judging one piece on a slow phone, a guess
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = { wasm: new URL("../voices/ort-wasm-simd-threaded.wasm", import.meta.url).href };
@@ -113,10 +116,13 @@ async function play(service, clips, gap) {
   const started = Date.now();
   const seconds = (time) => (time - started) / 1000;
   const spoken = [];
+  const played = []; // { time, sound }
   let sent = 0;
   const send = async (sound) => {
     for (let at = 0; at < sound.length; at += CHUNK_BYTES) {
-      session.send(toBase64(sound.subarray(at, at + CHUNK_BYTES)));
+      const chunk = sound.subarray(at, at + CHUNK_BYTES);
+      session.send(toBase64(chunk));
+      played.push({ time: Date.now(), sound: toFloat(new Int16Array(chunk.slice().buffer)) });
       await new Promise((done) => setTimeout(done, started + ++sent * 100 - Date.now()));
     }
   };
@@ -142,6 +148,12 @@ async function play(service, clips, gap) {
   for (const { pcm, ...clip } of spoken) {
     const [score] = await judge(toFloat(new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length >> 1)));
     result.clips.push({ ...clip, score });
+  }
+  // Who speaks, as the app would find out during the talk: { from, known, score }, in ms.
+  const cutter = new Cutter(ENOUGH);
+  result.judged = [];
+  for (const { from, to, samples } of played.flatMap(({ sound, time }) => cutter.add(sound, time))) {
+    result.judged.push({ from, known: to + CHUNK_MS + WORK_MS, score: (await judge(samples))[0] });
   }
   for (const [i, { time, parts }] of bursts.entries()) {
     const sound = join(parts);
