@@ -63,12 +63,12 @@ test("somebody is heard before it is known who speaks", () => {
 });
 
 test("the new voice waits until the voice before has finished", () => {
-  // The woman's connection is ahead: it reaches the pause before the new sentence 1 s earlier.
+  // The woman's connection is ahead: it says everything 1.5 s earlier.
   const played = [];
   const follow = new Follow((samples) => played.push(...samples.filter((_, i) => i % 1200 === 0)));
   follow.judged(0, 1);
-  follow.judged(5000, -1);
-  const speech = { man: [[3000, 8000], [8500, 11000]], woman: [[3000, 7250], [7750, 10250]] };
+  follow.judged(4500, -1);
+  const speech = { man: [[3000, 8000], [8500, 11000]], woman: [[1500, 6500], [7000, 9500]] };
   for (let now = 0; now < 20000; now += 250) {
     for (const kind of KINDS) {
       const speaking = speech[kind].some(([from, to]) => now >= from && now < to);

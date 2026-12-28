@@ -61,12 +61,13 @@ export class Follow {
       stream.quiet = quiet ? stream.quiet + 1 : 0;
       this.#move(stream, moment);
       if (!this.#isHeard(name)) continue;
-      if (this.#isHeard(KINDS.find((kind) => kind !== name)) && name !== this.#speaking) {
+      const both = this.#isHeard(KINDS.find((kind) => kind !== name));
+      if (both && name !== this.#speaking) {
         if (!quiet || this.#held.length) this.#held.push(frame); // the two never speak at the same time
         continue;
       }
       this.#speaking = name;
-      if (this.#held.length) {
+      if (!both && this.#held.length) {
         parts.push(...this.#held);
         this.#behind += this.#held.length;
         this.#held = [];
