@@ -20,6 +20,9 @@ const SURE = 0.5; // a score (see male-female.js) beyond this is enough by itsel
 export class Follow {
   #changes = []; // { from, kind }: who speaks, from when on
   #doubt = null; // a weak sign of a change
+  #held = []; // the start of a new voice, while the voice before still speaks
+  #speaking = null; // the voice that is played now
+  #behind = 0; // frames that are played later than they came
   #streams = Object.fromEntries(KINDS.map((kind) => [kind, { kind: null, next: 0, quiet: LONG_PAUSE, start: 0, seen: null, late: false, waiting: [] }]));
 
   /** `play(samples)` plays 16-bit, 24 kHz sound after what is already playing. */
@@ -57,13 +60,29 @@ export class Follow {
       if (!quiet && stream.quiet >= LONG_PAUSE) stream.start = moment;
       stream.quiet = quiet ? stream.quiet + 1 : 0;
       this.#move(stream, moment);
-      // Until the first speaker is known, one voice is as good as the other.
-      if ((stream.kind ?? KINDS[0]) === name) parts.push(frame);
+      if (!this.#isHeard(name)) continue;
+      if (this.#isHeard(KINDS.find((kind) => kind !== name)) && name !== this.#speaking) {
+        if (!quiet || this.#held.length) this.#held.push(frame); // the two never speak at the same time
+        continue;
+      }
+      this.#speaking = name;
+      if (this.#held.length) {
+        parts.push(...this.#held);
+        this.#behind += this.#held.length;
+        this.#held = [];
+      }
+      if (this.#behind && stream.quiet > PAUSE) this.#behind--; // a shorter pause makes up for the wait
+      else parts.push(frame);
     }
     if (!parts.length) return;
     const all = new Int16Array(parts.reduce((sum, { length }) => sum + length, 0));
     parts.reduce((at, part) => (all.set(part, at), at + part.length), 0);
     this.play(all);
+  }
+
+  /** Whether it is this voice's turn. Until the first speaker is known, one is as good as the other. */
+  #isHeard(name) {
+    return (this.#streams[name].kind ?? KINDS[0]) === name;
   }
 
   /** Changes the kind of voice that is heard at this moment of a stream, when it is time. */
