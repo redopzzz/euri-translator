@@ -13,22 +13,23 @@ export class Voices {
   numbers = new Map(); // person -> the number shown on screen
   saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"); // { name, print }
 
-  /** `onChange` runs when lines may have a new speaker. */
-  constructor(onChange) {
+  /** `onChange` runs when lines may have a new speaker, `onJudged(from, score)` when a man or a woman was heard. */
+  constructor(onChange, onJudged) {
     this.onChange = onChange;
     this.worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
     this.worker.onerror = () => this.stop(); // for example an old browser: everything else keeps working
     this.worker.onmessage = ({ data }) => {
       if (data.failed) return this.stop();
+      if (data.judged) return onJudged(data.judged.from, data.judged.score);
       this.timeline.pieces = data.pieces;
       this.people = new Map(data.people.map((entry) => [entry.person, entry]));
       onChange();
     };
   }
 
-  /** Takes 100 ms of microphone sound that ended at `time`. */
-  add(samples, time) {
-    this.worker?.postMessage({ samples, time }); // copied, because the caller still needs it
+  /** Takes 100 ms of microphone sound that ended at `time`. `judge` also asks whether a man or a woman speaks. */
+  add(samples, time, judge) {
+    this.worker?.postMessage({ samples, time, judge }); // copied, because the caller still needs it
   }
 
   stop() {

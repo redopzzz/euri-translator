@@ -6,7 +6,7 @@ export const KINDS = ["man", "woman"];
 
 const RATE = 24000;
 const FRAME = RATE / 20; // 50 ms
-const QUIET = 300; // of 32768: Google's voice is not speaking
+export const QUIET = 300; // of 32768: Google's voice is not speaking
 const PAUSE = 3; // frames of quiet between two words, or two sentences
 const LONG_PAUSE = 10; // a pause between two sentences for sure
 // Google translates the first words of a new speaker 2.5 to 4.5 s after they start, and is done with the
@@ -21,6 +21,7 @@ const SAME = 250; // ms: near enough to not look for a better pause
 const KEPT = 8000 / 50; // frames of the other voice that are kept, to start it where this one stops
 
 export class Follow {
+  static HOLD = HOLD;
   #changes = []; // { from, kind }: who speaks, from when on. The first one is the next to come.
   #current = null; // who speaks, as far as the voice has followed
   #last = null; // who speaks, as far as it is known
@@ -57,8 +58,13 @@ export class Follow {
    * plays what has waited long enough. Google sends sound all the time, also while nobody speaks.
    */
   add(name, samples, now) {
+    this.#streams[name].waiting.push({ samples, time: now });
+    this.release(name, now);
+  }
+
+  /** Plays what has waited long enough. */
+  release(name, now) {
     const stream = this.#streams[name];
-    stream.waiting.push({ samples, time: now });
     const parts = [];
     while (stream.waiting[0]?.time <= now - HOLD) {
       const { samples: sound, time } = stream.waiting.shift();
@@ -100,6 +106,8 @@ export class Follow {
       return;
     }
     while (this.#changes[0]?.kind === this.#current) this.#changes.shift();
+    // Somebody spoke in between without being translated here, for example in the other language, and is done.
+    while (this.#changes[1] && time - this.#changes[1].from >= LATEST) this.#changes.splice(0, 2);
     const [change] = this.#changes;
     if (!change) return;
     // Known too late: the new speaker's sentence has begun in the other voice, so it also ends in it.

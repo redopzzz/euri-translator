@@ -21,7 +21,7 @@ import { VERB, markAlike, soundsAlike, verbQuestions, withVerbs } from "./listen
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
-// Newer, and speaks in a chosen voice for the whole connection. Being tried out: only eval/voices.html asks for it.
+// Newer, and speaks in a chosen voice for the whole connection. Used for the voice (voices/spoken.js), not for the text.
 const VOICE_MODEL = "models/gemini-4-live-translate";
 const COPY = "copy"; // instead of the name of a voice: sound like the speaker, as the older model does
 // Tried in this order until one answers. Each model has its own free limit, so the next one

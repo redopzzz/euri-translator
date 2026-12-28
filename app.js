@@ -2,12 +2,14 @@ import { SERVICE_URL } from "./config.js";
 import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
+import { Spoken, canSpeak, toSamples } from "./voices/spoken.js";
 import { Voices } from "./voices/voices.js";
 
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
+const TRY_VOICES = new URLSearchParams(location.search).has("voices"); // a last test with Google before everybody gets them
 const $ = (id) => document.getElementById(id);
 
 let audio = null; // AudioContext, a new one for each opened microphone
@@ -149,7 +151,7 @@ async function start() {
     const recording = new Recording();
     const checker = new Checker(service, recording);
     // Needs a 17 MB download the first time, so not when the phone is set to save data.
-    if (!navigator.connection?.saveData) voices ??= new Voices(showSpeakers);
+    if (!navigator.connection?.saveData) voices ??= new Voices(showSpeakers, judged);
     const on = {
       row: renderRow,
       close: (row) => {
@@ -159,15 +161,22 @@ async function start() {
         if (voices) showSpeakers();
         finishRow(row, checker);
       },
-      voice: play,
       ready: run.ready,
       heard: (language) => running === run && setStatus(listening(language)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
       fail: onFail,
     };
     run.connect = () => {
-      run.sessions.forEach((session) => session.stop());
-      run.sessions = directions().map((direction) => new Session(service, direction, on));
+      stopSessions(run);
+      run.sessions = directions().map((direction) => {
+        const voice = (data) => {
+          const samples = toSamples(data);
+          if (!session.spoken?.replaces(samples)) play(samples);
+        };
+        const session = new Session(service, direction, { ...on, voice });
+        return session;
+      });
+      connectVoices(run);
     };
     run.connect();
 
@@ -176,9 +185,12 @@ async function start() {
       const bytes = new Uint8Array(data);
       run.sound(new Int16Array(data));
       recording.add(bytes);
-      voices?.add(data, Date.now());
+      voices?.add(data, Date.now(), run.sessions.some(({ spoken }) => spoken));
       const chunk = toBase64(bytes);
-      for (const session of run.sessions) session.send(chunk);
+      for (const session of run.sessions) {
+        session.send(chunk);
+        session.spoken?.send(chunk);
+      }
     };
     await connectMic(run);
     if (running !== run) return release(run);
@@ -203,8 +215,15 @@ function release(run) {
   run.source?.disconnect();
   if (run.mic) run.mic.port.onmessage = null;
   closeStream(run.stream);
-  run.sessions.forEach((session) => session.stop());
+  stopSessions(run);
   run.lock?.release();
+}
+
+function stopSessions({ sessions }) {
+  for (const session of sessions) {
+    session.stop();
+    session.spoken?.stop();
+  }
 }
 
 const NO_SOUND_MS = 6000;
@@ -461,18 +480,33 @@ navigator.mediaDevices?.addEventListener("devicechange", async () => {
 /* ---------- Sound ---------- */
 
 // Plays the translated voice: 24 kHz, 16-bit, mono.
-function play(base64) {
+function play(samples) {
   if (!voiceOn || !audio) return;
-  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  const samples = Float32Array.from(new Int16Array(bytes.buffer), (value) => value / 32768);
   const buffer = audio.createBuffer(1, samples.length, 24000);
-  buffer.copyToChannel(samples, 0);
+  buffer.copyToChannel(Float32Array.from(samples, (value) => value / 32768), 0);
   const node = audio.createBufferSource();
   node.buffer = buffer;
   node.connect(audio.destination);
   playUntil = Math.max(playUntil, audio.currentTime + 0.05);
   node.start(playUntil);
   playUntil += buffer.duration;
+}
+
+/**
+ * While the voice is on, more connections translate the same speech in a man's and a woman's voice. The text
+ * and the voice of the first connection go on as they are, and are heard whenever the others cannot be used.
+ */
+function connectVoices(run) {
+  for (const session of run.sessions) {
+    session.spoken?.stop();
+    const wanted = TRY_VOICES && voiceOn && voices?.worker && canSpeak(session.direction);
+    session.spoken = wanted ? new Spoken(run.service, session.direction, play) : null;
+  }
+}
+
+/** A man (score above 0) or a woman started to speak at `from`. */
+function judged(from, score) {
+  for (const { spoken } of running?.sessions ?? []) spoken?.judged(from, score);
 }
 
 /* ---------- Screen ---------- */
@@ -675,6 +709,7 @@ function setVoice(on) {
   voiceOn = on;
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
+  if (running?.connect) connectVoices(running);
 }
 
 /* ---------- Face to face ---------- */
