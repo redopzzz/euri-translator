@@ -10,6 +10,7 @@
 //   ACCESS_CODES    one code per person, separated by commas, 16+ characters each
 
 import { DIALECTS } from "./dialects.js";
+import { guide } from "./guide.js";
 import { LANGUAGES, findPair } from "../languages.js";
 import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
@@ -81,7 +82,7 @@ const areNames = (names) =>
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
 
-function passRequest({ from, target, voice }) {
+function passRequest({ from, target, voice, guided }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   return {
     uses: 1,
@@ -89,6 +90,7 @@ function passRequest({ from, target, voice }) {
     expireTime: minutes(15),
     bidiGenerateContentSetup: {
       model: voice ? VOICE_MODEL : LIVE_MODEL,
+      ...(voice && guided && { systemInstruction: { parts: [{ text: guide(from, target) }] } }),
       generationConfig: {
         responseModalities: ["AUDIO"],
         translationConfig: { targetLanguageCode: target, echoTargetLanguage: false },

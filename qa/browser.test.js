@@ -1315,6 +1315,15 @@ describe("page", { concurrency: 4 }, () => {
     assert.equal(new Set(spoken).size, 2, "the talk has a man and a woman");
     assert.deepEqual(kinds(/long {2}(man|woman)/g), spoken, report);
     assert.equal(await app.page.locator("#sounds button").count(), 48);
+
+    await app.page.route(/clips\/(work|casual|everyday)\.json/, (route) => route.fulfill({ json: [] }));
+    await app.page.click("#mistakes");
+    await app.page.getByText("Finished.").waitFor({ timeout: 90000 });
+    const mistakes = await app.page.textContent("#report");
+    for (const model of ["today's model", "newer model", "newer model, with instructions"]) {
+      assert.match(mistakes, new RegExp(`=== clips, ${model} ===\nJapanese: 4 clips|=== clips, ${model} ===\nja: 4 clips`));
+    }
+    assert.doesNotMatch(mistakes, /failed/);
     assert.deepEqual(app.errors, []);
   });
 

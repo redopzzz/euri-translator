@@ -42,8 +42,8 @@ test("gives a single-use pass locked to translation, and never the key", async (
 
 test("uses the newer model only when a voice is asked for", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => Response.json({ name: "auth_tokens/abc" }));
-  const setup = async (voice) => {
-    assert.equal((await call("johns-long-access-code", { from: "ja", target: "en", voice })).status, 200);
+  const setup = async (voice, guided) => {
+    assert.equal((await call("johns-long-access-code", { from: "ja", target: "en", voice, guided })).status, 200);
     return JSON.parse(google.mock.calls.at(-1).arguments[1].body).bidiGenerateContentSetup;
   };
   const [today, copy, chosen] = [await setup(), await setup("copy"), await setup("Kore")];
@@ -52,8 +52,11 @@ test("uses the newer model only when a voice is asked for", async (t) => {
   assert.equal(copy.model, "models/gemini-4-live-translate");
   assert.equal(copy.generationConfig.speechConfig, undefined);
   assert.equal(chosen.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");
+  assert.equal(chosen.systemInstruction, undefined);
+  assert.match((await setup("Kore", true)).systemInstruction.parts[0].text, /Japanese to English[^]*板厚/);
+  assert.equal((await setup(undefined, true)).systemInstruction, undefined, "today's model takes no instructions");
   for (const voice of ["", "../x", 5, null]) assert.equal((await call("johns-long-access-code", { target: "en", voice })).status, 400);
-  assert.equal(google.mock.callCount(), 3);
+  assert.equal(google.mock.callCount(), 5);
 });
 
 test("reports a Google failure without exposing details", async (t) => {

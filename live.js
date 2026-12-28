@@ -33,8 +33,8 @@ export class Service {
   }
 
   /** A short-lived pass to the live model, locked to one direction and, while being tried out in eval/, one voice. */
-  async pass({ from, to, voice }) {
-    return (await this.#post("/pass", { from, target: to, voice }, AbortSignal.timeout(ANSWER_MS))).token;
+  async pass({ from, to, voice, guided }) {
+    return (await this.#post("/pass", { from, target: to, voice, guided }, AbortSignal.timeout(ANSWER_MS))).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */
