@@ -61,3 +61,20 @@ test("one weak sign does not change the voice, two do", () => {
 test("somebody is heard before it is known who speaks", () => {
   assert.deepEqual(listen([[1000, 3000]], []), [["man", 1000, 3000]]);
 });
+
+test("the new voice waits until the voice before has finished", () => {
+  // The woman's connection is ahead: it says everything 1.5 s earlier.
+  const played = [];
+  const follow = new Follow((samples) => played.push(...samples.filter((_, i) => i % 1200 === 0)));
+  follow.judged(0, 1);
+  follow.judged(4500, -1);
+  const speech = { man: [[3000, 8000], [8500, 11000]], woman: [[1500, 6500], [7000, 9500]] };
+  for (let now = 0; now < 20000; now += 250) {
+    for (const kind of KINDS) {
+      const speaking = speech[kind].some(([from, to]) => now >= from && now < to);
+      follow.add(kind, new Int16Array(6000).fill(speaking ? { man: MAN, woman: WOMAN }[kind] : 0), now);
+    }
+  }
+  const spoken = played.filter(Boolean);
+  assert.deepEqual(spoken, [...Array(100).fill(MAN), ...Array(50).fill(WOMAN)]); // 5 s and 2.5 s, nothing mixed or lost
+});
