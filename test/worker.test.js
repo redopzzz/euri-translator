@@ -162,18 +162,18 @@ test("knows Japanese slang when translating from Japanese, and leaves the list o
   for (const line of SLANG.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
 
-test("every check knows work words and takes care with numbers; older lines are only in a trial", async (t) => {
+test("every check knows work words and takes care with numbers; older lines are only for Japanese to English", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "バカ穴", translation: "Clearance hole" }));
   const earlier = "明日、大学の先生が話します。 => A professor speaks tomorrow.";
   await call("johns-long-access-code", { ...row, earlier }, env, "/check");
-  await call("johns-long-access-code", { ...row, earlier, trial: true }, env, "/check");
-  const [normal, trial] = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body));
+  await call("johns-long-access-code", { ...row, from: "en", target: "ja", earlier }, env, "/check");
+  const [japanese, english] = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body));
   const all = (body) => JSON.stringify(body);
   for (const text of ["clearance hole", "missed \\\"not\\\""]) {
-    assert.ok(all(normal).includes(text), text);
+    assert.ok(all(japanese).includes(text), text);
   }
-  assert.ok(all(trial).includes(earlier));
-  assert.ok(!all(normal).includes(earlier));
+  assert.ok(all(japanese).includes(earlier));
+  assert.ok(!all(english).includes(earlier));
   assert.equal((await call("johns-long-access-code", { ...row, earlier: "x".repeat(4001) }, env, "/check")).status, 400);
   for (const line of WORK.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
@@ -228,8 +228,8 @@ test("listens again to words that sound alike only in Japanese that has them, an
   ]) {
     await call("johns-long-access-code", { ...row, from, target, heard }, env, "/check");
   }
-  const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(VERB)), [true, false, false, false]);
+  const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction?.parts[0].text ?? "question");
+  assert.deepEqual(sent.map((text) => text === "question" || text.includes(VERB)), [true, true, false, false, false]);
 });
 
 test("marks 変える and 買う only where the two hearings disagree", () => {
@@ -252,28 +252,35 @@ test("asks which word is spoken without showing it, and corrects the rough trans
   assert.deepEqual(verbQuestions("AA", "今日は寒い"), []);
 });
 
-test("in a trial, the word that was heard replaces the one in the rough transcript", async (t) => {
+test("the word that was heard replaces the one in the rough transcript", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async (_, { body }) =>
     answer(body.includes("gap") ? { gap: "かえな" } : { source: "パンチは変えないと", translation: "Change it" }),
   );
   const heard = "パンチは買わないと";
-  await call("johns-long-access-code", { ...row, heard }, env, "/check");
-  assert.equal(google.mock.callCount(), 1);
-  const response = await call("johns-long-access-code", { ...row, heard, trial: true }, env, "/check");
-  assert.equal(google.mock.callCount(), 3);
-  const sent = JSON.parse(google.mock.calls[2].arguments[1].body).contents[0].parts[1].text;
+  const response = await call("johns-long-access-code", { ...row, heard }, env, "/check");
+  assert.equal(google.mock.callCount(), 2);
+  const sent = JSON.parse(google.mock.calls[1].arguments[1].body).contents[0].parts[1].text;
   assert.match(sent, /パンチは変えないと\n\nRough translation:\n\(none\)/);
   assert.equal((await response.json()).source, "パンチは変えないと");
-  const two = await call("johns-long-access-code", { ...row, heard: "ダイは買わない、パンチは買わない", trial: true }, env, "/check");
+  const two = await call("johns-long-access-code", { ...row, heard: "ダイは買わない、パンチは買わない" }, env, "/check");
   assert.equal((await two.json()).source, "パンチは[[変え]]ないと", "with two such words, it is not sure");
 });
 
-test("the dialect list is only in a trial, for spoken Japanese, and well formed", async (t) => {
+test("when the question about one word fails, the check goes on with the rough transcript", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async (_, { body }) =>
+    body.includes("gap") ? Response.json({}, { status: 503 }) : answer({ source: "パンチは買わないと", translation: "Buy it" }),
+  );
+  const response = await call("johns-long-access-code", { ...row, heard: "パンチは買わないと" }, env, "/check");
+  assert.equal((await response.json()).source, "パンチは買わないと");
+  assert.equal(google.mock.callCount(), 3, "two models for the question, then the check");
+});
+
+test("the dialect list is only for Japanese to English, and well formed", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "寒い", translation: "Cold" }));
-  for (const [from, target, trial] of [["ja", "en", true], ["en", "ja", true], ["ja", "fil", true], ["ja", "en", false]]) {
-    await call("johns-long-access-code", { ...row, from, target, trial }, env, "/check");
+  for (const [from, target] of [["ja", "en"], ["en", "ja"], ["ja", "fil"]]) {
+    await call("johns-long-access-code", { ...row, from, target }, env, "/check");
   }
   const sent = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body).systemInstruction.parts[0].text);
-  assert.deepEqual(sent.map((text) => text.includes(DIALECTS)), [true, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes(DIALECTS)), [true, false, false]);
   for (const line of DIALECTS.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });

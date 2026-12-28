@@ -32,6 +32,8 @@ const CHECKS = [
   { model: "gemini-3.1-flash-lite", seconds: 6 },
   { model: "gemini-3.8-flash", seconds: 8 },
 ];
+// For the short question about one word: give up soon, so that the check itself still fits in the app's 22 seconds.
+const QUICK_CHECKS = CHECKS.slice(0, 2).map(({ model }) => ({ model, seconds: 3 }));
 const MIN_CODE_LENGTH = 16;
 const MAX_AUDIO = 1_200_000; // base64 characters, about 28 seconds
 const MAX_TEXT = 4000;
@@ -127,18 +129,17 @@ Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Toho
 
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}`;
 
-// Listens again to words that sound alike (listening.js), only where the rough transcript has one of them.
-// Not tested with Tagalog, so not used there.
-const usesHints = ({ from, target, heard }) => from === "ja" && target !== "fil" && soundsAlike(heard);
+// Older lines of the conversation, the dialect list (dialects.js) and listening again to words that sound alike
+// (listening.js) were proven better with recordings of Japanese to English only, so they are used only there.
+const isProven = ({ from, target }) => from === "ja" && target === "en";
+const usesHints = ({ from, target, heard }) => isProven({ from, target }) && soundsAlike(heard);
 
-// `trial` turns on what has not yet been proven better with real recordings: older lines of the conversation,
-// the dialect list (dialects.js), and a question of its own for 変える and 買う (listening.js).
-// Only the page eval/ asks for it.
-function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], earlier = "", trial = false }) {
+function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], earlier = "" }) {
   const to = LANGUAGES[target].name;
   const from = LANGUAGES[spoken].name;
   const pair = findPair(spoken, target);
-  const older = trial && earlier;
+  const proven = isProven({ from: spoken, target });
+  const older = proven && earlier;
   const hints = usesHints({ from: spoken, target, heard });
   const fields = [...(hints ? ["verb"] : []), "sounds", "source", "translation"];
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
@@ -150,7 +151,7 @@ ${hints ? `- ${VERB}
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
 ${pair.includes("ja") ? japanese(spoken, target) : indonesian(target)}
-${trial && spoken === "ja" && target !== "fil" ? `
+${proven ? `
 Dialect words that look like ordinary words. Use the dialect meaning only when the ordinary one does not fit the sentence, or when the speaker clearly uses that dialect:
 ${DIALECTS}
 ` : ""}
@@ -221,10 +222,10 @@ const withKanji = (text) =>
     .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|sobbing)\s*[)）]/gi, "(泣)");
 
 /** Asks the models in turn until one answers. `answer` is null when its text is not readable. */
-async function askModels(body, env) {
+async function askModels(body, env, models = CHECKS) {
   let last;
   let used;
-  for (const { model, seconds } of CHECKS) {
+  for (const { model, seconds } of models) {
     last = await askGoogle(`models/${model}:generateContent`, body, env, seconds);
     used = model;
     if (last.ok) break;
@@ -245,9 +246,9 @@ async function check(input, env) {
     return reply(400, { error: "The recording or text is missing or too long." });
   }
   if (!areNames(names)) return reply(400, { error: "The list of names is too long." });
-  // In a trial: first ask only for the word that sounds alike, and correct the rough transcript with it.
-  const questions = input.trial && usesHints(input) ? verbQuestions(audio, heard).slice(0, MAX_QUESTIONS) : [];
-  const verbs = (await Promise.all(questions.map((question) => askModels(question, env)))).map(({ answer }) => answer?.gap);
+  // First ask only for the word that sounds alike, and correct the rough transcript with it.
+  const questions = usesHints(input) ? verbQuestions(audio, heard).slice(0, MAX_QUESTIONS) : [];
+  const verbs = (await Promise.all(questions.map((question) => askModels(question, env, QUICK_CHECKS)))).map(({ answer }) => answer?.gap);
   const rough = withVerbs(heard, verbs);
   const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "" }), env);
   if (status) return refused(status);
