@@ -1316,7 +1316,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(kinds(/long {2}(man|woman)/g), spoken, report);
     assert.equal(await app.page.locator("#sounds button").count(), 52);
 
-    await app.page.route(/clips\/(work|casual|everyday)\.json/, (route) => route.fulfill({ json: [] }));
+    await app.page.route(/clips\/(work|new|casual|everyday|everyday-new)\.json/, (route) => route.fulfill({ json: [] }));
     await app.page.click("#mistakes");
     await app.page.getByText("Finished.").waitFor({ timeout: 90000 });
     const mistakes = await app.page.textContent("#report");

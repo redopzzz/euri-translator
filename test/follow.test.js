@@ -17,8 +17,9 @@ function listen(speech, judged) {
       if (!sample) continue;
       const kind = sample === MAN ? "man" : "woman";
       const last = heard.at(-1);
-      if (last?.[0] === kind && now - last[2] <= 250) last[2] = now;
-      else heard.push([kind, now, now]);
+      const at = now - 1000; // sound comes every 250 ms, so 800 become 1000
+      if (last?.[0] === kind && at - last[2] <= 250) last[2] = at;
+      else heard.push([kind, at, at]);
     }
   });
   const waiting = [...judged];
@@ -42,6 +43,12 @@ test("the sentence before is finished in its own voice", () => {
 
 test("without a pause the voice changes at the latest moment", () => {
   assert.deepEqual(listen([[3000, 15000]], [[1900, 0, 1], [6900, 5000, -1]]), [["man", 3000, 9500], ["woman", 9500, 15000]]);
+});
+
+test("a speaker who is recognized too late does not change the voice within a sentence", () => {
+  // Known at 10 s, when the sentence is already said in the man's voice. The change comes at the next long pause.
+  const heard = listen([[3000, 5000], [8000, 12000], [12250, 14000], [15000, 17000]], [[1900, 0, 1], [11000, 5500, -1]]);
+  assert.deepEqual(heard, [["man", 3000, 5000], ["man", 8000, 12000], ["man", 12250, 14000], ["woman", 15000, 17000]]);
 });
 
 test("one weak sign does not change the voice, two do", () => {

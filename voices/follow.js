@@ -7,18 +7,20 @@ export const KINDS = ["man", "woman"];
 const RATE = 24000;
 const FRAME = RATE / 20; // 50 ms
 const QUIET = 300; // of 32768: Google's voice is not speaking
-const PAUSE = 3; // frames of quiet between two sentences
+const PAUSE = 3; // frames of quiet between two words, or two sentences
+const LONG_PAUSE = 10; // a pause between two sentences for sure
 // Google translates the first words of a new speaker 2.5 to 4.5 s after they start, and is done with the
 // speaker before by then (measured 2026-12-28 with 12 changes). So from the first moment on, the voice
 // changes at the next pause, and at the last moment also without one.
 const SOONEST = 2200;
 const LATEST = 4500;
-const SURE = 0.7; // a score (see male-female.js) beyond this is enough by itself
+const HOLD = 800; // ms that everything waits, so that it is known in time who speaks
+const SURE = 0.5; // a score (see male-female.js) beyond this is enough by itself
 
 export class Follow {
   #changes = []; // { from, kind }: who speaks, from when on
   #doubt = null; // a weak sign of a change
-  #streams = Object.fromEntries(KINDS.map((kind) => [kind, { kind: null, next: 0, quiet: PAUSE }]));
+  #streams = Object.fromEntries(KINDS.map((kind) => [kind, { kind: null, next: 0, quiet: LONG_PAUSE, start: 0, seen: null, late: false, waiting: [] }]));
 
   /** `play(samples)` plays 16-bit, 24 kHz sound after what is already playing. */
   constructor(play) {
@@ -36,14 +38,25 @@ export class Follow {
     else this.#doubt = from;
   }
 
-  /** Takes sound of the connection with a man's or a woman's voice (`name`) that arrived at `time` (ms). */
-  add(name, samples, time) {
+  /**
+   * Takes sound of the connection with a man's or a woman's voice (`name`) that arrived at `now` (ms), and
+   * plays what has waited long enough. Google sends sound all the time, also while nobody speaks.
+   */
+  add(name, samples, now) {
     const stream = this.#streams[name];
+    stream.waiting.push({ samples, time: now });
+    while (stream.waiting[0]?.time <= now - HOLD) this.#release(name, stream, stream.waiting.shift());
+  }
+
+  #release(name, stream, { samples, time }) {
     const parts = [];
     for (let at = 0; at < samples.length; at += FRAME) {
       const frame = samples.subarray(at, at + FRAME);
-      stream.quiet = frame.some((sample) => Math.abs(sample) > QUIET) ? 0 : stream.quiet + 1;
-      this.#move(stream, time + (at / RATE) * 1000);
+      const moment = time + (at / RATE) * 1000;
+      const quiet = !frame.some((sample) => Math.abs(sample) > QUIET);
+      if (!quiet && stream.quiet >= LONG_PAUSE) stream.start = moment;
+      stream.quiet = quiet ? stream.quiet + 1 : 0;
+      this.#move(stream, moment);
       // Until the first speaker is known, one voice is as good as the other.
       if ((stream.kind ?? KINDS[0]) === name) parts.push(frame);
     }
@@ -53,10 +66,17 @@ export class Follow {
     this.play(all);
   }
 
+  /** Changes the kind of voice that is heard at this moment of a stream, when it is time. */
   #move(stream, time) {
     for (let change; (change = this.#changes[stream.next]); stream.next++) {
-      const late = time - change.from;
-      if (stream.kind !== null && (late < SOONEST || (late < LATEST && stream.quiet < PAUSE))) return;
+      const age = time - change.from;
+      // Known too late: the new speaker's sentence has begun in the other voice, so it also ends in it.
+      if (stream.seen !== change) stream.late = !stream.quiet && stream.start >= change.from + SOONEST;
+      stream.seen = change;
+      const ready = stream.late
+        ? stream.quiet >= LONG_PAUSE
+        : age >= LATEST || (age >= SOONEST && stream.quiet >= PAUSE);
+      if (stream.kind !== null && !ready) return;
       stream.kind = change.kind;
     }
   }

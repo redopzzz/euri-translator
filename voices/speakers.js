@@ -151,6 +151,12 @@ export class People {
     this.#correct();
   }
 
+  /** The average voiceprint of the person who sounds like `print`, or null for a stranger. */
+  known(print) {
+    const best = closest(this.list(), print);
+    return best?.similarity >= SAME ? best.print : null;
+  }
+
   /** Every person with the average of their voiceprints: { person, count, print }. */
   list() {
     const sums = new Map();
@@ -198,7 +204,7 @@ function closest(people, print) {
   let best = null;
   for (const { person, print: average } of people) {
     const similarity = dot(average, print);
-    if (!best || similarity > best.similarity) best = { person, similarity };
+    if (!best || similarity > best.similarity) best = { person, similarity, print: average };
   }
   return best;
 }
