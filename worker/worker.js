@@ -14,7 +14,7 @@ import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
-import { VERB, markAlike, soundsAlike } from "./listening.js";
+import { VERB, markAlike, soundsAlike, verbQuestion, withVerbs } from "./listening.js";
 
 const SITE = "https://redopzzz.github.io"; // the only website allowed to use this
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -206,14 +206,8 @@ const withKanji = (text) =>
     .replace(/[(（]\s*(?:笑い?|laugh(?:s|ing|ter)?|chuckles?|giggles?)\s*[)）]/gi, "(笑)")
     .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|sobbing)\s*[)）]/gi, "(泣)");
 
-async function check(input, env) {
-  const { audio, heard, live = "", context, names = [], earlier = "" } = input;
-  const isText = (value, max) => typeof value === "string" && value.length <= max;
-  if (!isText(audio, MAX_AUDIO) || !isText(heard, MAX_TEXT) || !isText(live, MAX_TEXT) || !isText(context, MAX_TEXT) || !isText(earlier, MAX_TEXT)) {
-    return reply(400, { error: "The recording or text is missing or too long." });
-  }
-  if (!areNames(names)) return reply(400, { error: "The list of names is too long." });
-  const body = checkRequest(input);
+/** Asks the models in turn until one answers. `answer` is null when its text is not readable. */
+async function askModels(body, env) {
   let last;
   let used;
   for (const { model, seconds } of CHECKS) {
@@ -221,12 +215,32 @@ async function check(input, env) {
     used = model;
     if (last.ok) break;
   }
-  if (!last.ok) return refused(last.status);
+  if (!last.ok) return { status: last.status };
   try {
-    const parts = last.result.candidates[0].content.parts;
-    const { verb, sounds, source, translation } = JSON.parse(parts.map((part) => part.text ?? "").join(""));
+    const { parts } = last.result.candidates[0].content;
+    return { answer: JSON.parse(parts.map((part) => part.text ?? "").join("")), used };
+  } catch {
+    return { answer: null, used };
+  }
+}
+
+async function check(input, env) {
+  const { audio, heard, live = "", context, names = [], earlier = "" } = input;
+  const isText = (value, max) => typeof value === "string" && value.length <= max;
+  if (!isText(audio, MAX_AUDIO) || !isText(heard, MAX_TEXT) || !isText(live, MAX_TEXT) || !isText(context, MAX_TEXT) || !isText(earlier, MAX_TEXT)) {
+    return reply(400, { error: "The recording or text is missing or too long." });
+  }
+  if (!areNames(names)) return reply(400, { error: "The list of names is too long." });
+  // In a trial: first ask only for the word that sounds alike, and correct the rough transcript with it.
+  const question = input.trial && usesHints(input) ? verbQuestion(audio, heard) : null;
+  const verbs = question && (await askModels(question, env)).answer;
+  const rough = verbs ? withVerbs(heard, verbs) : heard;
+  const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "" }), env);
+  if (status) return refused(status);
+  try {
+    const { verb, sounds, source, translation } = answer;
     const marked = usesHints(input) ? markAlike(heard, source) : source;
-    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, verb }) });
+    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, verb: JSON.stringify(verbs ?? verb) }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SLANG } from "../worker/slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "../worker/tagalog.js";
-import { VERB, markAlike } from "../worker/listening.js";
+import { VERB, markAlike, verbQuestion, withVerbs } from "../worker/listening.js";
 import { WORK } from "../worker/work.js";
 import worker from "../worker/worker.js";
 
@@ -219,4 +219,29 @@ test("marks 変える and 買う only where the two hearings disagree", () => {
   assert.equal(markAlike("パンチは買わない", "パンチは買えない"), "パンチは[[買え]]ない");
   assert.equal(markAlike("パンチは買わないで", "[[パンチは変え]]ないで"), "[[パンチは変え]]ないで");
   assert.equal(markAlike("今日は寒い", "変えない"), "変えない");
+});
+
+test("asks which word is spoken without showing it, and corrects the rough transcript", () => {
+  const heard = "ダイは買わなくていいけど、パンチは変えて、工具を買った";
+  const text = verbQuestion("AA", heard).contents[0].parts[1].text;
+  assert.match(text, /ダイは\(1\)くていいけど、パンチは\(2\)、工具を\(3\)/);
+  assert.doesNotMatch(text, /[変買]/);
+  assert.equal(withVerbs(heard, { gap1: "かえな", gap2: "かって", gap3: "かえた" }), "ダイは変えなくていいけど、パンチは買って、工具を変えた");
+  assert.equal(withVerbs(heard, {}), heard);
+  assert.equal(withVerbs("金型を替えて", { gap1: "かえて" }), "金型を替えて");
+  assert.equal(verbQuestion("AA", "今日は寒い"), null);
+});
+
+test("in a trial, the word that was heard replaces the one in the rough transcript", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async (_, { body }) =>
+    answer(body.includes("gap1") ? { gap1: "かえな" } : { source: "パンチは変えないと", translation: "Change it" }),
+  );
+  const heard = "パンチは買わないと";
+  await call("johns-long-access-code", { ...row, heard }, env, "/check");
+  assert.equal(google.mock.callCount(), 1);
+  const response = await call("johns-long-access-code", { ...row, heard, trial: true }, env, "/check");
+  assert.equal(google.mock.callCount(), 3);
+  const sent = JSON.parse(google.mock.calls[2].arguments[1].body).contents[0].parts[1].text;
+  assert.match(sent, /パンチは変えないと\n\nRough translation:\n\(none\)/);
+  assert.equal((await response.json()).source, "パンチは[[変え]]ないと");
 });

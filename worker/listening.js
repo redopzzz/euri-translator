@@ -9,6 +9,56 @@ const kinds = (text) => [...text.matchAll(ALIKE_WORDS)].map(({ groups }) => Obje
 /** Whether the rough transcript has a word that the hints are about. In other sentences they caused mistakes. */
 export const soundsAlike = (heard) => kinds(heard).length > 0;
 
+// The endings where the two verbs sound different: [how 変える sounds, how 買う sounds, 変える written, 買う written].
+const PAIRS = [
+  ["かえな", "かわな", "変えな", "買わな"],
+  ["かえて", "かって", "変えて", "買って"],
+  ["かえた", "かった", "変えた", "買った"],
+  ["かえよう", "かおう", "変えよう", "買おう"],
+  ["かえま", "かいま", "変えま", "買いま"],
+];
+const FORMS = /[変替換]え(?:な|て|た|よう|ま)|買(?:わな|って|った|おう|いま)/g;
+const kana = (word) => word.replace(/[変替換買]/, "か");
+const isChange = (word) => !word.startsWith("買");
+
+/**
+ * Asks only which of the two words is spoken, with a gap where the rough transcript has one of them.
+ * The model must not see that word: it repeats what it reads, also when the recording says something else.
+ */
+export function verbQuestion(audio, heard) {
+  const words = heard.match(FORMS);
+  if (!words) return null;
+  let gap = 0;
+  const text = heard.replace(FORMS, () => `(${++gap})`);
+  const options = words.map((word) => PAIRS.find((pair) => pair.includes(kana(word))));
+  const fields = options.map((_, i) => `gap${i + 1}`);
+  const question = `Japanese speech, with gaps: ${text}\n\nListen to the recording. What is spoken in each gap? Go by the sound alone, not by which word is likelier.\n${options.map(([change, buy], i) => `(${i + 1}): ${change} or ${buy}`).join("\n")}`;
+  return {
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: question }] }],
+    generationConfig: {
+      thinkingConfig: { thinkingLevel: "LOW" },
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: Object.fromEntries(options.map(([change, buy], i) => [fields[i], { type: "STRING", enum: [change, buy] }])),
+        required: fields,
+        propertyOrdering: fields,
+      },
+    },
+  };
+}
+
+/** Puts the words that were heard into the rough transcript. */
+export function withVerbs(heard, answer) {
+  let gap = 0;
+  return heard.replace(FORMS, (word) => {
+    const [change, buy, changing, buying] = PAIRS.find((pair) => pair.includes(kana(word)));
+    const sound = answer[`gap${++gap}`];
+    if (sound === change) return isChange(word) ? word : changing;
+    return sound === buy ? buying : word;
+  });
+}
+
 /** Marks 変える and 買う as unsure where the rough transcript and the second check heard different ones. */
 export function markAlike(heard, source) {
   const [first, second] = [kinds(heard), kinds(source)];
