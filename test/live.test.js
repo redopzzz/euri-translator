@@ -81,3 +81,14 @@ test("connects again when the live model never answers, and leaves a working con
   await settle();
   assert.deepEqual([ready, sockets.length], [1, 2]);
 });
+
+test("sends the last 4 lines as context and up to 16 older ones apart", async () => {
+  const sent = [];
+  const long = new Checker({ check: async (request) => (sent.push(request), { source: request.heard, translation: "x" }) }, new Recording());
+  for (let i = 1; i <= 25; i++) await long.improve({ from: "ja", target: "en", source: `line ${i}.`, translation: "x", startedAt: 0, heardAt: 5 });
+  assert.equal(sent[3].earlier, "");
+  const { context, earlier } = sent.at(-1);
+  assert.deepEqual([context.split("\n").length, earlier.split("\n").length], [4, 16]);
+  assert.match(context, /^line 21\. => x\n/);
+  assert.match(earlier, /^line 5\..*line 20\. => x$/s);
+});

@@ -221,7 +221,8 @@ export class Session {
   }
 }
 
-const CONTEXT_ROWS = 4;
+const CONTEXT_ROWS = 4; // lines just before, for who and what is meant
+const EARLIER_ROWS = 16; // and older ones, for the words and the topic
 
 /** Checks finished rows against the recording. Keeps recent rows as context. */
 export class Checker {
@@ -242,8 +243,10 @@ export class Checker {
 
   /** Improves `row` in place. Returns false when the live version has to stay. */
   async improve(row) {
-    const context = this.history.map(({ source, translation }) => `${source} => ${translation}`).join("\n").slice(-4000);
-    this.history = [...this.history, row].slice(-CONTEXT_ROWS);
+    const lines = this.history.map(({ source, translation }) => `${source} => ${translation}`);
+    const context = lines.slice(-CONTEXT_ROWS).join("\n").slice(-4000);
+    const earlier = lines.slice(-CONTEXT_ROWS - EARLIER_ROWS, -CONTEXT_ROWS).join("\n").slice(-4000);
+    this.history = [...this.history, row].slice(-CONTEXT_ROWS - EARLIER_ROWS);
     try {
       const { source, translation } = await this.service.check({
         from: row.from,
@@ -252,6 +255,7 @@ export class Checker {
         heard: row.source,
         live: row.translation,
         context,
+        earlier,
       });
       if (!source || !translation) return false;
       Object.assign(row, { source, translation, checked: true });

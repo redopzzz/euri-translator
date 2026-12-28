@@ -1,0 +1,108 @@
+[
+  {
+    "name": "everyday-new-01",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "先に食べちゃっていいよ。",
+    "meaning": "You can go ahead and eat.",
+    "must": [
+      "ahead|first|before|without"
+    ]
+  },
+  {
+    "name": "everyday-new-02",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "知らないわけじゃないんだけどね。",
+    "meaning": "It's not that I don't know, though.",
+    "must": [
+      "not that|not like|not as if|do know|not exactly"
+    ]
+  },
+  {
+    "name": "everyday-new-03",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "聞いてないって、言ってたよ。",
+    "meaning": "They said they hadn't heard about it.",
+    "must": [
+      "said|told|say",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-new-04",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "頼まれたけど、できなかった。",
+    "meaning": "They asked me to, but I couldn't do it.",
+    "must": [
+      "ask|request",
+      "couldn't|unable|wasn't able|could not"
+    ]
+  },
+  {
+    "name": "everyday-new-05",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "手伝ってもらったから、助かった。",
+    "meaning": "They gave me a hand, which was a big help.",
+    "must": [
+      "help|hand"
+    ]
+  },
+  {
+    "name": "everyday-new-06",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "ちゃうちゃう、そっちやない。",
+    "meaning": "No, no, not that one.",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-new-07",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "はよせな、間に合わへんで。",
+    "meaning": "Hurry up or you won't make it.",
+    "must": [
+      "hurry|quick|soon|fast|rush",
+      "n't|not|late|miss"
+    ]
+  },
+  {
+    "name": "everyday-new-08",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "明日、雨やけん行かんばい。",
+    "meaning": "It's going to rain tomorrow, so I'm not going.",
+    "must": [
+      "rain",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-new-09",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "座っていいか、聞いてきて。",
+    "meaning": "Go ask if it's okay to sit.",
+    "must": [
+      "sit|seat",
+      "ask"
+    ]
+  },
+  {
+    "name": "everyday-new-10",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "おじさんじゃなくて、おじいさんです。",
+    "meaning": "He's not my uncle, he's my grandfather.",
+    "must": [
+      "uncle|middle-aged|man",
+      "grand|old|elder"
+    ]
+  }
+]

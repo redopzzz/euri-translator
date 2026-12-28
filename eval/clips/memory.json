@@ -1,0 +1,579 @@
+[
+  {
+    "name": "memory-01",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "講演は、何時からですか。",
+    "meaning": "What time does the lecture start?",
+    "must": [
+      "lecture|talk|speech|presentation"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "来週、大学の先生が話しに来るそうです。",
+        "translation": "I hear a university professor is coming next week to give a talk."
+      },
+      {
+        "source": "テーマは地震だって。",
+        "translation": "The topic is earthquakes, apparently."
+      },
+      {
+        "source": "聞きに行く人、多そうですね。",
+        "translation": "It sounds like a lot of people will go to listen."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-02",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "公演は、何時からですか。",
+    "meaning": "What time does the performance start?",
+    "must": [
+      "performance|show|play|musical"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "やっとミュージカルのチケットが取れたんです。",
+        "translation": "I finally got tickets for the musical."
+      },
+      {
+        "source": "主役の人、歌がすごいですよね。",
+        "translation": "The lead is an amazing singer."
+      },
+      {
+        "source": "劇場の場所、わかりますか。",
+        "translation": "Do you know where the theater is?"
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-03",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "化学のテスト、どうだった？",
+    "meaning": "How was the chemistry test?",
+    "must": [
+      "chemis"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "元素記号、全部覚えた？",
+        "translation": "Did you memorize all the element symbols?"
+      },
+      {
+        "source": "実験で酸とアルカリを混ぜたよ。",
+        "translation": "We mixed an acid and an alkali in the experiment."
+      },
+      {
+        "source": "計算はモルが難しいよね。",
+        "translation": "The mole calculations are hard."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-04",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "私立の高校に行くんだって。",
+    "meaning": "I hear they're going to a private high school.",
+    "must": [
+      "private"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "あそこの学校、学費がすごく高いらしいよ。",
+        "translation": "They say the tuition at that school is really high."
+      },
+      {
+        "source": "市や県の学校じゃないからね。",
+        "translation": "Well, it isn't run by the city or prefecture."
+      },
+      {
+        "source": "制服はかわいいけどね。",
+        "translation": "The uniform is cute, though."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-05",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "紙、切っておいたよ。",
+    "meaning": "I cut the paper for you.",
+    "must": [
+      "paper"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "明日の工作、折り紙と画用紙を使うんだって。",
+        "translation": "They're using origami and drawing paper for tomorrow's crafts."
+      },
+      {
+        "source": "はさみは人数分あるよ。",
+        "translation": "There are enough scissors for everyone."
+      },
+      {
+        "source": "のりも買っておいた。",
+        "translation": "I bought glue, too."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-06",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "帰社は、何時になりますか。",
+    "meaning": "What time will you be back at the office?",
+    "must": [
+      "back|return"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "課長、今日はお客さんの所を三軒回るそうです。",
+        "translation": "The manager is visiting three customers today."
+      },
+      {
+        "source": "道が混んでるって電話がありました。",
+        "translation": "They called to say the roads are busy."
+      },
+      {
+        "source": "会議は課長が会社に戻ってからですね。",
+        "translation": "So the meeting is after the manager gets back to the office."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-07",
+    "lang": "ja",
+    "group": "Earlier lines help",
+    "said": "校歌、練習しなきゃ。",
+    "meaning": "I have to practice the school song.",
+    "must": [
+      "school (song|anthem)|anthem|alma mater"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "卒業式、来週だよね。",
+        "translation": "The graduation ceremony is next week, right?"
+      },
+      {
+        "source": "みんなで歌うの、緊張するな。",
+        "translation": "I'm nervous about singing with everyone."
+      },
+      {
+        "source": "二番の歌詞、忘れちゃった。",
+        "translation": "I forgot the words to the second verse."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-08",
+    "lang": "ja",
+    "group": "Earlier lines mislead",
+    "said": "予定は、変えなくていいです。",
+    "meaning": "You don't need to change the schedule.",
+    "must": [
+      "chang|alter|move",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "コピー用紙を買わないといけません。",
+        "translation": "We have to buy copy paper."
+      },
+      {
+        "source": "椅子も買いましょう。",
+        "translation": "Let's buy chairs, too."
+      },
+      {
+        "source": "机は高いから、買わなくていいです。",
+        "translation": "Desks are expensive, so we don't need to buy any."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  },
+  {
+    "name": "memory-09",
+    "lang": "ja",
+    "group": "Earlier lines mislead",
+    "said": "公園で待ってるね。",
+    "meaning": "I'll be waiting at the park.",
+    "must": [
+      "park"
+    ],
+    "before": [
+      {
+        "source": "コンビニのおにぎりです。",
+        "translation": "A rice ball from the convenience store."
+      },
+      {
+        "source": "私も明日はそうしようかな。",
+        "translation": "Maybe I'll do that tomorrow too."
+      },
+      {
+        "source": "駅前の店、いつも混んでますよね。",
+        "translation": "The place by the station is always crowded."
+      },
+      {
+        "source": "そうなんですよ。",
+        "translation": "It really is."
+      },
+      {
+        "source": "やっとミュージカルのチケットが取れたんです。",
+        "translation": "I finally got tickets for the musical."
+      },
+      {
+        "source": "今回の公演、評判がいいですよね。",
+        "translation": "This performance has good reviews."
+      },
+      {
+        "source": "来月は大阪でも公演があるそうです。",
+        "translation": "I hear there's a performance in Osaka next month, too."
+      },
+      {
+        "source": "お茶でいいですか。",
+        "translation": "Is tea all right?"
+      },
+      {
+        "source": "はい、ありがとうございます。",
+        "translation": "Yes, thank you."
+      },
+      {
+        "source": "今日は寒いですね。",
+        "translation": "It's cold today."
+      },
+      {
+        "source": "本当ですね。暖房をつけましょうか。",
+        "translation": "It really is. Shall I turn on the heating?"
+      },
+      {
+        "source": "お願いします。",
+        "translation": "Yes, please."
+      },
+      {
+        "source": "お昼、何食べました？",
+        "translation": "What did you have for lunch?"
+      }
+    ]
+  }
+]
