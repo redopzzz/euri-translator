@@ -67,6 +67,12 @@ header .logo { padding: 5px; margin: 0 -5px; }
 #login h1 { margin: 0 0 1rem; font-size: 1.75rem; letter-spacing: -.02em; text-align: center; }
 #login input { border-color: #7f97bf; background: var(--indigo); }
 #loginError { margin: 0; min-height: 1.5em; }
+/* The eye sits inside the access code field, at its right end. */
+.field { position: relative; display: grid; }
+#login #code { min-width: 0; padding-inline-end: 3.5rem; }
+#code::-ms-reveal { display: none; } /* Edge would add a second eye of its own */
+#showCode { --icon: url("look/eye.svg"); position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 48px; padding: 0; border: 0; }
+#showCode[aria-pressed="true"] { --icon: url("look/eye-off.svg"); color: var(--aqua); }
 #namesSave, #personSave { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 #login [type="submit"], #start { background: #fff; border-color: #fff; color: var(--indigo); font-weight: 700; }
 
@@ -162,7 +168,7 @@ footer {
 
 .buttons { display: grid; grid-template-columns: 1.2fr .9fr 2fr 1fr; gap: .5rem; align-items: center; }
 .buttons button { padding: 0; white-space: nowrap; }
-:is(.buttons button, #signOut, #swap, #panel)::before { content: ""; flex: none; width: 1.5em; min-width: 20px; aspect-ratio: 1; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+:is(.buttons button, #signOut, #swap, #panel, #showCode)::before { content: ""; flex: none; width: 1.5em; min-width: 20px; aspect-ratio: 1; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 #voice, #names, #micButton, #face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 56px; border: 0; font-size: .875rem; font-weight: 600; }
 #voice { --icon: url("look/voice.svg"); }
 #voice[aria-pressed="true"] { color: var(--aqua); }
