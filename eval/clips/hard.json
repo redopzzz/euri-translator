@@ -351,7 +351,8 @@
     "said": "パンチを買ったら、すぐ届きました。",
     "meaning": "The punch arrived soon after I bought it.",
     "must": [
-      "buy|purchas|bought|get"
+      "buy|purchas|bought|get",
+      "punch"
     ]
   }
 ]

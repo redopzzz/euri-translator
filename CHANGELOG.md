@@ -15,7 +15,9 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - A choice of microphone, changeable while listening, so the phone can listen while headphones are connected. On Android the voice then stays in a Bluetooth headset. When a microphone is disconnected, the app goes on with another one and says so.
 - Casual spoken Japanese and the trend words of 2026 are translated by meaning.
 - Words from sheet metal work, CAD/CAM and office IT are recognized, with extra care for numbers and "not".
-- 変える (change) and 買う (buy) sound alike: the second check listens to that word again, and marks it as not sure when it heard two different ones.
+- 変える (change) and 買う (buy) sound alike: the second check first listens to that word alone, and marks it as not sure when it heard two different ones, or when a sentence has two such words.
+- Japanese to English: the second check sees up to 20 earlier lines, by anyone, to choose between words that sound the same, such as 化学 (chemistry) and 科学 (science). They are not saved.
+- Japanese to English: dialect words that look like ordinary words, such as なおす (put away) and こわい (exhausted), are translated by their dialect meaning.
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
 - Doubtful lines are marked "Not sure" or "Not checked", with a button that asks the speaker to say it again.
 - A notice when a new version of the page is ready.
