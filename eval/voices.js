@@ -19,7 +19,7 @@ const BEGINNINGS = ["ja-1530", "ja-1596", "ja-1619"];
 
 const GAP_MS = 3000; // quiet between two people
 const QUICK_MS = 600;
-const SETS = ["work", "clips", "casual", "everyday"]; // for the comparison of mistakes
+const SETS = ["work", "new", "clips", "casual", "everyday", "everyday-new"]; // for the comparison of mistakes; no list of words was made from the "new" ones
 
 const $ = (id) => document.getElementById(id);
 const code = localStorage.getItem("translator-code");
@@ -155,7 +155,7 @@ const actions = {
   async mistakes() {
     for (const set of SETS) {
       const list = await (await fetch(`clips/${set}.json`)).json();
-      const clips = await Promise.all(list.map((clip) => load(clip.name, clip)));
+      const clips = await Promise.all(list.map((clip) => load(clip.file ?? clip.name, clip)));
       const [[today], [plain], [guided]] = await Promise.all([
         ask([undefined], clips, { score: true }),
         ask(["Charon"], clips, { score: true }),

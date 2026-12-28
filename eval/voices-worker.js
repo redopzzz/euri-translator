@@ -5,7 +5,7 @@ import { Service, Session, toBase64 } from "../live.js";
 import { measure, summary, details } from "./measure.js";
 import { maleScore } from "../voices/male-female.js";
 import * as ort from "../voices/ort.js";
-import { BANDS, Cutter, features } from "../voices/speakers.js";
+import { BANDS, Cutter, People, features } from "../voices/speakers.js";
 
 const CHUNK_BYTES = 3200;
 const CHUNK_MS = 100;
@@ -22,17 +22,42 @@ ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = { wasm: new URL("../voices/ort-wasm-simd-threaded.wasm", import.meta.url).href };
 const model = ort.InferenceSession.create(new URL("../voices/voiceprint.onnx", import.meta.url).href);
 
+async function voiceprint(samples) {
+  const input = features(samples);
+  const { embedding } = await (await model).run({ feats: new ort.Tensor("float32", input, [1, input.length / BANDS, BANDS]) });
+  return Float64Array.from(embedding.data);
+}
+
 /** Man or woman for each 3 s of 16 kHz sound, or null when it is too short to tell. */
 async function judge(samples) {
   const scores = [];
   for (let at = 0; at === 0 || samples.length - at > IN; at += PART) {
     const part = samples.subarray(at, at + PART);
     if (part.length < 0.8 * IN) return [null];
-    const input = features(part);
-    const { embedding } = await (await model).run({ feats: new ort.Tensor("float32", input, [1, input.length / BANDS, BANDS]) });
-    scores.push(maleScore(embedding.data));
+    scores.push(maleScore(await voiceprint(part)));
   }
   return scores;
+}
+
+/**
+ * Who speaks, as the app would find out during the talk: { from, known, score }, times in ms.
+ * A short piece says it early. When it sounds like somebody who spoke before, everything heard from that person counts.
+ */
+async function judgeTalk(played) {
+  const early = new Cutter(ENOUGH);
+  const long = new Cutter();
+  const people = new People();
+  const judged = [];
+  for (const { time, sound } of played) {
+    for (const { from, to, samples } of early.add(sound, time)) {
+      const print = await voiceprint(samples);
+      judged.push({ from, known: to + CHUNK_MS + WORK_MS, score: maleScore(people.known(print) ?? print) });
+    }
+    for (const { from, to, samples } of long.add(sound, time)) {
+      people.add({ from, to, spoken: samples.length / 16, print: await voiceprint(samples) });
+    }
+  }
+  return judged;
 }
 
 const toFloat = (pcm) => Float32Array.from(pcm, (value) => value / 32768);
@@ -149,12 +174,7 @@ async function play(service, clips, gap) {
     const [score] = await judge(toFloat(new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length >> 1)));
     result.clips.push({ ...clip, score });
   }
-  // Who speaks, as the app would find out during the talk: { from, known, score }, in ms.
-  const cutter = new Cutter(ENOUGH);
-  result.judged = [];
-  for (const { from, to, samples } of played.flatMap(({ sound, time }) => cutter.add(sound, time))) {
-    result.judged.push({ from, known: to + CHUNK_MS + WORK_MS, score: (await judge(samples))[0] });
-  }
+  result.judged = await judgeTalk(played);
   for (const [i, { time, parts }] of bursts.entries()) {
     const sound = join(parts);
     const until = bursts[i + 1]?.time ?? Infinity;
