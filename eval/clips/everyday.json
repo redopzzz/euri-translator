@@ -1,0 +1,274 @@
+[
+  {
+    "name": "everyday-01",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "もう帰っちゃったんじゃないかな。",
+    "meaning": "I think they've already gone home.",
+    "must": [
+      "home|left|gone"
+    ]
+  },
+  {
+    "name": "everyday-02",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "言っとくけど、俺はやんないよ。",
+    "meaning": "Just so you know, I'm not doing it.",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-03",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "そんなこと、言ってなかったっけ？",
+    "meaning": "Didn't they say something like that?",
+    "must": [
+      "say|said|mention|told"
+    ]
+  },
+  {
+    "name": "everyday-04",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "食べなきゃいけないわけじゃないよ。",
+    "meaning": "It's not like you have to eat it.",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "have to|must|need|obligat"
+    ]
+  },
+  {
+    "name": "everyday-05",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "行けたら行くわ。",
+    "meaning": "I'll go if I can.",
+    "must": [
+      "if I can|if I'm able|if possible|if I could|make it"
+    ]
+  },
+  {
+    "name": "everyday-06",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "やんなくていいって、言ったじゃん。",
+    "meaning": "I told you that you don't have to do it.",
+    "must": [
+      "told|said",
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-07",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "寝てないわけないでしょ。",
+    "meaning": "There's no way they didn't sleep.",
+    "must": [
+      "no way|of course|must have|can't be|impossible|obviously|definitely"
+    ]
+  },
+  {
+    "name": "everyday-08",
+    "lang": "ja",
+    "group": "Short forms",
+    "said": "見れなくはないけど、画面が暗い。",
+    "meaning": "I can sort of see it, but the screen is dark.",
+    "must": [
+      "dark|dim"
+    ]
+  },
+  {
+    "name": "everyday-09",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "まだ来てないの？連絡もない？",
+    "meaning": "They're not here yet? No word from them either?",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-10",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "これ、貸してもらってもいい？",
+    "meaning": "Could I borrow this?",
+    "must": [
+      "borrow|lend|use"
+    ]
+  },
+  {
+    "name": "everyday-11",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "教えてあげたら、喜んでたよ。",
+    "meaning": "They were happy when I told them.",
+    "must": [
+      "happy|glad|pleased|delighted|thrilled",
+      "told|tell|taught|show|let (him|her|them)"
+    ]
+  },
+  {
+    "name": "everyday-12",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "断ったのに、また誘われた。",
+    "meaning": "I turned them down, but they invited me again.",
+    "must": [
+      "turn|refus|declin|said no|reject",
+      "invit|ask"
+    ]
+  },
+  {
+    "name": "everyday-13",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "渡しといてもらえる？",
+    "meaning": "Could you hand it to them for me?",
+    "must": [
+      "give|hand|pass|deliver"
+    ]
+  },
+  {
+    "name": "everyday-14",
+    "lang": "ja",
+    "group": "Left out words",
+    "said": "怒られると思ったら、褒められた。",
+    "meaning": "I thought I'd get scolded, but I got praised.",
+    "must": [
+      "prais|compliment",
+      "scold|yell|trouble|angry|mad|told off"
+    ]
+  },
+  {
+    "name": "everyday-15",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "それ、ほかしといて。",
+    "meaning": "Throw that away.",
+    "must": [
+      "throw|toss|trash|discard|get rid"
+    ]
+  },
+  {
+    "name": "everyday-16",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "この荷物、なおしといて。",
+    "meaning": "Put these things away.",
+    "must": [
+      "away|put .*back|store"
+    ]
+  },
+  {
+    "name": "everyday-17",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "今日はえらいわ。もう帰る。",
+    "meaning": "I'm exhausted today. I'm going home.",
+    "must": [
+      "tired|exhaust|worn|rough|beat|wiped",
+      "home|leav|head"
+    ]
+  },
+  {
+    "name": "everyday-18",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "鍵、かっといて。",
+    "meaning": "Lock it, please.",
+    "must": [
+      "lock"
+    ]
+  },
+  {
+    "name": "everyday-19",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "そげんこと、せんでよか。",
+    "meaning": "You don't have to do that.",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b"
+    ]
+  },
+  {
+    "name": "everyday-20",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "行かへんって、言うてるやん。",
+    "meaning": "I'm telling you, I'm not going.",
+    "must": [
+      "n't\\b|\\bnot\\b|\\bno\\b|\\bnever\\b",
+      "going|go"
+    ]
+  },
+  {
+    "name": "everyday-21",
+    "lang": "ja",
+    "group": "Dialects",
+    "said": "しんどかったら、休んどき。",
+    "meaning": "If you're not feeling up to it, take a rest.",
+    "must": [
+      "rest|break|time off|day off"
+    ]
+  },
+  {
+    "name": "everyday-22",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "帰ってから、かけ直します。",
+    "meaning": "I'll call back after I get home.",
+    "must": [
+      "home|back|return",
+      "call"
+    ]
+  },
+  {
+    "name": "everyday-23",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "切ってから、貼ってください。",
+    "meaning": "Cut it out, then stick it on.",
+    "must": [
+      "cut",
+      "stick|past|attach|put"
+    ]
+  },
+  {
+    "name": "everyday-24",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "一時じゃなくて、七時です。",
+    "meaning": "It's not one o'clock, it's seven.",
+    "must": [
+      "7|seven",
+      "\\b1\\b|\\bone\\b|1:00"
+    ]
+  },
+  {
+    "name": "everyday-25",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "病院じゃなくて、美容院に行きます。",
+    "meaning": "I'm going to the hair salon, not the hospital.",
+    "must": [
+      "salon|hairdresser|beauty",
+      "hospital"
+    ]
+  },
+  {
+    "name": "everyday-26",
+    "lang": "ja",
+    "group": "Sounds alike",
+    "said": "おばさんじゃなくて、おばあさんです。",
+    "meaning": "She's not my aunt, she's my grandmother.",
+    "must": [
+      "aunt|middle-aged|lady",
+      "grand|old|elder"
+    ]
+  }
+]

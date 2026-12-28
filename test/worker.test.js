@@ -142,19 +142,19 @@ test("knows Japanese slang when translating from Japanese, and leaves the list o
   for (const line of SLANG.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
 
-test("every check knows work words and takes care with numbers; how this person talks is only in a trial", async (t) => {
+test("every check knows work words and takes care with numbers; older lines are only in a trial", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "バカ穴", translation: "Clearance hole" }));
-  const style = "バカ穴でいいっすわ";
-  await call("johns-long-access-code", { ...row, style }, env, "/check");
-  await call("johns-long-access-code", { ...row, style, trial: true }, env, "/check");
+  const earlier = "明日、大学の先生が話します。 => A professor speaks tomorrow.";
+  await call("johns-long-access-code", { ...row, earlier }, env, "/check");
+  await call("johns-long-access-code", { ...row, earlier, trial: true }, env, "/check");
   const [normal, trial] = google.mock.calls.map(({ arguments: [, { body }] }) => JSON.parse(body));
   const all = (body) => JSON.stringify(body);
   for (const text of ["clearance hole", "missed \\\"not\\\""]) {
     assert.ok(all(normal).includes(text), text);
   }
-  assert.ok(all(trial).includes(style));
-  assert.ok(!all(normal).includes(style));
-  assert.equal((await call("johns-long-access-code", { ...row, style: "x".repeat(1001) }, env, "/check")).status, 400);
+  assert.ok(all(trial).includes(earlier));
+  assert.ok(!all(normal).includes(earlier));
+  assert.equal((await call("johns-long-access-code", { ...row, earlier: "x".repeat(4001) }, env, "/check")).status, 400);
   for (const line of WORK.split("\n")) assert.match(line, /^\S.*: \S/, line);
 });
 
