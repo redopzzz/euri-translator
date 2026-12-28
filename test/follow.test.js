@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Follow, KINDS } from "../voices/follow.js";
+
+const MAN = 1000;
+const WOMAN = 2000;
+
+/**
+ * Two connections that say the same at the same time, `speech` as [from, to] in ms. `judged` is [known, from, score].
+ * Returns what is heard as [kind, from, to].
+ */
+function listen(speech, judged) {
+  const heard = [];
+  let now;
+  const follow = new Follow((samples) => {
+    for (const sample of samples.filter((_, i) => i % 1200 === 0)) {
+      if (!sample) continue;
+      const kind = sample === MAN ? "man" : "woman";
+      const last = heard.at(-1);
+      if (last?.[0] === kind && now - last[2] <= 250) last[2] = now;
+      else heard.push([kind, now, now]);
+    }
+  });
+  const waiting = [...judged];
+  for (now = 0; now < 30000; now += 250) {
+    while (waiting[0]?.[0] <= now) follow.judged(...waiting.shift().slice(1));
+    const speaking = speech.some(([from, to]) => now >= from && now < to);
+    for (const kind of KINDS) follow.add(kind, new Int16Array(6000).fill(speaking ? { man: MAN, woman: WOMAN }[kind] : 0), now);
+  }
+  return heard.map(([kind, from, to]) => [kind, from, to + 250]);
+}
+
+test("each person is heard once, in the voice that fits", () => {
+  const heard = listen([[3000, 7000], [8500, 12000], [13500, 16000]], [[1900, 0, 1], [7900, 6000, -1], [12800, 11000, 1]]);
+  assert.deepEqual(heard, [["man", 3000, 7000], ["woman", 8500, 12000], ["man", 13500, 16000]]);
+});
+
+test("the sentence before is finished in its own voice", () => {
+  // The woman starts at 5 s, while the man's sentence is still translated until 7.5 s.
+  assert.deepEqual(listen([[3000, 7500], [8000, 12000]], [[1900, 0, 1], [6900, 5000, -1]]), [["man", 3000, 7500], ["woman", 8000, 12000]]);
+});
+
+test("without a pause the voice changes at the latest moment", () => {
+  assert.deepEqual(listen([[3000, 15000]], [[1900, 0, 1], [6900, 5000, -1]]), [["man", 3000, 9500], ["woman", 9500, 15000]]);
+});
+
+test("one weak sign does not change the voice, two do", () => {
+  const speech = [[3000, 6000], [9000, 12000], [13000, 16000]];
+  const kinds = (...judged) => listen(speech, [[1900, 0, 1], ...judged]).map(([kind]) => kind);
+  assert.deepEqual(kinds([6900, 5000, -0.3], [8900, 7000, 0.4]), ["man", "man", "man"]);
+  assert.deepEqual(kinds([6900, 5000, -0.3], [8500, 6600, -0.4]), ["man", "woman", "woman"]);
+});
+
+test("somebody is heard before it is known who speaks", () => {
+  assert.deepEqual(listen([[1000, 3000]], []), [["man", 1000, 3000]]);
+});

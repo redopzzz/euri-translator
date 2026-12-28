@@ -1314,7 +1314,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.equal(spoken.length, 48);
     assert.equal(new Set(spoken).size, 2, "the talk has a man and a woman");
     assert.deepEqual(kinds(/long {2}(man|woman)/g), spoken, report);
-    assert.equal(await app.page.locator("#sounds button").count(), 48);
+    assert.equal(await app.page.locator("#sounds button").count(), 52);
 
     await app.page.route(/clips\/(work|casual|everyday)\.json/, (route) => route.fulfill({ json: [] }));
     await app.page.click("#mistakes");
