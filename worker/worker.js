@@ -245,7 +245,8 @@ async function check(input, env) {
   if (status) return refused(status);
   try {
     const { verb, sounds, source, translation } = answer;
-    const marked = usesHints(input) ? markAlike(heard, source) : source;
+    // The separate question was right in every sentence with one of these words, but not in one with two.
+    const marked = usesHints(input) ? markAlike(rough, source, verbs.length > 1) : source;
     return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, verb: [...verbs, verb].join(" ") }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });

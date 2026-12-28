@@ -244,7 +244,9 @@ test("in a trial, the word that was heard replaces the one in the rough transcri
   assert.equal(google.mock.callCount(), 3);
   const sent = JSON.parse(google.mock.calls[2].arguments[1].body).contents[0].parts[1].text;
   assert.match(sent, /パンチは変えないと\n\nRough translation:\n\(none\)/);
-  assert.equal((await response.json()).source, "パンチは[[変え]]ないと");
+  assert.equal((await response.json()).source, "パンチは変えないと");
+  const two = await call("johns-long-access-code", { ...row, heard: "ダイは買わない、パンチは買わない", trial: true }, env, "/check");
+  assert.equal((await two.json()).source, "パンチは[[変え]]ないと", "with two such words, it is not sure");
 });
 
 test("the dialect list is only in a trial, for spoken Japanese, and well formed", async (t) => {
