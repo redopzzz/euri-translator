@@ -29,6 +29,13 @@ function showScreen(message = "") {
   $("loginError").textContent = SERVICE_URL ? message : "Setup is not finished: add the service address to config.js.";
 }
 
+/** The access code is hidden unless the eye in its field is pressed. */
+function showCode(shown) {
+  $("code").type = shown ? "text" : "password";
+  $("showCode").setAttribute("aria-pressed", shown);
+}
+$("showCode").addEventListener("click", () => showCode($("code").type === "password"));
+
 function signOut(message) {
   for (const session of running?.sessions ?? []) session.transcript.onRow = session.transcript.onClose = () => {};
   stop();
@@ -54,6 +61,7 @@ $("login").addEventListener("submit", async (event) => {
     await new Service(SERVICE_URL, code).pass({ from: "ja", to: "en" });
     localStorage.setItem(CODE_KEY, code);
     $("code").value = "";
+    showCode(false);
     showScreen();
   } catch (error) {
     $("loginError").textContent =

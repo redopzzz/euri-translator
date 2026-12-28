@@ -120,6 +120,31 @@ const waitForRows = (page, count) =>
 const chosen = (page) => page.locator("#direction option:checked").textContent();
 
 describe("page", { concurrency: 4 }, () => {
+  test("the eye in the access code field shows and hides what was typed", async (t) => {
+    const { page, errors } = await open(t, { signedIn: false });
+    const field = page.locator("#code");
+    const eye = page.getByRole("button", { name: "Show access code" });
+    const shown = async () => [await field.getAttribute("type"), await eye.getAttribute("aria-pressed")];
+    await field.fill(CODE);
+    assert.deepEqual(await shown(), ["password", "false"]);
+    const [box, button] = [await field.boundingBox(), await eye.boundingBox()];
+    assert.ok(button.x > box.x && button.x + button.width <= box.x + box.width + 1, "the eye is inside the field");
+    assert.ok(button.width >= 44 && button.height >= 44, "big enough to tap");
+    await eye.click();
+    assert.deepEqual(await shown(), ["text", "true"]);
+    assert.equal(await field.inputValue(), CODE);
+    await eye.click();
+    assert.deepEqual(await shown(), ["password", "false"]);
+    // Signing in while the code is shown leaves it hidden for the next sign-in.
+    await eye.click();
+    await page.click("#login [type=submit]");
+    await page.locator("#app").waitFor();
+    await page.click("#signOut");
+    assert.deepEqual(await shown(), ["password", "false"]);
+    assert.equal(await field.inputValue(), "");
+    assert.deepEqual(errors, []);
+  });
+
   for (const screen of Object.keys(SCREENS)) {
     test(`signs in, translates, marks guesses and signs out (${screen})`, async (t) => {
       const checked = { source: "この[[電車]]、混んどるなあ。", translation: "This [[train]] is crowded." };

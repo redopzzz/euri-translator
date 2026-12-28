@@ -20,7 +20,10 @@
     <button class="logo" type="button" aria-label="About this app"><img src="look/mark.svg" alt="" width="186" height="120"></button>
     <h1>euri-translator</h1>
     <label for="code">Access code</label>
-    <input id="code" type="password" autocomplete="current-password" required>
+    <div class="field">
+      <input id="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <button id="showCode" type="button" aria-controls="code" aria-pressed="false" aria-label="Show access code"></button>
+    </div>
     <button type="submit">Sign in</button>
     <p id="loginError" role="alert"></p>
   </form>
