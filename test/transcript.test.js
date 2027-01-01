@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PAIRS, detectLanguage, findPair, isForeign } from "../languages.js";
+import { detectLanguage, findPair, isForeign } from "../languages.js";
 import { Transcript } from "../transcript.js";
 
 function setup(t, target, from = target === "ja" ? "en" : "ja") {
@@ -221,12 +221,44 @@ test("marks a line in a language nobody chose, and only that line", (t) => {
   assert.deepEqual(closed.map(({ foreign }) => foreign), [true, false]);
 });
 
-test("takes what the live model makes of Bisaya for Bisaya, and keeps the pair out of the menu", () => {
+test("tells Bisaya and English apart", () => {
   const pair = findPair("en", "ceb");
   assert.deepEqual(pair, ["ceb", "en"]);
-  assert.ok(!PAIRS.includes(pair));
   for (const [text, code] of [["Wala pa ko gigutom.", "en"], ["Tôi không đói", "vi"], ["Sa balay", "fil"]]) {
     assert.equal(detectLanguage(text, code, pair), "ceb", text);
   }
   assert.equal(detectLanguage("I am not hungry yet.", "fil", pair), "en");
+});
+
+test("shows Bisaya while it is spoken, and closes the line for its translation soon after the final words", (t) => {
+  const { transcript, closed, wait } = setup(t, "en", "ceb");
+  const lines = [];
+  transcript.onRow = ({ source, interim }) => lines.push(source + (interim ?? ""));
+  transcript.addInterim("Wala", "ceb");
+  wait(3000);
+  transcript.addInterim("Wala pa ko", "ceb");
+  wait(3000);
+  transcript.addSource("Wala pa ko gigutom.", "ceb");
+  assert.deepEqual(lines, ["Wala", "Wala pa ko", "Wala pa ko gigutom."]);
+  assert.equal(closed.length, 0);
+  wait(1600);
+  assert.equal(closed.length, 1);
+  assert.equal(closed[0].heardAt - closed[0].startedAt, 6000, "the recording starts with the first words");
+  transcript.addInterim("Dili ko", "ceb");
+  wait(20000);
+  wait(2000);
+  assert.equal(closed[1].source, "Dili ko", "nothing is lost when the final words never come");
+});
+
+test("with Bisaya and English both ways, each sentence appears in one direction", (t) => {
+  const { transcript: toEnglish, closed, wait } = setup(t, "en", "ceb");
+  const other = [];
+  const toBisaya = new Transcript("en", "ceb", () => {}, (row) => other.push(row));
+  for (const [interim, text, code] of [["Asa ka", "Asa ka moadto ugma?", "ceb"], ["I am going", "I am going to the office.", "en"]]) {
+    for (const transcript of [toEnglish, toBisaya]) transcript.addInterim(interim, code);
+    for (const transcript of [toEnglish, toBisaya]) transcript.addSource(text, code);
+    wait(5000);
+  }
+  assert.deepEqual(closed.map(({ source }) => source), ["Asa ka moadto ugma?"]);
+  assert.deepEqual(other.map(({ source }) => source), ["I am going to the office."]);
 });

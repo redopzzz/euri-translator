@@ -24,7 +24,7 @@ export const LANGUAGES = {
     face: { hint: "Magsalita lang po. Dito lalabas ang salin.", unsure: "Hindi sigurado", loud: "Maingay dito, baka mali", unchecked: "Hindi pa nasusuri", repeat: "Ipaulit" } },
   id: { name: "Indonesian", script: LATIN, short: 40, long: 130, pace: 65, again: "Maaf, bisa tolong diulang sekali lagi?",
     face: { hint: "Silakan bicara. Terjemahannya muncul di sini.", unsure: "Kurang yakin", loud: "Berisik di sini, mungkin salah", unchecked: "Belum diperiksa", repeat: "Minta ulangi" } },
-  // Google's live model does not know Bisaya (Cebuano). Its speech recognizer does, under this code.
+  // Cebuano. Google's live translation does not know it, see isOnlyWritten.
   ceb: { name: "Bisaya", script: LATIN, short: 40, long: 130, pace: 65, again: "Palihug usba og sulti?",
     face: { hint: "Sulti lang. Dinhi mugawas ang hubad.", unsure: "Dili sigurado", loud: "Saba dinhi, basin sayop", unchecked: "Wala pa masusi", repeat: "Ipausab" } },
 };
@@ -36,11 +36,17 @@ export const PAIRS = [
   ["id", "en"],
 ];
 
-// Pairs that only the tests in eval/ use. Move one to PAIRS to put it in the menu.
+// Only in the menu when the address of the page ends with ?trial. Move a pair to PAIRS once it is proven.
 export const TRIAL_PAIRS = [["ceb", "en"]];
 
 /** The pair these two languages belong to, in either order, or undefined. */
 export const findPair = (from, to) => [...PAIRS, ...TRIAL_PAIRS].find((pair) => from !== to && pair.includes(from) && pair.includes(to));
+
+/**
+ * True when the live model cannot translate this pair. Google's live speech recognizer then writes down what is
+ * said, and the translation comes only from the second check. There is no voice.
+ */
+export const isOnlyWritten = (pair) => pair.includes("ceb");
 
 /** True when letters cannot tell the pair's languages apart. Then whole sentences are needed, not single words. */
 export const sharesLetters = ([a, b]) => LANGUAGES[a].script === LANGUAGES[b].script;
@@ -57,7 +63,7 @@ export function detectLanguage(text, code = "", pair = PAIRS[0]) {
   if (spoken) return spoken;
   const named = pair.find((language) => code.split("-")[0] === language);
   if (named) return named;
-  // The live model takes Bisaya for whatever it knows that sounds alike.
+  // Bisaya is sometimes taken for a language that sounds alike.
   if (pair.includes("ceb") && code) return "ceb";
   // Without a usable code, letters decide, unless both languages are written with the same ones.
   const possible = pair.filter((language) => LANGUAGES[language].script.test(text));

@@ -12,7 +12,7 @@
 import { bisaya } from "./bisaya.js";
 import { DIALECTS } from "./dialects.js";
 import { guide } from "./guide.js";
-import { LANGUAGES, findPair } from "../languages.js";
+import { LANGUAGES, findPair, isOnlyWritten } from "../languages.js";
 import { indonesian } from "./indonesian.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
@@ -37,6 +37,7 @@ const CHECKS = [
 const QUICK_CHECKS = CHECKS.slice(0, 2).map(({ model }) => ({ model, seconds: 3 }));
 // Writes down speech in many more languages than the live model knows. Free: 300 requests a day.
 const RECOGNIZER = "models/gemini-transcribe-1";
+const LIVE_RECOGNIZER = "models/gemini-transcribe-live-1";
 const MIN_CODE_LENGTH = 16;
 const MAX_AUDIO = 1_200_000; // base64 characters, about 28 seconds
 const MAX_TEXT = 4000;
@@ -87,11 +88,21 @@ const areNames = (names) =>
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
 
-// The live model does not know Bisaya. Tagalog is the closest language that it does know.
-const liveCode = (language) => (language === "ceb" ? "fil" : language);
-
 function passRequest({ from, target, voice, guided }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
+  const pair = findPair(from, target);
+  if (isOnlyWritten(pair)) {
+    return {
+      uses: 1,
+      newSessionExpireTime: minutes(1),
+      expireTime: minutes(15),
+      bidiGenerateContentSetup: {
+        model: LIVE_RECOGNIZER,
+        generationConfig: { responseModalities: ["TEXT"] },
+        inputAudioTranscription: { languageCodes: pair },
+      },
+    };
+  }
   return {
     uses: 1,
     newSessionExpireTime: minutes(1),
@@ -101,11 +112,11 @@ function passRequest({ from, target, voice, guided }) {
       ...(voice && guided && { systemInstruction: { parts: [{ text: guide(from, target) }] } }),
       generationConfig: {
         responseModalities: ["AUDIO"],
-        translationConfig: { targetLanguageCode: liveCode(target), echoTargetLanguage: false },
+        translationConfig: { targetLanguageCode: target, echoTargetLanguage: false },
         ...(voice && voice !== COPY && { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }),
       },
       // The live model accepts customVocabulary but ignores it (tried 2026-12-25), so names are left to /check.
-      inputAudioTranscription: { languageCodes: findPair(from, target).map(liveCode) },
+      inputAudioTranscription: { languageCodes: findPair(from, target) },
       outputAudioTranscription: {},
     },
   };
@@ -185,7 +196,7 @@ Another language: the rough transcript came out in a language that is not ${from
         role: "user",
         parts: [
           { inlineData: { mimeType: "audio/wav", data: audio } },
-          { text: `Names:\n${names.join("\n") || "(none)"}${older ? `\n\nOlder lines:\n${older}` : ""}\n\nEarlier lines:\n${context || "(none)"}\n\nRough transcript of the part to translate:\n${heard}\n\nRough translation:\n${live || "(none)"}${recognized ? `\n\nWhat a speech recognizer that knows ${from} heard in the whole recording, usually better than the rough transcript:\n${recognized}` : ""}` },
+          { text: `Names:\n${names.join("\n") || "(none)"}${older ? `\n\nOlder lines:\n${older}` : ""}\n\nEarlier lines:\n${context || "(none)"}\n\nRough transcript of the part to translate:\n${heard}\n\nRough translation:\n${live || "(none)"}${recognized ? `\n\nWhat a speech recognizer that knows ${from} heard in the whole recording, also parts that are not to be translated:\n${recognized}` : ""}` },
         ],
       },
     ],
@@ -269,8 +280,8 @@ async function check(input, env) {
   const questions = usesHints(input) ? verbQuestions(audio, heard).slice(0, MAX_QUESTIONS) : [];
   const verbs = (await Promise.all(questions.map((question) => askModels(question, env, QUICK_CHECKS)))).map(({ answer }) => answer?.gap);
   const rough = withVerbs(heard, verbs);
-  // Being tried out for Bisaya: first let the recognizer write down what was said.
-  const recognized = input.trial && input.from === "ceb" ? await recognize(input, env) : "";
+  // With 10 sentences by a Bisaya speaker the check alone had 2 right, and 8 with the recognizer before it.
+  const recognized = input.from === "ceb" ? await recognize(input, env) : "";
   const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "", recognized }), env);
   if (status) return refused(status);
   try {

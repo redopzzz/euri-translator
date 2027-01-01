@@ -2,7 +2,7 @@
 // The model hears everything, so each direction must ignore speech that is
 // already in its own target language.
 
-import { LANGUAGES, detectLanguage, isForeign, sharesLetters } from "./languages.js";
+import { LANGUAGES, detectLanguage, isForeign, isOnlyWritten, sharesLetters } from "./languages.js";
 
 const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
 
@@ -18,6 +18,7 @@ export class Transcript {
   wordsAt = undefined; // when the latest words arrived, in any language
   #closed = null; // { row, time } of the latest closed row, until new speech starts
   #timer;
+  #speechAt = null; // when words that are not final yet began to arrive
   #sentence = ""; // what was said since the last sentence end or pause, in any language
 
   /**
@@ -36,12 +37,29 @@ export class Transcript {
     return Boolean(this.row?.source) || (this.heard !== null && this.heard !== this.target);
   }
 
+  /** Words that may still change, from the speech recognizer. Each call replaces the one before. */
+  addInterim(text, code) {
+    this.#speechAt ??= Date.now();
+    // Shown once the words themselves are clearly in this direction's language.
+    if (!this.row && detectLanguage(text, "", [this.from, this.target]) !== this.from) return;
+    this.row ??= { from: this.from, target: this.target, source: "", translation: "", startedAt: this.#speechAt };
+    Object.assign(this.row, { interim: text, code });
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.close(), WAIT_MS);
+    this.onRow(this.row);
+  }
+
   addSource(text, code) {
+    const startedAt = this.#speechAt ?? Date.now();
+    this.#speechAt = null;
+    const shown = Boolean(this.row?.interim);
+    if (shown) this.row.interim = "";
     // A row without speech, heard in the target language, is the model repeating the speaker.
     if (this.heard === this.target && !this.row?.source) this.row = null;
     text = this.#detect(text, code);
     this.foreign = isForeign((this.row?.source ?? "") + text, code, [this.from, this.target]);
     this.#closed = null;
+    if (shown) this.heard = this.from; // already on screen in this direction
     const previous = this.wordsAt;
     this.wordsAt = Date.now();
     if (this.heard === null || this.heard === this.target) return;
@@ -50,7 +68,7 @@ export class Transcript {
     // Kept to find out later who was speaking at that moment.
     this.row.words ??= Object.assign([], { previous });
     this.row.words.push({ time: this.wordsAt, length: text.trim().length, lang: this.heard });
-    this.row.startedAt ??= Date.now();
+    this.row.startedAt ??= startedAt;
     this.row.heardAt = Date.now();
     const { length } = this.row.source;
     const limit = LANGUAGES[this.from].long;
@@ -89,6 +107,8 @@ export class Transcript {
 
   close() {
     clearTimeout(this.#timer);
+    // The final words never came.
+    if (this.row?.interim) return this.addSource(this.row.interim, this.row.code);
     const row = this.row;
     const visible = this.active;
     this.row = null;
@@ -100,8 +120,9 @@ export class Transcript {
   /** How long to wait for more text before closing the row. */
   #patience() {
     const { source, translation } = this.row;
-    if (!translation) return WAIT_MS;
     const short = source.trim().length <= LANGUAGES[this.from].short;
+    if (isOnlyWritten([this.from, this.target])) return !short && SENTENCE_END.test(source) ? DONE_MS : QUIET_MS;
+    if (!translation) return WAIT_MS;
     return !short && SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
   }
 
