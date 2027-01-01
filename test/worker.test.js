@@ -233,7 +233,7 @@ test("tells the check when the rough transcript is in another language, and only
   for (const foreign of [undefined, false, "yes"]) assert.doesNotMatch((await send({ foreign }))[1], /Another language/);
 });
 
-test("for Bisaya, uses codes the live model knows, its own notes, and the speech recognizer only in the trial", async (t) => {
+test("for Bisaya, uses the speech recognizers that know it, and its own notes", async (t) => {
   t.mock.method(console, "error", () => {});
   let recognizer = () => Response.json({ candidates: [{ content: { parts: [{ audioTranscription: { text: "Wala pa ko gigutom." } }] } }] });
   const google = t.mock.method(globalThis, "fetch", async (url) =>
@@ -243,23 +243,22 @@ test("for Bisaya, uses codes the live model knows, its own notes, and the speech
   const sent = () => JSON.parse(google.mock.calls.at(-1).arguments[1].body);
 
   await call("johns-long-access-code", { from: "en", target: "ceb" });
-  assert.deepEqual(sent().bidiGenerateContentSetup.inputAudioTranscription.languageCodes, ["fil", "en"]);
-  assert.equal(sent().bidiGenerateContentSetup.generationConfig.translationConfig.targetLanguageCode, "fil");
+  assert.deepEqual(sent().bidiGenerateContentSetup, {
+    model: "models/gemini-transcribe-live-1",
+    generationConfig: { responseModalities: ["TEXT"] },
+    inputAudioTranscription: { languageCodes: ["ceb", "en"] },
+  });
 
   const check = (more) => call("johns-long-access-code", { ...row, from: "ceb", target: "en", ...more }, env, "/check");
   google.mock.resetCalls();
-  await check();
-  assert.equal(google.mock.callCount(), 1);
-  assert.match(sent().systemInstruction.parts[0].text, /^You are an expert Bisaya to English interpreter[^]*langgam: bird/);
-  assert.doesNotMatch(sent().contents[0].parts[1].text, /speech recognizer/);
-
   assert.equal((await (await check({ trial: true })).json()).recognized, "Wala pa ko gigutom.");
-  const [, recognize] = google.mock.calls;
+  assert.match(sent().systemInstruction.parts[0].text, /^You are an expert Bisaya to English interpreter[^]*langgam: bird/);
+  const [recognize] = google.mock.calls;
   assert.deepEqual(JSON.parse(recognize.arguments[1].body).generationConfig, { audioTranscriptionConfig: { languageCodes: ["ceb", "en"] } });
   assert.match(sent().contents[0].parts[1].text, /speech recognizer[^]*Wala pa ko gigutom/);
 
   recognizer = () => Response.json({}, { status: 429 });
-  assert.equal((await (await check({ trial: true })).json()).translation, "I'm not hungry yet.", "goes on without the recognizer");
+  assert.equal((await (await check()).json()).translation, "I'm not hungry yet.", "goes on without the recognizer");
 
   await call("johns-long-access-code", { ...row, from: "en", target: "ceb", trial: true }, env, "/check");
   assert.match(sent().systemInstruction.parts[0].text, /Never write Tagalog/);

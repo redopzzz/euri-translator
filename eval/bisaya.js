@@ -1,5 +1,4 @@
 // Lets a Bisaya speaker try the second check with their own voice, and mark what is right.
-// Bisaya is not in the menu of the translator until this shows that it is good enough.
 
 import { SERVICE_URL } from "../config.js";
 import { Recording, Service } from "../live.js";
@@ -22,7 +21,7 @@ const NO_TEXT = "(no rough transcript: translate everything that was said)";
 
 const $ = (id) => document.getElementById(id);
 const code = localStorage.getItem("translator-code");
-const results = new Map(); // "1 Bisaya A" => { text, mark }
+const results = new Map(); // "1 Bisaya" => { text, mark }
 let current = null; // the recording that is being made: { button, stop }
 
 const element = (tag, textContent = "", more = {}) => Object.assign(document.createElement(tag), { textContent, ...more });
@@ -83,13 +82,9 @@ async function tryOut(number, from, button, list) {
     if (!audio) throw new Error("No sound arrived from the microphone. Try again.");
     const bisaya = from === "ceb";
     const request = { from, target: bisaya ? "en" : "ceb", audio, heard: NO_TEXT, live: "", context: "" };
-    // A: the checking model alone. B: a speech recognizer that knows Bisaya writes it down first.
-    const answers = await Promise.all((bisaya ? [false, true] : [false]).map((trial) => {
-      const service = Object.assign(new Service(SERVICE_URL, code), { trial });
-      return service.check(request).catch((error) => ({ error: `failed: ${error.message}` }));
-    }));
+    const answer = await new Service(SERVICE_URL, code).check(request).catch((error) => ({ error: `failed: ${error.message}` }));
     list.replaceChildren();
-    answers.forEach((answer, i) => show(list, `${number} ${bisaya ? `Bisaya ${"AB"[i]}` : "English"}`, answer));
+    show(list, `${number} ${bisaya ? "Bisaya" : "English"}`, answer);
   } catch (error) {
     $("progress").textContent = error.name === "NotAllowedError" ? "The microphone is blocked. Allow it in your browser's settings." : error.message;
   } finally {

@@ -209,7 +209,8 @@ export class Session {
 
     const content = message.serverContent;
     if (!content) return;
-    const { inputTranscription: heard, outputTranscription: translated } = content;
+    const { inputTranscription: heard, interimInputTranscription: interim, outputTranscription: translated } = content;
+    if (interim?.text) this.transcript.addInterim(interim.text, interim.languageCode);
     if (heard?.text) {
       this.transcript.addSource(heard.text, heard.languageCode);
       this.on.heard?.(this.transcript.heard, this.transcript.foreign);
@@ -245,11 +246,11 @@ export class Checker {
   }
 
   /**
-   * Where the recording of a row ends. The live model often never writes a short last sentence in
-   * Tagalog, and does not know Bisaya, so the clip has to go on until now instead of stopping at the last written word.
+   * Where the recording of a row ends. The live model often never writes a short last Tagalog sentence,
+   * so the clip has to go on until now instead of stopping at the last written word.
    */
   #end(row) {
-    return ["fil", "ceb"].includes(row.from) ? Date.now() : row.heardAt;
+    return row.from === "fil" ? Date.now() : row.heardAt;
   }
 
   /** Improves `row` in place. Returns false when the live version has to stay. */
