@@ -23,11 +23,11 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - A notice when a new version of the page is ready.
 - A list of names, saved on the device, so people are recognized and spelled right.
 - Each line shows who is speaking (Person 1, Person 2 …) when several people talk. A voice can be saved with a name, on the device only, and is recognized next time.
-- Optional spoken translation. With Two-way on, it waits for a pause and says one translation after the other. Between Japanese and English, in one direction, a man is heard in a man's voice and a woman in a woman's. Not yet tried on a real iPhone.
+- Optional spoken translation. With Two-way on, it waits for a pause and says one translation after the other. Turning it off or changing the languages silences it at once. Between Japanese and English, in one direction, a man is heard in a man's voice and a woman in a woman's. Not yet tried on a real iPhone.
 - Sign-in with a personal access code, with an eye button that shows what was typed.
 - A look of its own: a logo, indigo with a Japanese wave pattern, light and dark. The translation stays on a plain background and the newest line is the largest.
 - The controls can be hidden, so that only the translation shows. On phones they are small also when open.
-- Face-to-face view on phones: the phone lies between two people, and each half shows the whole talk in its reader's language, one half upside down.
+- Face-to-face view on phones, opened by Two-way: the phone lies between two people, and each half shows the whole talk in its reader's language, one half upside down.
 - The logo shows who made the app when it is pressed.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
 - Automatic code and browser tests on every pull request.

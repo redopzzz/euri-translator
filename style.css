@@ -238,8 +238,7 @@ footer {
 }
 
 /* Face to face: a phone lies between two people, and the far half is upside down. */
-#far, .hint, #faceHelp, #face { display: none; }
-@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) { #face { display: flex; } }
+#far, .hint, #faceHelp { display: none; }
 #app.face { display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr); }
 .face header, .face :is(.direction, #panel, #micButton, #names, .person) { display: none; }
 /* Each half is in one language: what its reader said, and the translation of what the other person said. */

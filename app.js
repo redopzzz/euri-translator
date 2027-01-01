@@ -20,7 +20,9 @@ let muteUntil = 0; // with Two-way on, the microphone is left out while the voic
 let voiceOn = false;
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
-let face = null; // while the face-to-face view is on: { near, far, twoWay }, see setFace
+let face = null; // while the face-to-face view is on: { near, far }, see setFace
+// Held upright or sideways. Tablets and computers have room for two people on one side.
+const phone = matchMedia("(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px)");
 
 /* ---------- Sign-in ---------- */
 
@@ -96,6 +98,7 @@ function showDirections() {
   });
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
+  $("face").hidden = !face && !(twoWay && phone.matches);
 }
 
 function fillDirections() {
@@ -113,6 +116,7 @@ function fillDirections() {
 }
 
 function changeDirection() {
+  hush(); // the voice must not go on in the language from before
   showDirections();
   localStorage.setItem(DIRECTION_KEY, directions().map(({ from, to }) => `${from}-${to}`).join(","));
   connectAgain();
@@ -189,8 +193,7 @@ async function start() {
         return session;
       });
       const ended = before.filter((session) => !run.sessions.includes(session));
-      // The last words of Two-way still arrive, but are not spoken.
-      if (before.length > 1) for (const session of ended) session.on.voice = () => {};
+      for (const session of ended) session.on.voice = () => {}; // its last words still arrive, but are not spoken
       stopSessions(ended);
       connectVoices(run);
       run.ready();
@@ -573,6 +576,8 @@ function play(samples) {
   playUntil += buffer.duration;
 }
 
+const LAG_CHUNKS = 40; // 4 s: this long after somebody spoke, the translation may still begin
+
 /**
  * While the voice is on, more connections translate the same speech in a man's and a woman's voice. The text
  * and the voice of the first connection go on as they are, and are heard whenever the others cannot be used.
@@ -582,7 +587,8 @@ function connectVoices(run) {
     session.spoken?.stop();
     // Two-way would need four more, and Google then refuses some for a while.
     const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
-    session.spoken = wanted ? new Spoken(run.service, session.direction, play) : null;
+    const late = Boolean(session.transcript.row) || (Boolean(session.socket) && run.recording.isSpeaking(LAG_CHUNKS));
+    session.spoken = wanted ? new Spoken(run.service, session.direction, play, late) : null;
   }
 }
 
@@ -813,8 +819,8 @@ $("swap").addEventListener("click", () => {
 });
 $("twoWay").addEventListener("click", () => {
   twoWay = !twoWay;
-  hush();
   changeDirection();
+  if (twoWay && phone.matches) setFace(true);
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
@@ -831,16 +837,15 @@ $("voice").addEventListener("click", () => {
 /**
  * For a phone that lies between two people. Each half shows the whole talk in its reader's language,
  * and the far half is upside down. Who sits where depends on the pair of languages, not on the arrow.
- * Two-way is on meanwhile, and afterwards as before. None of this is saved.
+ * On phones, Two-way opens this view. It stays on in the normal view, until it is switched off there.
  */
 function setFace(on) {
   if (on === Boolean(face)) return;
-  const wasTwoWay = twoWay;
+  hush();
   if (on) {
     for (const { transcript } of running?.sessions ?? []) transcript.close(); // what is said from now on is a new line
     const [far, near] = $("direction").value.split("-");
-    face = { near, far, twoWay };
-    twoWay = true;
+    face = { near, far };
     for (const [id, language] of [["nearHint", near], ["farHint", far]]) {
       $(id).textContent = LANGUAGES[language].face.hint;
       $(id).lang = language;
@@ -850,7 +855,6 @@ function setFace(on) {
     $("rows").replaceChildren(...shared.map((row) => row.element));
     $("farRows").replaceChildren(...shared.map((row) => row.far));
   } else {
-    twoWay = face.twoWay;
     face = null;
     $("rows").replaceChildren(...rows.map((row) => row.element));
     $("farRows").replaceChildren();
@@ -862,11 +866,9 @@ function setFace(on) {
   $("face").textContent = on ? "Normal view" : "Face to face";
   for (const log of [$("log"), $("far")]) log.scrollTop = log.scrollHeight;
   showDirections();
-  if (twoWay === wasTwoWay) return;
-  hush();
-  connectAgain();
 }
 $("face").addEventListener("click", () => setFace(!face));
+phone.addEventListener("change", showDirections);
 
 /* ---------- Who made this ---------- */
 
