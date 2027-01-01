@@ -75,11 +75,11 @@ export class Recording {
     return pauses > 0 && speech / pauses < LOUD_PLACE;
   }
 
-  /** Whether somebody seems to talk right now. Next to machines this is always false. */
-  isSpeaking() {
+  /** Whether somebody seems to talk now, or did in the last `chunks`. Next to machines this is always false. */
+  isSpeaking(chunks = NOW_CHUNKS) {
     const levels = this.chunks.slice(-NOISE_CHUNKS).map(({ bytes }) => loudness(bytes));
     const pauses = Math.max(HISS, [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.05)] ?? 0);
-    return Math.max(...levels.slice(-NOW_CHUNKS)) > pauses * LOUD_PLACE;
+    return Math.max(...levels.slice(-chunks)) > pauses * LOUD_PLACE;
   }
 
   /** Returns the sound between two times as a base64 WAV file. */
@@ -153,11 +153,13 @@ export class Session {
     }
   }
 
-  stop() {
+  /** Its last words may still arrive, unless `atOnce`. */
+  stop(atOnce = false) {
     this.stopped = true;
     const { socket, newest } = this;
     if (newest !== socket) newest?.close();
     if (!socket) return;
+    if (atOnce) return socket.close();
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
     setTimeout(() => socket.close(), LAST_WORDS_MS);
   }

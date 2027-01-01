@@ -487,6 +487,7 @@ describe("page", { concurrency: 4 }, () => {
     await app.start();
     await page.click("#voice");
     await page.click("#twoWay");
+    await page.click("#face"); // the normal view
     await app.status("Listening…");
     assert.equal(await page.textContent("#voice"), "Voice on");
 
@@ -513,9 +514,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.ok(app.loud() > before, "and listens again afterwards");
 
     // The same in the face-to-face view. Leaving it stops the voice at once.
-    await page.click("#twoWay");
     await page.click("#face");
-    await app.status("Listening…");
     assert.ok(await page.isVisible("#voice"));
     app.hear("en", "ja", "また明日。", "See you tomorrow.");
     voice("en", 5000, 1); // the owner of the phone reads it
@@ -524,6 +523,7 @@ describe("page", { concurrency: 4 }, () => {
     await played(5);
     await page.click("#face");
     assert.deepEqual([(await sounds())[4].level, (await sounds())[4].stopped], [7000, true]);
+    await page.click("#twoWay"); // one direction again
     await page.waitForFunction(() => document.getElementById("level").value > 0);
     voice("ja", 7000, 1);
     await page.waitForTimeout(300);
@@ -537,6 +537,53 @@ describe("page", { concurrency: 4 }, () => {
     voice("en", 5000, 1); // the last words after Stop
     await page.waitForTimeout(500);
     assert.equal((await sounds()).length, 6);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("swapping the languages cuts off the voice, and the new language is heard at once", async (t) => {
+    const init = () => {
+      window.sounds = [];
+      for (const name of ["start", "stop"]) {
+        const real = AudioBufferSourceNode.prototype[name];
+        AudioBufferSourceNode.prototype[name] = function (...args) {
+          window.sounds.push(`${name} ${Math.round(this.buffer.getChannelData(0)[0] * 32768)}`);
+          return real.apply(this, args);
+        };
+      }
+    };
+    const app = await open(t, { init });
+    const { page } = app;
+    await page.route("**/voiceprint.onnx", (route) => route.abort()); // or the simulated microphone is taken for a person
+    const sounds = () => page.evaluate(() => window.sounds.splice(0));
+    const say = (connection, level) => {
+      const data = Buffer.from(new Int16Array(24000 * 20).fill(level).buffer).toString("base64");
+      connection.socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+    };
+    const connection = (target) => app.sockets.findLast((item) => item.target === target);
+    await page.click("#swap");
+    await app.start();
+    await page.click("#voice");
+    app.hear("ja", "en", "Good morning.", "おはよう。");
+    const japanese = connection("ja");
+    say(japanese, 7000);
+    await page.waitForTimeout(200);
+    assert.deepEqual(await sounds(), ["start 7000"]);
+    await page.click("#swap");
+    await app.status("Listening for Japanese");
+    say(japanese, 7000);
+    await page.waitForTimeout(200);
+    assert.deepEqual(await sounds(), ["stop 7000"]);
+    app.hear("en", "ja", "おはよう。", "Good morning.");
+    say(connection("en"), 5000);
+    await page.waitForTimeout(200);
+    assert.deepEqual(await sounds(), ["start 5000"]);
+    await page.click("#voice");
+    assert.deepEqual(await sounds(), ["stop 5000"], "silent at once");
+    await page.waitForTimeout(200);
+    await page.click("#voice");
+    say(connection("en"), 5000);
+    await page.waitForTimeout(200);
+    assert.deepEqual(await sounds(), ["start 5000"], "and heard at once");
     assert.deepEqual(app.errors, []);
   });
 
@@ -555,9 +602,15 @@ describe("page", { concurrency: 4 }, () => {
         return out.stream;
       };
       window.played = new Set();
+      window.spoken = 0; // samples that are not silence
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer.sampleRate === 24000) for (const value of this.buffer.getChannelData(0)) window.played.add(Math.round(value * 32768));
+        if (this.buffer.sampleRate === 24000) {
+          for (const value of this.buffer.getChannelData(0)) {
+            window.played.add(Math.round(value * 32768));
+            if (value) window.spoken++;
+          }
+        }
         return start.apply(this, args);
       };
     };
@@ -572,16 +625,20 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.passes.toSorted(), names.toSorted());
     for (const name of names) app.hear(name, "ja", "これは例です", "This is");
     let speaking = false;
+    let missing = false; // the man's and the woman's voice say nothing
     const talking = setInterval(() => {
       for (const name of names) {
-        const data = Buffer.from(new Int16Array(6000).fill(speaking ? VOICES[name] : 0).buffer).toString("base64");
-        app.sockets.find(({ target }) => target === name)?.socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+        const data = Buffer.from(new Int16Array(6000).fill(speaking && !(missing && name !== "en") ? VOICES[name] : 0).buffer).toString("base64");
+        app.sockets.findLast(({ target }) => target === name)?.socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
       }
     }, 250);
     t.after(() => clearInterval(talking));
     /** Google speaks for 1.5 s. Returns what was heard, without silence. */
     const heard = async () => {
-      await page.evaluate(() => window.played.clear());
+      await page.evaluate(() => {
+        window.played.clear();
+        window.spoken = 0;
+      });
       speaking = true;
       await page.waitForTimeout(1500);
       speaking = false;
@@ -600,7 +657,37 @@ describe("page", { concurrency: 4 }, () => {
       for (const name of names) app.hear(name, "ja", "これは例です", "This is");
       assert.deepEqual(await turn(who), [VOICES[voice]], who);
     }
-    app.sockets.find(({ target }) => target === "en-Kore").socket.close();
+    missing = true;
+    assert.deepEqual(await turn("man"), [VOICES.en], "the voice of the text helps out while the others say nothing");
+    assert.equal(await page.evaluate(() => window.spoken), 36000, "with the whole sentence, 1.5 s");
+    missing = false;
+
+    // Turned off and on while somebody talks: the other voices know only the end of that sentence.
+    await page.click("#voice");
+    await page.evaluate(() => window.talk("man"));
+    await page.waitForTimeout(1500);
+    await page.click("#voice");
+    await page.waitForTimeout(3000);
+    assert.deepEqual(await heard(), [VOICES.en], "the voice of the text says the whole sentence");
+    for (const name of names) app.hear(name, "ja", "これは例です", "This is");
+    assert.deepEqual(await turn("man"), [VOICES["en-Charon"]]);
+
+    // Swapping the languages while the voice speaks.
+    await page.evaluate(() => window.talk("man"));
+    await page.waitForTimeout(3500);
+    speaking = true;
+    await page.waitForTimeout(1500);
+    await page.click("#swap");
+    await page.evaluate(() => window.played.clear());
+    await page.waitForTimeout(2500); // Google goes on with the last words
+    speaking = false;
+    assert.deepEqual(await page.evaluate(() => [...window.played].filter(Boolean)), [], "no voice in the language from before");
+    await page.click("#swap");
+    await page.waitForTimeout(500);
+    for (const name of names) app.hear(name, "ja", "これは例です", "This is");
+    assert.deepEqual(await turn("man"), [VOICES["en-Charon"]]);
+
+    app.sockets.findLast(({ target }) => target === "en-Kore").socket.close();
     await page.waitForTimeout(200);
     assert.deepEqual(await heard(), [VOICES.en], "the voice of the text helps out while one is missing, until the end of its sentence");
 
@@ -1143,21 +1230,33 @@ describe("page", { concurrency: 4 }, () => {
     /** What can be read on one half. */
     const seen = (page, half) => page.locator(`${half} .row p:visible`).allInnerTexts();
 
-    test("shows its button on phones only, held upright or sideways", async (t) => {
+    test("opens from Two-way on phones only, held upright or sideways", async (t) => {
       const { page } = await open2(t);
-      const shown = () => page.isVisible("#face");
-      assert.ok(await shown());
-      await page.setViewportSize({ width: 667, height: 375 });
-      assert.ok(await shown());
+      const inView = () => page.locator("#app.face").count();
+      for (const size of [SCREENS.phone, { width: 667, height: 375 }]) {
+        await page.setViewportSize(size);
+        assert.equal(await page.isVisible("#face"), false, "one button is enough");
+        await page.click("#twoWay");
+        assert.equal(await inView(), 1);
+        await page.click("#face");
+        assert.equal(await inView(), 0);
+        assert.equal(await page.getAttribute("#twoWay", "aria-checked"), "true", "Two-way goes on in the normal view");
+        assert.equal(await page.textContent("#face"), "Face to face", "and there is a way back");
+        await page.click("#twoWay");
+        assert.equal(await inView(), 0);
+      }
       await page.setViewportSize({ width: 820, height: 1180 }); // a tablet
-      assert.equal(await shown(), false);
+      await page.click("#twoWay");
+      assert.equal(await inView(), 0);
       for (const screen of ["desktop", "phone"]) {
         const { page } = await open(t, { screen }); // with a mouse, also in a small window
+        await page.click("#twoWay");
         assert.equal(await page.isVisible("#face"), false, screen);
+        assert.equal(await page.locator("#app.face").count(), 0, screen);
       }
     });
 
-    test("gives each person their own half, and puts everything back afterwards", async (t) => {
+    test("gives each person their own half, and everything is back in the normal view", async (t) => {
       const app = await open2(t);
       const { page } = app;
       await app.start();
@@ -1166,7 +1265,7 @@ describe("page", { concurrency: 4 }, () => {
       await waitForRows(page, 1);
       await page.waitForTimeout(2200);
 
-      await page.click("#face");
+      await page.click("#twoWay");
       await app.status("Listening…");
       assert.deepEqual(app.passes.slice(3), ["ja"], "listens for both languages");
       assert.equal(await page.textContent("#voice"), "Voice on");
@@ -1210,6 +1309,7 @@ describe("page", { concurrency: 4 }, () => {
       await page.setViewportSize(SCREENS.phone);
 
       await page.click("#face");
+      await page.click("#twoWay");
       await app.status("Listening for Japanese");
       assert.equal(await page.textContent("#voice"), "Voice on");
       assert.equal(await chosen(page), "Japanese → English");
@@ -1225,7 +1325,7 @@ describe("page", { concurrency: 4 }, () => {
       const { page } = app;
       await page.click("#swap");
       assert.equal(await chosen(page), "English → Japanese");
-      await page.click("#face");
+      await page.click("#twoWay");
       await app.start();
       app.hear("ja", "en", "Where is the drawing?", "図面はどこですか？");
       await waitForRows(page, 2);
@@ -1243,7 +1343,7 @@ describe("page", { concurrency: 4 }, () => {
       await app.start();
       app.hear("en", "ja", "社内の話です。", "This is internal.");
       await waitForRows(page, 1);
-      await page.click("#face"); // the line is not finished yet
+      await page.click("#twoWay"); // the line is not finished yet
       await app.status("Listening…");
       assert.equal(await page.locator(".row").count(), 0);
       app.hear("en", "ja", "こんにちは。", "Hello.");
@@ -1273,7 +1373,7 @@ describe("page", { concurrency: 4 }, () => {
     test("keeps the newest line in sight on both halves", async (t) => {
       const app = await open2(t);
       const { page } = app;
-      await page.click("#face");
+      await page.click("#twoWay");
       await app.start();
       for (let count = 1; count <= 8; count += 2) {
         app.hear("en", "ja", "これは長い文章の例です。", "This is a rather long line that needs some room.");
@@ -1292,7 +1392,7 @@ describe("page", { concurrency: 4 }, () => {
     test("asks to repeat on the speaker's half, and marks doubt in the reader's language", async (t) => {
       const app = await open2(t, { check: ({ heard, live }) => ({ source: heard, translation: `[[${live}]]` }) });
       const { page } = app;
-      await page.click("#face");
+      await page.click("#twoWay");
       assert.ok(await page.isVisible("#faceHelp"));
       await app.start();
       assert.equal(await page.isVisible("#faceHelp"), false);
@@ -1315,7 +1415,7 @@ describe("page", { concurrency: 4 }, () => {
       assert.deepEqual(app.errors, []);
     });
 
-    test("works for every pair and direction, and is not remembered", async (t) => {
+    test("works for every pair and direction", async (t) => {
       const app = await open2(t);
       const { page } = app;
       const hints = () => page.locator("#nearHint, #farHint").evaluateAll((all) => all.map(({ id, lang }) => `${id} ${lang}`).sort());
@@ -1323,17 +1423,16 @@ describe("page", { concurrency: 4 }, () => {
         await page.selectOption("#direction", pair);
         const [far, near] = pair.split("-");
         for (const arrow of ["as listed", "turned around"]) {
-          await page.click("#face");
+          await page.click("#twoWay");
           assert.deepEqual(await hints(), [`farHint ${far}`, `nearHint ${near}`], arrow);
           await page.click("#face");
+          await page.click("#twoWay");
           await page.click("#swap");
         }
       }
-      await page.click("#face");
-      await page.reload();
-      assert.equal(await chosen(page), "Indonesian → English");
-      assert.equal(await page.getAttribute("#twoWay", "aria-checked"), "false");
       await page.click("#twoWay");
+      await page.reload();
+      assert.equal(await chosen(page), "Indonesian ↔ English");
       await app.start();
       const { length } = app.passes;
       await page.click("#face");
@@ -1346,7 +1445,7 @@ describe("page", { concurrency: 4 }, () => {
     test("a sign-in that is no longer valid leads back to the sign-in screen", async (t) => {
       const app = await open2(t);
       const { page } = app;
-      await page.click("#face");
+      await page.click("#twoWay");
       await page.evaluate(() => localStorage.setItem("translator-code", "removed"));
       await page.click("#start");
       await page.locator("#login").waitFor();
