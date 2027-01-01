@@ -456,6 +456,8 @@ describe("page", { concurrency: 4 }, () => {
     };
     const app = await open(t, { init, touch: true });
     const { page } = app;
+    // The simulated microphone beeps, which can be taken for a person. Then the man's or woman's voice would speak.
+    await page.route("**/voiceprint.onnx", (route) => route.abort());
     const data = Buffer.from(Int16Array.from({ length: 24000 * 20 }, (_, i) => Math.sin(i / 20) * 9000).buffer).toString("base64");
     /** Each connection translates a line and says it. Returns what the page did with sounds since the last time. */
     const talk = async (...lines) => {
