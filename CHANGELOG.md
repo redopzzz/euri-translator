@@ -27,7 +27,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Sign-in with a personal access code, with an eye button that shows what was typed.
 - A look of its own: a logo, indigo with a Japanese wave pattern, light and dark. The translation stays on a plain background and the newest line is the largest.
 - The controls can be hidden, so that only the translation shows. On phones they are small also when open.
-- Face-to-face view on phones: the phone lies between two people, and each half shows the translation in its reader's language, one half upside down. Not yet tried on a real phone.
+- Face-to-face view on phones: the phone lies between two people, and each half shows the whole talk in its reader's language, one half upside down. The voice waits for the end of a sentence there and does not translate itself.
 - The logo shows who made the app when it is pressed.
 - Accuracy and delay test, also as a page on the website (`eval/`), with tests for work words, facts such as numbers and "not", and who is speaking.
 - Automatic code and browser tests on every pull request.

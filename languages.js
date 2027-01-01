@@ -26,6 +26,7 @@ export const LANGUAGES = {
     face: { hint: "Silakan bicara. Terjemahannya muncul di sini.", unsure: "Kurang yakin", loud: "Berisik di sini, mungkin salah", unchecked: "Belum diperiksa", repeat: "Minta ulangi" } },
 };
 
+// In the face-to-face view, the half at the bottom of the phone is always in the second language of a pair.
 export const PAIRS = [
   ["ja", "en"],
   ["ja", "fil"],
