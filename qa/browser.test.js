@@ -1132,8 +1132,11 @@ describe("page", { concurrency: 4 }, () => {
   test("translates Bisaya: its own words live, the translation from the second check, and no voice", async (t) => {
     const app = await open(t, {
       path: "?trial",
-      check: ({ from, heard }) => (from === "ceb" ? { source: heard, translation: "I'm not hungry yet." } : { source: heard, translation: "Moadto ko ugma." }),
-      init: () => localStorage.setItem("translator-direction", "ceb-en"),
+      check: ({ from, heard, quick }) => (quick ? { translation: from === "ceb" ? "First try." : "Una." } : from === "ceb" ? { source: heard, translation: "I'm not hungry yet." } : { source: heard, translation: "Moadto ko ugma." }),
+      init: () => {
+        localStorage.setItem("translator-direction", "ceb-en");
+        navigator.clipboard.writeText = async (text) => (window.copied = text);
+      },
     });
     const { page } = app;
     assert.match(await chosen(page), /Bisaya.*English/);
@@ -1142,12 +1145,16 @@ describe("page", { concurrency: 4 }, () => {
     say("interimInputTranscription", "Wala pa", "ceb");
     await page.getByText("Wala pa", { exact: true }).waitFor();
     say("inputTranscription", "Wala pa ko gigutom.", "ceb");
+    await page.getByText("First try.").waitFor();
     await page.getByText("I'm not hungry yet.").waitFor();
     assert.match((await app.rows())[0], /^Wala pa ko gigutom\.\s+I'm not hungry yet\.$/);
     await page.click("#swap");
     await app.status("Listening for English");
     say("inputTranscription", "I will go tomorrow.", "en");
     await page.getByText("Moadto ko ugma.").waitFor();
+    await page.click("#report");
+    await app.status("Report copied");
+    assert.match(await page.evaluate(() => window.copied), /1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*2\. en to ceb/);
     assert.deepEqual(app.errors, []);
   });
 

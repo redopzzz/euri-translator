@@ -260,6 +260,12 @@ test("for Bisaya, uses the speech recognizers that know it, and its own notes", 
   recognizer = () => Response.json({}, { status: 429 });
   assert.equal((await (await check()).json()).translation, "I'm not hungry yet.", "goes on without the recognizer");
 
+  google.mock.resetCalls();
+  assert.deepEqual(await (await check({ quick: true, audio: "" })).json(), { translation: "I'm not hungry yet." });
+  assert.equal(google.mock.callCount(), 1, "only words, without the recognizer");
+  assert.equal(sent().contents[0].parts.length, 1);
+  assert.match(google.mock.calls[0].arguments[0], /gemini-3\.1-flash-lite/);
+
   await call("johns-long-access-code", { ...row, from: "en", target: "ceb", trial: true }, env, "/check");
   assert.match(sent().systemInstruction.parts[0].text, /Never write Tagalog/);
 });

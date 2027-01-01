@@ -106,3 +106,35 @@ test("notices whether somebody is talking right now, and not because of steady n
   assert.equal(isSpeaking(0, 20), false, "hiss");
   assert.equal(isSpeaking(3000, 4000), false, "machines");
 });
+
+test("tells the speech recognizer once when somebody stops talking, so that it does not wait", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sent = [];
+  let socket;
+  const real = globalThis.WebSocket;
+  t.after(() => (globalThis.WebSocket = real));
+  globalThis.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() { socket = this; }
+    send(text) { sent.push(JSON.parse(text)); }
+    close() {}
+  };
+  const ignore = () => {};
+  const on = { row: ignore, close: ignore, voice: ignore, ready: ignore, reconnecting: ignore, fail: ignore };
+  const ends = async (from, to) => {
+    const session = new Session({ pass: async () => "token" }, { from, to }, on);
+    await new Promise(setImmediate);
+    socket.onmessage({ data: JSON.stringify({ setupComplete: {} }) });
+    const recording = new Recording();
+    sent.length = 0;
+    for (const level of [...Array(20).fill(5), ...Array(20).fill(3000), ...Array(20).fill(5)]) {
+      recording.add(new Uint8Array(new Int16Array(1600).fill(level).buffer));
+      session.send("AA", recording);
+    }
+    session.stop(true);
+    return sent.flatMap(({ realtimeInput }, i) => (realtimeInput.audioStreamEnd ? [i] : []));
+  };
+  assert.deepEqual(await ends("ceb", "en"), [47], "0.8 s after the last sound");
+  assert.deepEqual(await ends("ja", "en"), []);
+});
