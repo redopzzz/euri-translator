@@ -57,6 +57,7 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
   const passes = [];
   const sockets = [];
   let sound = 0;
+  let loud = 0; // pieces of sound that are not silence
   page.on("pageerror", (error) => errors.push(error.message));
   if (signedIn) {
     await page.addInitScript((code) => {
@@ -85,7 +86,10 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     socket.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.setup) socket.send(JSON.stringify({ setupComplete: {} }));
-      else if (message.realtimeInput?.audio) sound += message.realtimeInput.audio.data.length;
+      else if (message.realtimeInput?.audio) {
+        sound += message.realtimeInput.audio.data.length;
+        if (/[^A=]/.test(message.realtimeInput.audio.data)) loud++;
+      }
     });
   });
   await page.goto(site.url + path);
@@ -98,6 +102,7 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     sockets,
     status,
     sound: () => sound,
+    loud: () => loud,
     rows: () => page.locator(".row").allInnerTexts(),
     async start() {
       await page.click("#start");
@@ -443,53 +448,93 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
-  test("never speaks while Two-way is on, and has the voice back afterwards", async (t) => {
+  test("with Two-way on, the voice waits for a pause, says one translation after the other, and does not hear itself", async (t) => {
     const init = () => {
-      window.sounds = [];
-      for (const name of ["start", "stop"]) {
-        const real = AudioBufferSourceNode.prototype[name];
-        AudioBufferSourceNode.prototype[name] = function (...args) {
-          window.sounds.push(name);
-          return real.apply(this, args);
-        };
-      }
+      // A microphone that is quiet, or talks while window.talking is true.
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const out = audio.createMediaStreamDestination();
+        const gain = new GainNode(audio, { gain: 0.01 });
+        const tone = new OscillatorNode(audio);
+        tone.connect(gain).connect(out);
+        tone.start();
+        window.talk = (on) => (gain.gain.value = on ? 0.5 : 0.01);
+        return out.stream;
+      };
+      window.sounds = []; // what the page plays: { level, from, until, stopped }
+      const { start, stop } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (from) {
+        this.sound = { level: Math.round(this.buffer.getChannelData(0)[0] * 32768), from, until: from + this.buffer.duration };
+        window.sounds.push(this.sound);
+        return start.call(this, from);
+      };
+      AudioBufferSourceNode.prototype.stop = function () {
+        this.sound.stopped = true;
+        return stop.call(this);
+      };
     };
-    const app = await open(t, { init, touch: true });
+    const app = await open(t, { init, touch: true, check: ({ heard, live }) => ({ source: heard, translation: live }) });
     const { page } = app;
-    // The simulated microphone beeps, which can be taken for a person. Then the man's or woman's voice would speak.
+    // The tone could be taken for a person. Then the man's or woman's voice would speak in one direction.
     await page.route("**/voiceprint.onnx", (route) => route.abort());
-    const data = Buffer.from(Int16Array.from({ length: 24000 * 20 }, (_, i) => Math.sin(i / 20) * 9000).buffer).toString("base64");
-    /** Each connection translates a line and says it. Returns what the page did with sounds since the last time. */
-    const talk = async (...lines) => {
-      for (const [target, lang, source, translation] of lines) {
-        app.hear(target, lang, source, translation);
-        app.sockets.findLast((item) => item.target === target).socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
-      }
-      await page.waitForTimeout(300);
-      return page.evaluate(() => window.sounds.splice(0));
+    const sounds = () => page.evaluate(() => window.sounds);
+    const played = (count) => page.waitForFunction((want) => window.sounds.length === want, count);
+    /** One connection says something, as sound of one level. */
+    const voice = (target, level, seconds) => {
+      const data = Buffer.from(new Int16Array(24000 * seconds).fill(level).buffer).toString("base64");
+      app.sockets.findLast((item) => item.target === target).socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
     };
-    const toEnglish = ["en", "ja", "おはよう。", "Good morning."];
-    const toJapanese = ["ja", "en", "Good morning.", "おはよう。"];
     await app.start();
     await page.click("#voice");
-    assert.deepEqual(await talk(toEnglish), ["start"]);
+    await page.click("#twoWay");
+    await app.status("Listening…");
+    assert.equal(await page.textContent("#voice"), "Voice on");
 
-    for (const [view, on] of [["#twoWay", "two-way"], ["#face", "face to face"]]) {
-      await page.click(view);
-      await app.status("Listening…");
-      assert.deepEqual(await page.evaluate(() => window.sounds.splice(0)), ["stop"], `what is being said stops at once: ${on}`);
-      await page.waitForTimeout(300);
-      assert.deepEqual(await talk(toEnglish, toJapanese), [], on);
-      if (view === "#twoWay") {
-        assert.ok(await page.isDisabled("#voice"));
-        assert.equal(await page.textContent("#voice"), "Voice off");
-      }
-      await page.click(view);
-      await app.status("Listening for Japanese");
-      assert.equal(await page.textContent("#voice"), "Voice on");
-      assert.deepEqual(await talk(toJapanese), [], "the last words of the other direction are not spoken");
-      assert.deepEqual(await talk(toEnglish), ["start"]);
+    // Two people, and both translations arrive mixed.
+    await page.evaluate(() => window.talk(true));
+    app.hear("en", "ja", "図面はできましたか？", "Is the drawing ready?");
+    app.hear("ja", "en", "Yes, it is ready.", "はい、できました。");
+    for (let i = 0; i < 2; i++) {
+      voice("en", 5000, 1);
+      voice("ja", 7000, 1);
     }
+    await page.waitForTimeout(2500); // the lines are finished by now
+    assert.deepEqual(await sounds(), [], "somebody is still talking");
+    await page.evaluate(() => window.talk(false));
+    await played(4);
+    const all = await sounds();
+    assert.deepEqual(all.map(({ level }) => level), [5000, 5000, 7000, 7000], "never mixed");
+    all.slice(1).forEach(({ from }, i) => assert.ok(from >= all[i].until - 0.001, "never at the same time"));
+    const before = app.loud();
+    await page.waitForTimeout(1000);
+    assert.equal(app.loud(), before, "the microphone is left out");
+    await page.waitForFunction(() => document.getElementById("level").value > 0);
+    await page.waitForTimeout(300);
+    assert.ok(app.loud() > before, "and listens again afterwards");
+
+    // The same in the face-to-face view. Leaving it stops the voice at once.
+    await page.click("#twoWay");
+    await page.click("#face");
+    await app.status("Listening…");
+    assert.ok(await page.isVisible("#voice"));
+    app.hear("ja", "en", "See you tomorrow.", "また明日。");
+    voice("ja", 7000, 20);
+    await played(5);
+    await page.click("#face");
+    assert.ok((await sounds())[4].stopped);
+    await page.waitForFunction(() => document.getElementById("level").value > 0);
+    voice("ja", 7000, 1);
+    await page.waitForTimeout(300);
+    assert.equal((await sounds()).length, 5, "the other direction is over");
+    voice("en", 5000, 1);
+    await played(6); // at once, as always in one direction
+
+    await page.click("#twoWay");
+    await app.status("Listening…");
+    await page.click("#start");
+    voice("en", 5000, 1); // the last words after Stop
+    await page.waitForTimeout(500);
+    assert.equal((await sounds()).length, 6);
     assert.deepEqual(app.errors, []);
   });
 
@@ -569,7 +614,7 @@ describe("page", { concurrency: 4 }, () => {
     const { length } = app.passes;
     await page.click("#twoWay");
     await page.waitForTimeout(500);
-    assert.deepEqual(app.passes.slice(length), ["ja"], "Two-way opens no voices, and keeps the connection it had");
+    assert.deepEqual(app.passes.slice(length), ["ja"], "Two-way keeps today's voice, and the connection it had");
     assert.deepEqual(app.errors, []);
   });
 
@@ -1122,7 +1167,7 @@ describe("page", { concurrency: 4 }, () => {
       await page.click("#face");
       await app.status("Listening…");
       assert.deepEqual(app.passes.slice(3), ["ja"], "listens for both languages");
-      assert.equal(await page.isVisible("#voice"), false);
+      assert.equal(await page.textContent("#voice"), "Voice on");
       assert.equal(await page.locator(".row").count(), 0, "the other person does not see earlier lines");
       assert.ok(await page.isVisible("#farHint"));
       assert.equal(await page.getAttribute("#farHint", "lang"), "ja");
@@ -1149,11 +1194,11 @@ describe("page", { concurrency: 4 }, () => {
             equal: Math.abs(far.height - near.height) < 1 && near.height > innerHeight * 0.42,
             turned: getComputedStyle(document.getElementById("far")).rotate,
             size: ["#far", "#log"].map((half) => parseFloat(getComputedStyle(document.querySelector(`${half} .row:not(.own) .translation`)).fontSize)),
-            covered: ["face", "start"].filter((id) => {
+            covered: ["face", "voice", "start"].filter((id) => {
               const { x, y, width, height } = document.getElementById(id).getBoundingClientRect();
               return height < 44 || document.elementFromPoint(x + width / 2, y + height / 2)?.id !== id;
             }),
-            cut: ["face", "start"].filter((id) => document.getElementById(id).scrollWidth > document.getElementById(id).clientWidth),
+            cut: ["face", "voice", "start"].filter((id) => document.getElementById(id).scrollWidth > document.getElementById(id).clientWidth),
             wide: document.documentElement.scrollWidth > innerWidth,
           };
         });

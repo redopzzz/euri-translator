@@ -19,6 +19,8 @@ const NOISE_CHUNKS = 300; // judge the noise by the last 30 s, once there are at
 // The loudest moments are this many times stronger than the pauses, or less: speech is about 6 dB above the noise.
 // On recordings with added machine noise this was right in 96% of cases, and wrong in 1% without noise.
 const LOUD_PLACE = 4;
+const NOW_CHUNKS = 10; // the last second tells whether somebody is talking
+const HISS = 30; // of 32768: a microphone is never quieter than this next to people
 
 export class SignInError extends Error {}
 
@@ -71,6 +73,13 @@ export class Recording {
     if (levels.length < NOISE_CHUNKS / 3) return false;
     const [pauses, speech] = [0.05, 0.9].map((part) => levels[Math.floor(levels.length * part)]);
     return pauses > 0 && speech / pauses < LOUD_PLACE;
+  }
+
+  /** Whether somebody seems to talk right now. Next to machines this is always false. */
+  isSpeaking() {
+    const levels = this.chunks.slice(-NOISE_CHUNKS).map(({ bytes }) => loudness(bytes));
+    const pauses = Math.max(HISS, [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.05)] ?? 0);
+    return Math.max(...levels.slice(-NOW_CHUNKS)) > pauses * LOUD_PLACE;
   }
 
   /** Returns the sound between two times as a base64 WAV file. */

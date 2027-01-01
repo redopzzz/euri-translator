@@ -92,3 +92,17 @@ test("sends the last 4 lines as context and up to 16 older ones apart", async ()
   assert.match(context, /^line 21\. => x\n/);
   assert.match(earlier, /^line 5\..*line 20\. => x$/s);
 });
+
+test("notices whether somebody is talking right now, and not because of steady noise", () => {
+  /** Ten seconds at one level, then one second at another. */
+  const isSpeaking = (before, now) => {
+    const recording = new Recording();
+    for (let i = 0; i < 110; i++) recording.add(new Uint8Array(new Int16Array(1600).fill(i < 100 ? before : now).buffer));
+    return recording.isSpeaking();
+  };
+  assert.equal(new Recording().isSpeaking(), false);
+  assert.equal(isSpeaking(50, 2000), true);
+  assert.equal(isSpeaking(50, 60), false);
+  assert.equal(isSpeaking(0, 20), false, "hiss");
+  assert.equal(isSpeaking(3000, 4000), false, "machines");
+});
