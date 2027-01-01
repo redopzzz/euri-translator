@@ -1140,6 +1140,7 @@ describe("page", { concurrency: 4 }, () => {
     });
     const { page } = app;
     assert.match(await chosen(page), /Bisaya.*English/);
+    assert.deepEqual([await page.textContent("#voice"), await page.isDisabled("#voice")], ["No voice", true]);
     await app.start();
     const say = (field, text, languageCode) => app.sockets.at(-1).socket.send(JSON.stringify({ serverContent: { [field]: { text, languageCode } } }));
     say("interimInputTranscription", "Wala pa", "ceb");
@@ -1155,6 +1156,8 @@ describe("page", { concurrency: 4 }, () => {
     await page.click("#report");
     await app.status("Report copied");
     assert.match(await page.evaluate(() => window.copied), /1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*2\. en to ceb/);
+    await page.selectOption("#direction", "ja-en");
+    assert.deepEqual([await page.textContent("#voice"), await page.isDisabled("#voice")], ["Voice off", false]);
     assert.deepEqual(app.errors, []);
   });
 
