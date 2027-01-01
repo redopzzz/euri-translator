@@ -517,11 +517,13 @@ describe("page", { concurrency: 4 }, () => {
     await page.click("#face");
     await app.status("Listening…");
     assert.ok(await page.isVisible("#voice"));
+    app.hear("en", "ja", "また明日。", "See you tomorrow.");
+    voice("en", 5000, 1); // the owner of the phone reads it
     app.hear("ja", "en", "See you tomorrow.", "また明日。");
     voice("ja", 7000, 20);
     await played(5);
     await page.click("#face");
-    assert.ok((await sounds())[4].stopped);
+    assert.deepEqual([(await sounds())[4].level, (await sounds())[4].stopped], [7000, true]);
     await page.waitForFunction(() => document.getElementById("level").value > 0);
     voice("ja", 7000, 1);
     await page.waitForTimeout(300);

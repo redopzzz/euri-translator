@@ -517,6 +517,7 @@ const isQuiet = (samples) => !samples.some((sample) => Math.abs(sample) > QUIET)
 function say(session, samples) {
   if (!voiceOn || !twoWay) return play(samples);
   if (!running) return; // the last words after Stop
+  if (face && session.direction.to !== face.far) return; // the owner of the phone can read it
   let turn = turns.find((item) => item.session === session);
   if (!turn) {
     if (isQuiet(samples)) return; // Google also sends the silence between two sentences
