@@ -2,7 +2,6 @@ import { SERVICE_URL } from "./config.js";
 import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
-import { QUIET } from "./voices/follow.js";
 import { Spoken, canSpeak, toSamples } from "./voices/spoken.js";
 import { Voices } from "./voices/voices.js";
 
@@ -16,12 +15,10 @@ let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
 let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
-let muteUntil = 0; // in the face-to-face view, the microphone is left out while the voice speaks
-let voiceOn = false;
+let voiceOn = false; // the choice for one direction, see speaks
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
-let face = null; // while the face-to-face view is on: { near, far, twoWay, voiceOn }, see setFace
-let faceVoice = false; // the voice in the face-to-face view has its own setting
+let face = null; // while the face-to-face view is on: { near, far, twoWay }, see setFace
 
 /* ---------- Sign-in ---------- */
 
@@ -97,6 +94,7 @@ function showDirections() {
   });
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
+  showVoice();
 }
 
 function fillDirections() {
@@ -169,7 +167,6 @@ async function start() {
         row.loud = run.loud = recording.isLoudPlace();
         if (running === run) setStatus(listening());
         if (voices) showSpeakers();
-        sayHeld();
         finishRow(row, checker);
       },
       ready: run.ready,
@@ -185,12 +182,15 @@ async function start() {
         if (kept) return kept;
         const voice = (data) => {
           const samples = toSamples(data);
-          if (!session.spoken?.replaces(samples)) say(samples);
+          if (!session.spoken?.replaces(samples)) play(samples);
         };
         const session = new Session(service, direction, { ...on, voice });
         return session;
       });
-      stopSessions(before.filter((session) => !run.sessions.includes(session)));
+      const ended = before.filter((session) => !run.sessions.includes(session));
+      // The last words of Two-way still arrive, but are not spoken.
+      if (before.length > 1) for (const session of ended) session.on.voice = () => {};
+      stopSessions(ended);
       connectVoices(run);
       run.ready();
     };
@@ -200,7 +200,6 @@ async function start() {
     run.hear = ({ data }) => {
       const bytes = new Uint8Array(data);
       run.sound(new Int16Array(data));
-      if (audio?.currentTime < muteUntil) new Int16Array(data).fill(0);
       recording.add(bytes);
       voices?.add(data, Date.now(), run.sessions.some(({ spoken }) => spoken));
       const chunk = toBase64(bytes);
@@ -233,7 +232,6 @@ function release(run) {
   if (run.mic) run.mic.port.onmessage = null;
   closeStream(run.stream);
   stopSessions(run.sessions);
-  held = [];
   run.lock?.release();
 }
 
@@ -415,7 +413,7 @@ function openAudio() {
   context.onstatechange = () => running && audio === context && context.state !== "running" && context.resume();
   // Closing the sound while this loads also makes it fail, which does not matter then.
   audio.micReady = audio.audioWorklet.addModule("mic-worklet.js").catch((error) => error);
-  playUntil = muteUntil = 0;
+  playUntil = 0;
   playing.clear();
 }
 
@@ -468,7 +466,6 @@ async function showMics() {
   $("mic").value = saved ? (found?.deviceId ?? saved.id) : "";
   const inUse = running?.stream && micName(micTrack(running.stream).label);
   $("micNow").textContent = inUse ? `Listening now with: ${inUse}` : mics.length ? "" : "Press Start once to see your microphones here.";
-  $("micEcho").hidden = !(twoWay && voiceOn);
 }
 
 $("micButton").addEventListener("click", () => {
@@ -498,43 +495,18 @@ navigator.mediaDevices?.addEventListener("devicechange", async () => {
 
 /* ---------- Sound ---------- */
 
-const ECHO_S = 0.5; // how long the room and the phone may still carry the voice after it ends
-const isQuiet = (samples) => !samples.some((sample) => Math.abs(sample) > QUIET);
 const playing = new Set(); // sounds that are heard now or wait for their turn
-let held = []; // what the voice says next in the face-to-face view
-
-/**
- * Between two people the phone plays the voice aloud, and would hear and translate itself. So there
- * the voice waits until a sentence is over, and the microphone is left out while it speaks.
- */
-function say(samples) {
-  if (!face) return play(samples);
-  if (!voiceOn || (!held.length && isQuiet(samples))) return;
-  held.push(samples);
-  sayHeld();
-}
-
-function sayHeld() {
-  if (!held.length || running?.sessions.some(({ transcript }) => transcript.row && transcript.active)) return;
-  for (const samples of held.splice(0)) {
-    play(samples);
-    if (!isQuiet(samples)) muteUntil = playUntil + ECHO_S;
-  }
-}
 
 /** Stops what is being said, and what was still to come. */
 function hush() {
-  held = [];
-  if (!playing.size) return;
   for (const node of playing) node.stop();
   playing.clear();
   playUntil = 0;
-  muteUntil = Math.min(muteUntil, audio ? audio.currentTime + ECHO_S : 0);
 }
 
 // Plays the translated voice: 24 kHz, 16-bit, mono.
 function play(samples) {
-  if (!voiceOn || !audio) return;
+  if (!speaks() || !audio) return;
   const buffer = audio.createBuffer(1, samples.length, 24000);
   buffer.copyToChannel(Float32Array.from(samples, (value) => value / 32768), 0);
   const node = audio.createBufferSource();
@@ -554,8 +526,7 @@ function play(samples) {
 function connectVoices(run) {
   for (const session of run.sessions) {
     session.spoken?.stop();
-    // Two-way would need four more, and Google then refuses some for a while.
-    const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
+    const wanted = speaks() && voices?.worker && canSpeak(session.direction);
     session.spoken = wanted ? new Spoken(run.service, session.direction, play) : null;
   }
 }
@@ -791,14 +762,19 @@ $("twoWay").addEventListener("click", () => {
 });
 $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
-  setVoice(!voiceOn);
+  voiceOn = !voiceOn;
+  showVoice();
   if (running?.connect) connectVoices(running);
 });
-function setVoice(on) {
-  voiceOn = on;
-  if (!on) hush();
-  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn);
+
+/** With Two-way on, the voice would talk over people, and the microphone would hear it. */
+const speaks = () => voiceOn && !twoWay;
+
+function showVoice() {
+  if (!speaks()) hush();
+  $("voice").disabled = twoWay;
+  $("voice").textContent = speaks() ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", speaks());
 }
 
 /* ---------- Face to face ---------- */
@@ -806,20 +782,16 @@ function setVoice(on) {
 /**
  * For a phone that lies between two people. Each half shows the whole talk in its reader's language,
  * and the far half is upside down. Who sits where depends on the pair of languages, not on the arrow.
- * Two-way is on meanwhile, and the voice has its own setting, off at first. Afterwards both are as
- * before. None of this is saved.
+ * Two-way is on meanwhile, so there is no voice. Afterwards both are as before. None of this is saved.
  */
 function setFace(on) {
   if (on === Boolean(face)) return;
   const wasTwoWay = twoWay;
-  const before = running?.sessions ?? [];
-  hush();
   if (on) {
-    for (const { transcript } of before) transcript.close(); // what is said from now on is a new line
+    for (const { transcript } of running?.sessions ?? []) transcript.close(); // what is said from now on is a new line
     const [far, near] = $("direction").value.split("-");
-    face = { near, far, twoWay, voiceOn };
+    face = { near, far, twoWay };
     twoWay = true;
-    setVoice(faceVoice);
     for (const [id, language] of [["nearHint", near], ["farHint", far]]) {
       $(id).textContent = LANGUAGES[language].face.hint;
       $(id).lang = language;
@@ -829,9 +801,7 @@ function setFace(on) {
     $("rows").replaceChildren(...shared.map((row) => row.element));
     $("farRows").replaceChildren(...shared.map((row) => row.far));
   } else {
-    faceVoice = voiceOn;
     twoWay = face.twoWay;
-    setVoice(face.voiceOn);
     face = null;
     $("rows").replaceChildren(...rows.map((row) => row.element));
     $("farRows").replaceChildren();
@@ -844,8 +814,6 @@ function setFace(on) {
   for (const log of [$("log"), $("far")]) log.scrollTop = log.scrollHeight;
   showDirections();
   if (twoWay !== wasTwoWay) connectAgain();
-  // A connection that ended may still deliver its last words, but the voice here is a different matter.
-  for (const session of before) if (!running?.sessions.includes(session)) session.on.voice = () => {};
 }
 $("face").addEventListener("click", () => setFace(!face));
 
