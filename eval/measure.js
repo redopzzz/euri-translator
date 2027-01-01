@@ -28,6 +28,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
   const watched = {
     pass: (direction) => service.pass(direction),
     check: (request) => {
+      if (request.quick) return service.check(request);
       const answer = trial?.check(request).catch((error) => problems.push(`trial: ${error.message}`) && null);
       trials.push(answer);
       return service.check(request).then(
@@ -81,7 +82,7 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
     }
     const chunk = speaking ? pcm.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES) : silence;
     recording.add(chunk);
-    session.send(toBase64(chunk));
+    session.send(toBase64(chunk), recording);
     await sleep(started + (i + 1) * 100 - Date.now());
   }
   session.stop();

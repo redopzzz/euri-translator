@@ -11,7 +11,8 @@ const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
-const MENU = new URLSearchParams(location.search).has("trial") ? [...PAIRS, ...TRIAL_PAIRS] : PAIRS;
+const TRIAL = new URLSearchParams(location.search).has("trial");
+const MENU = TRIAL ? [...PAIRS, ...TRIAL_PAIRS] : PAIRS;
 
 let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
@@ -161,6 +162,7 @@ async function start() {
     };
     const service = new Service(SERVICE_URL, localStorage.getItem(CODE_KEY));
     service.names = savedNames();
+    service.trial = TRIAL;
     run.service = service;
     const recording = (run.recording = new Recording());
     const checker = new Checker(service, recording);
@@ -212,7 +214,7 @@ async function start() {
       voices?.add(data, Date.now(), run.sessions.some(({ spoken }) => spoken));
       const chunk = toBase64(bytes);
       for (const session of run.sessions) {
-        session.send(chunk);
+        session.send(chunk, muted ? null : recording);
         session.spoken?.send(chunk);
       }
     };
@@ -782,6 +784,26 @@ async function finishRow(row, checker) {
     if (row.source) showDoubt(row);
   });
 }
+
+/* ---------- Trial ---------- */
+
+/** What was heard and how long it took, for finding mistakes. Nothing is sent: the person copies it. */
+function report() {
+  const after = ({ times }, name) => (times.spoken && times[name] ? `${((times[name] - times.spoken) / 1000).toFixed(1)} s` : "-");
+  return rows.filter(({ times }) => times).map((row, i) => [
+    `${i + 1}. ${row.from} to ${row.target}${row.checked ? "" : ", not checked"}`,
+    `  live words   ${row.live} (${after(row, "words")})`,
+    `  first        ${row.first ?? row.translation} (${after(row, "first")})`,
+    `  recognizer   ${row.recognized ?? "-"}`,
+    `  final words  ${row.source}`,
+    `  final        ${row.checked ? row.translation : "-"} (${after(row, "checked")})`,
+  ].join("\n")).join("\n");
+}
+$("report").hidden = !TRIAL;
+$("report").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(report() || "No Bisaya lines yet.");
+  setStatus("Report copied.");
+});
 
 /* ---------- Names ---------- */
 

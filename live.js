@@ -1,6 +1,7 @@
 // Talks to the sign-in service and to the live translation model.
 // Used by the page (app.js) and by the accuracy test (eval/run.js).
 
+import { isOnlyWritten } from "./languages.js";
 import { Transcript } from "./transcript.js";
 
 const SOCKET_URL =
@@ -20,6 +21,7 @@ const NOISE_CHUNKS = 300; // judge the noise by the last 30 s, once there are at
 // On recordings with added machine noise this was right in 96% of cases, and wrong in 1% without noise.
 const LOUD_PLACE = 4;
 const NOW_CHUNKS = 10; // the last second tells whether somebody is talking
+const PAUSE_CHUNKS = 8; // quiet for this long: the speech recognizer may finish the sentence
 const HISS = 30; // of 32768: a microphone is never quieter than this next to people
 
 export class SignInError extends Error {}
@@ -140,17 +142,40 @@ export class Session {
     this.service = service;
     this.direction = direction; // { from, to, voice }, such as { from: "ja", to: "en" }
     this.on = on;
+    this.onlyWritten = isOnlyWritten([direction.from, direction.to]);
     this.transcript = new Transcript(direction.from, direction.to, on.row, on.close);
     this.#connect();
   }
 
-  send(chunk) {
+  /** `recording` already holds the chunk. It tells when somebody stops talking. */
+  send(chunk, recording) {
+    if (this.onlyWritten && recording) this.#watchPause(recording);
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify({ realtimeInput: { audio: { data: chunk, mimeType: `audio/pcm;rate=${RATE}` } } }));
     } else {
       this.waiting.push(chunk);
       if (this.waiting.length > MAX_WAITING) this.waiting.shift();
     }
+  }
+
+  #spokenAt; // when somebody was last heard, until the recognizer was told about the pause
+
+  /** Google waits long before it calls a sentence finished. Next to machines nothing is noticed, and it waits as usual. */
+  #watchPause(recording) {
+    if (recording.isSpeaking(1)) this.transcript.spokenAt = this.#spokenAt = Date.now();
+    if (!this.#spokenAt || recording.isSpeaking(PAUSE_CHUNKS) || this.socket?.readyState !== WebSocket.OPEN) return;
+    this.#spokenAt = undefined;
+    this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+  }
+
+  /** A first translation from the words alone, in about a second. The second check replaces it. */
+  async #translateFirst(row) {
+    const { from, target, source } = row;
+    const answer = await this.service.check({ from, target, heard: source, audio: "", context: "", quick: true }).catch(() => null);
+    if (!answer?.translation || row.checked || row.source !== source) return;
+    row.translation = answer.translation;
+    row.times.first = Date.now();
+    this.on.row(row);
   }
 
   /** Its last words may still arrive, unless `atOnce`. */
@@ -213,6 +238,12 @@ export class Session {
     if (interim?.text) this.transcript.addInterim(interim.text, interim.languageCode);
     if (heard?.text) {
       this.transcript.addSource(heard.text, heard.languageCode);
+      const { row } = this.transcript;
+      if (this.onlyWritten && row?.source) {
+        row.times = { spoken: this.transcript.spokenAt, words: Date.now() };
+        row.live = row.source;
+        this.#translateFirst(row);
+      }
       this.on.heard?.(this.transcript.heard, this.transcript.foreign);
     }
     if (translated?.text) this.transcript.addTranslation(translated.text);
@@ -261,7 +292,7 @@ export class Checker {
     const remember = () => (this.history = [...this.history, row].slice(-CONTEXT_ROWS - EARLIER_ROWS));
     if (!row.foreign) remember();
     try {
-      const { source, translation } = await this.service.check({
+      const { source, translation, recognized } = await this.service.check({
         from: row.from,
         target: row.target,
         audio: this.recording.clip(row.startedAt, this.#end(row)),
@@ -272,6 +303,10 @@ export class Checker {
         earlier,
       });
       if (!source || !translation) return false;
+      if (row.times) {
+        Object.assign(row, { first: row.translation, recognized });
+        row.times.checked = Date.now();
+      }
       Object.assign(row, { source, translation, checked: true });
       if (row.foreign) remember();
       return true;
