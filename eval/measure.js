@@ -102,9 +102,12 @@ export async function measure(service, trial, { name, lang, to = lang === "ja" ?
     // Where the trial version failed, the live text would stay on screen.
     ...(trial && { trial: texts(finished.map((row, i) => (tried[i]?.translation ? tried[i] : live.get(row)))) }),
     problems,
-    sounds: tried.flatMap((answer) => (answer?.sounds ? `${answer.sounds} | ${answer.verb ?? ""}` : [])), // what the trial version heard, before choosing words
+    sounds: tried.flatMap((answer) => (answer?.sounds ? `${answer.sounds} | ${answer.verb || answer.recognized || ""}` : [])), // what the trial version heard, before choosing words
     models: trial ? [...models, ...tried.map((answer) => `trial ${answer?.model ?? "failed"}`)] : models,
     facts: must.length,
+    foreign: before.filter((row) => row.foreign).length, // lines heard in a language that was not chosen
+    hidden: [...rows].filter((row) => row.foreign && !row.checked).length, // and shown as "Not sure", without text
+    lines: rows.size,
     allChecked: checked.length > 0 && checked.every(Boolean),
     firstWordsSeconds: firstWords ? Math.max(0, firstWords - speechStart) / 1000 : null,
     finalSeconds: lastChange ? Math.max(0, lastChange - spokenUntil) / 1000 : null,
@@ -148,12 +151,13 @@ export function summary(results) {
 
 /** One clip in full: what was said, what the app showed, and any errors. */
 export function details(result) {
-  const { name, said, meaning, live, checked, trial, sounds, models, problems, firstWordsSeconds, finalSeconds } = result;
+  const { name, said, meaning, live, checked, trial, sounds, foreign, hidden, lines, models, problems, firstWordsSeconds, finalSeconds } = result;
   const wrong = ({ missing }) => missing.map((fact) => `  WRONG    ${fact}`);
   return [
     name,
     `  said     ${said || "(nobody speaks)"}`,
     `  heard    ${checked.source}`,
+    ...(foreign ? [`  first    ${live.source}`, `  other    ${foreign} of ${lines} lines heard in another language, ${hidden} shown without text`] : []),
     ...(trial ? [`  trial    ${trial.source}`] : []),
     `  correct  ${meaning}`,
     `  live     ${live.translation}`,

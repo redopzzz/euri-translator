@@ -175,7 +175,7 @@ async function start() {
         finishRow(row, checker);
       },
       ready: run.ready,
-      heard: (language) => running === run && setStatus(listening(language)),
+      heard: (language, foreign) => running === run && setStatus(listening(language, foreign)),
       reconnecting: () => running === run && setStatus("Reconnecting…"),
       fail: onFail,
     };
@@ -284,9 +284,10 @@ function watchSound(run) {
   };
 }
 
-/** The status line while listening. `heard` is the language of the latest speech. */
-function listening(heard) {
+/** The status line while listening. `heard` is the language of the latest speech, `foreign` when it is none of the pair. */
+function listening(heard, foreign) {
   const [{ from, to }, other] = directions();
+  if (foreign) return `That did not sound like ${LANGUAGES[from].name} or ${LANGUAGES[to].name}. Please say it again.`;
   if (!other && heard === to) return `Hearing ${LANGUAGES[to].name}. Change the direction below to translate it.`;
   if (running?.micProblem) return running.micProblem;
   if (running?.loud) return "It is loud here. Hold the microphone close to the person who speaks.";
@@ -653,8 +654,10 @@ function renderRow(row) {
       }
     }
     for (const { children } of elementsOf(row)) {
-      fillLine(children[0], row.source);
-      fillLine(children[1], row.translation || (row.done ? "" : "…"));
+      // Text in a language nobody chose is nonsense, and so is its translation.
+      const nonsense = row.foreign && !row.checked;
+      fillLine(children[0], nonsense ? "" : row.source);
+      fillLine(children[1], nonsense ? "…" : row.translation || (row.done ? "" : "…"));
     }
   });
 }
@@ -675,7 +678,7 @@ function fillLine(line, text) {
 
 /** Says under a finished line when it may be wrong, and offers to ask the speaker again. */
 function showDoubt(row) {
-  const unsure = /\[\[.+?\]\]/s.test(row.source + row.translation);
+  const unsure = row.foreign || /\[\[.+?\]\]/s.test(row.source + row.translation);
   if (!unsure && !row.loud && row.checked) return;
   row.doubt = unsure ? "unsure" : row.checked ? "loud" : "unchecked";
   for (const element of elementsOf(row)) {

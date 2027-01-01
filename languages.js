@@ -4,7 +4,7 @@
 // To add a pair: add its languages here, then its line to PAIRS. The menu, the live text and the
 // passes follow from that. How people really talk in a new language belongs in worker/, as in tagalog.js.
 
-import { languageOfWords } from "./common-words.js";
+import { languageOfWords, shareOfWords } from "./common-words.js";
 
 const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 const LATIN = /\p{Script=Latin}/u;
@@ -24,6 +24,9 @@ export const LANGUAGES = {
     face: { hint: "Magsalita lang po. Dito lalabas ang salin.", unsure: "Hindi sigurado", loud: "Maingay dito, baka mali", unchecked: "Hindi pa nasusuri", repeat: "Ipaulit" } },
   id: { name: "Indonesian", script: LATIN, short: 40, long: 130, pace: 65, again: "Maaf, bisa tolong diulang sekali lagi?",
     face: { hint: "Silakan bicara. Terjemahannya muncul di sini.", unsure: "Kurang yakin", loud: "Berisik di sini, mungkin salah", unchecked: "Belum diperiksa", repeat: "Minta ulangi" } },
+  // Google's live model does not know Bisaya (Cebuano). Its speech recognizer does, under this code.
+  ceb: { name: "Bisaya", script: LATIN, short: 40, long: 130, pace: 65, again: "Palihug usba og sulti?",
+    face: { hint: "Sulti lang. Dinhi mugawas ang hubad.", unsure: "Dili sigurado", loud: "Saba dinhi, basin sayop", unchecked: "Wala pa masusi", repeat: "Ipausab" } },
 };
 
 // In the face-to-face view, the half at the bottom of the phone is always in the second language of a pair.
@@ -33,8 +36,11 @@ export const PAIRS = [
   ["id", "en"],
 ];
 
+// Pairs that only the tests in eval/ use. Move one to PAIRS to put it in the menu.
+export const TRIAL_PAIRS = [["ceb", "en"]];
+
 /** The pair these two languages belong to, in either order, or undefined. */
-export const findPair = (from, to) => PAIRS.find((pair) => from !== to && pair.includes(from) && pair.includes(to));
+export const findPair = (from, to) => [...PAIRS, ...TRIAL_PAIRS].find((pair) => from !== to && pair.includes(from) && pair.includes(to));
 
 /** True when letters cannot tell the pair's languages apart. Then whole sentences are needed, not single words. */
 export const sharesLetters = ([a, b]) => LANGUAGES[a].script === LANGUAGES[b].script;
@@ -51,7 +57,31 @@ export function detectLanguage(text, code = "", pair = PAIRS[0]) {
   if (spoken) return spoken;
   const named = pair.find((language) => code.split("-")[0] === language);
   if (named) return named;
+  // The live model takes Bisaya for whatever it knows that sounds alike.
+  if (pair.includes("ceb") && code) return "ceb";
   // Without a usable code, letters decide, unless both languages are written with the same ones.
   const possible = pair.filter((language) => LANGUAGES[language].script.test(text));
   return possible.length === 1 ? possible[0] : null;
+}
+
+// Letters that only Vietnamese has. No language of the app uses them.
+const VIETNAMESE = /[ăđơư\u1EA0-\u1EF9]/i;
+const MIN_WORDS = 3; // fewer say too little about the language
+const MIN_SHARE = 0.15; // English sentences have far more everyday words than this
+
+/**
+ * True when `text` is clearly in none of the languages of `pair`. The live model writes speech it does not
+ * know, or hears badly, in another language, and then translates that.
+ */
+export function isForeign(text, code = "", pair = PAIRS[0]) {
+  const words = text.match(/\p{L}[\p{L}\p{M}'’-]*/gu) ?? [];
+  const other = (word) => VIETNAMESE.test(word) || !pair.some((language) => LANGUAGES[language].script.test(word) || LATIN.test(word));
+  // One foreign name in a sentence is fine.
+  const strange = words.filter(other).length;
+  if (strange && strange * 3 >= words.length) return true;
+  // Without such letters, both the code and the words must say so: the code alone is wrong too often.
+  // Tagalog and Bisaya are often written down as nonsense, which the second check repairs.
+  if (!code || pair.includes(code.split("-")[0]) || pair.includes("fil") || pair.includes("ceb")) return false;
+  if (pair.includes("ja") && JAPANESE.test(text)) return false;
+  return words.length >= MIN_WORDS && shareOfWords(text, pair) < MIN_SHARE;
 }
