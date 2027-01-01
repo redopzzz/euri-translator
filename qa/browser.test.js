@@ -1077,6 +1077,59 @@ describe("page", { concurrency: 4 }, () => {
     assert.match((await app.rows())[0], /Morning\./);
   });
 
+  test("shows speech in a language nobody chose as not sure, never as text, and recovers what was English", async (t) => {
+    const asked = [];
+    let result = { source: "", translation: "" };
+    const app = await open(t, { check: (body) => (asked.push(body), result) });
+    const { page } = app;
+    await page.click("#swap");
+    await app.start();
+    app.hear("ja", "vi", "Tôi không đói, cảm ơn anh.", "お腹は空いていません。");
+    await app.status("did not sound like English or Japanese");
+    await page.getByText("Not sure").waitFor();
+    assert.match(await page.locator(".row").innerText(), /^…\s+Not sure\s+Say it again$/);
+    assert.deepEqual([asked[0].foreign, asked[0].live], [true, ""]);
+
+    result = { source: "I can't go.", translation: "行けません。" };
+    app.hear("ja", "vi", "Ai cần gâu, đi.", "誰が必要ですか。");
+    await page.getByText("行けません。").waitFor();
+    assert.equal(asked[1].context, "", "the nonsense is not used for later lines");
+    assert.equal(await page.getByText("Not sure").count(), 2);
+
+    app.hear("ja", "en", "I will come tomorrow.", "明日来ます。");
+    await waitForRows(page, 3);
+    assert.match((await app.rows())[2], /I will come tomorrow\./);
+    assert.deepEqual(app.errors, []);
+  });
+
+  test("the Bisaya test records a sentence, shows both answers and copies the marks", async (t) => {
+    const asked = [];
+    const app = await open(t, {
+      path: "eval/bisaya.html",
+      check: (body) => (asked.push(body), { source: "Wala pa ko gigutom.", translation: body.trial ? "Not hungry yet." : "I am hungry." }),
+      init: () => (navigator.clipboard.writeText = async (text) => (window.copied = text)),
+    });
+    const { page } = app;
+    const say = async (name) => {
+      await page.getByRole("button", { name }).first().click();
+      await page.getByRole("button", { name: "Stop", exact: true }).click({ delay: 700 });
+    };
+    await say("Say it in Bisaya");
+    await page.locator(".answer").getByText("Not hungry yet.").waitFor();
+    assert.deepEqual(asked.map(({ from, target, trial }) => [from, target, trial]).sort(), [["ceb", "en", false], ["ceb", "en", true]]);
+    assert.ok(asked[0].audio.length > 2000);
+    await page.locator(".answer").nth(0).getByText("Wrong").click();
+    await page.locator(".answer").nth(1).getByText("Right").click();
+    await say("Say it in English");
+    await page.locator(".answer").nth(2).waitFor();
+    assert.deepEqual([asked[2].from, asked[2].target], ["en", "ceb"]);
+    await page.click("#copy");
+    await page.getByText("Copied.").waitFor();
+    assert.match(await page.evaluate(() => window.copied), /1 Bisaya A: Wrong[^]*I am hungry\.[^]*1 Bisaya B: Right[^]*1 English: not marked/);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    assert.deepEqual(app.errors, []);
+  });
+
   test("does not mark a checked line, and asks an English speaker in English", async (t) => {
     let guess = false;
     const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: guess ? `[[${live}]]` : live }) });

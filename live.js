@@ -135,7 +135,7 @@ export class Session {
   connecting = false;
   stopped = false;
 
-  /** `on` has: row, close, voice, ready, reconnecting, fail, and optionally heard(language). */
+  /** `on` has: row, close, voice, ready, reconnecting, fail, and optionally heard(language, foreign). */
   constructor(service, direction, on) {
     this.service = service;
     this.direction = direction; // { from, to, voice }, such as { from: "ja", to: "en" }
@@ -212,11 +212,11 @@ export class Session {
     const { inputTranscription: heard, outputTranscription: translated } = content;
     if (heard?.text) {
       this.transcript.addSource(heard.text, heard.languageCode);
-      this.on.heard?.(this.transcript.heard);
+      this.on.heard?.(this.transcript.heard, this.transcript.foreign);
     }
     if (translated?.text) this.transcript.addTranslation(translated.text);
     for (const part of content.modelTurn?.parts ?? []) {
-      if (part.inlineData && this.transcript.active) this.on.voice(part.inlineData.data);
+      if (part.inlineData && this.transcript.active && !this.transcript.foreign) this.on.voice(part.inlineData.data);
     }
   }
 
@@ -245,11 +245,11 @@ export class Checker {
   }
 
   /**
-   * Where the recording of a row ends. The live model often never writes a short last Tagalog sentence,
-   * so the clip has to go on until now instead of stopping at the last written word.
+   * Where the recording of a row ends. The live model often never writes a short last sentence in
+   * Tagalog, and does not know Bisaya, so the clip has to go on until now instead of stopping at the last written word.
    */
   #end(row) {
-    return row.from === "fil" ? Date.now() : row.heardAt;
+    return ["fil", "ceb"].includes(row.from) ? Date.now() : row.heardAt;
   }
 
   /** Improves `row` in place. Returns false when the live version has to stay. */
@@ -257,19 +257,22 @@ export class Checker {
     const lines = this.history.map(({ source, translation }) => `${source} => ${translation}`);
     const context = lines.slice(-CONTEXT_ROWS).join("\n").slice(-4000);
     const earlier = lines.slice(-CONTEXT_ROWS - EARLIER_ROWS, -CONTEXT_ROWS).join("\n").slice(-4000);
-    this.history = [...this.history, row].slice(-CONTEXT_ROWS - EARLIER_ROWS);
+    const remember = () => (this.history = [...this.history, row].slice(-CONTEXT_ROWS - EARLIER_ROWS));
+    if (!row.foreign) remember();
     try {
       const { source, translation } = await this.service.check({
         from: row.from,
         target: row.target,
         audio: this.recording.clip(row.startedAt, this.#end(row)),
         heard: row.source,
-        live: row.translation,
+        live: row.foreign ? "" : row.translation,
+        foreign: row.foreign || undefined,
         context,
         earlier,
       });
       if (!source || !translation) return false;
       Object.assign(row, { source, translation, checked: true });
+      if (row.foreign) remember();
       return true;
     } catch {
       return false; // over the free limit or offline

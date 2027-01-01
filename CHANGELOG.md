@@ -19,6 +19,8 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Japanese to English: the second check sees up to 20 earlier lines, by anyone, to choose between words that sound the same, such as 帰社 (return to the office) and 記者 (reporter). They are not saved.
 - Japanese to English: dialect words that look like ordinary words, such as なおす (put away) and こわい (exhausted), are translated by their dialect meaning.
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
+- Speech in a language outside the chosen pair, such as Vietnamese, is marked "Not sure" instead of being shown and translated.
+- Bisaya (Cebuano) and English, only as a test in `eval/`, not in the menu yet.
 - Doubtful lines are marked "Not sure" or "Not checked", with a button that asks the speaker to say it again.
 - A notice when a new version of the page is ready.
 - A list of names, saved on the device, so people are recognized and spelled right.

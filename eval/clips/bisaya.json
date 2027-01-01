@@ -1,0 +1,196 @@
+[
+  {
+    "name": "ceb-1530",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Natakda na kini nga putlon karong Martes, apan nasalbar human sa dali-daling pagmado sa korte.",
+    "meaning": "It had been scheduled to be cut down on Tuesday, but was saved after an emergency court ruling",
+    "must": [
+      "Tuesday"
+    ]
+  },
+  {
+    "name": "ceb-1598",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Bisan pa og tulo ka tawo ang sulod sa balay atong mibangga ang awto niini, walay nasakitan sa ilaha.",
+    "meaning": "Although three people were inside the house when the car impacted it, none of them were hurt",
+    "must": [
+      "three|3",
+      "no(body| one|ne)|not|weren't"
+    ]
+  },
+  {
+    "name": "ceb-1536",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Nagpasidaan ang mga lokal nga awtoridad sa mga residente duol sa mga planta nga magpuyo sulod sa balay, magpawong sa mga air conditioner ug dili sa mag-inom og tubig sa gripo.",
+    "meaning": "Local authorities are warning residents in the vicinity of the plant to stay indoors, turn off air-conditioners and not to drink tap water",
+    "must": [
+      "not |n't|avoid|refrain",
+      "tap|faucet",
+      "air.?con"
+    ]
+  },
+  {
+    "name": "ceb-1599",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Wala gyuy kausaban ang orihinal nga populasyon, kinahanglan gihapon nila ang parehas nga mga pagpahiangay sama sa kaniadto.",
+    "meaning": "The original population hasn't changed at all, they still need the same adaptations as before",
+    "must": [
+      "n't|not ",
+      "same"
+    ]
+  },
+  {
+    "name": "ceb-1587",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Nataho ang unang mga kaso sa sakit niining panahuna sa uwahing bahin sa Hulyo.",
+    "meaning": "The first cases of the disease this season were reported in late July",
+    "must": [
+      "July"
+    ]
+  },
+  {
+    "name": "ceb-1656",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Ang pulis miingon nga migawas nga ang lawas anaa na didto mga usa ka adlaw na.",
+    "meaning": "Police said that the body appeared to have been there for about a day",
+    "must": [
+      "(one|a|1) day"
+    ]
+  },
+  {
+    "name": "ceb-1612",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Nag-agay ang tubig sa ibabaw sa diki sa usa ka seksyon nga 100 ka tiil ang gilapdon.",
+    "meaning": "Water is spilling over the levee in a section 100 feet wide",
+    "must": [
+      "100|hundred"
+    ]
+  },
+  {
+    "name": "ceb-1577",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Mura og dili gyud kato makataronganon para nako; dili gyud siya patas.",
+    "meaning": "That didn't seem to make sense to me; it certainly wasn't fair",
+    "must": [
+      "n't|not |unfair"
+    ]
+  },
+  {
+    "name": "ceb-1515",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Mao na kini ang ikalimang CEP ni Martelly sulod sa upat ka tuig.",
+    "meaning": "It is Martelly's fifth CEP in four years",
+    "must": [
+      "fifth|5th",
+      "four|4"
+    ]
+  },
+  {
+    "name": "ceb-1648",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Walay dagkong mga kalasangan sa yuta sa Kanaan, maong mahal na kaayo ang kahoy.",
+    "meaning": "There were no large forests in the land of Canaan, so wood was extremely expensive",
+    "must": [
+      "no |n't|not ",
+      "expensive"
+    ]
+  },
+  {
+    "name": "ceb-1554",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Naghimo siya og WIFi nga bagtingan sa purtahan, matod niya.",
+    "meaning": "He built a WiFi door bell, he said",
+    "must": [
+      "Wi-?Fi",
+      "bell"
+    ]
+  },
+  {
+    "name": "ceb-1652",
+    "lang": "ceb",
+    "to": "en",
+    "group": "Bisaya, read aloud",
+    "said": "Ang pinakadakong relihiyon sa Moldova mao ang Orthodox nga Kristiano.",
+    "meaning": "The major religion in Moldova is Orthodox Christian",
+    "must": [
+      "Moldova",
+      "Orthodox"
+    ]
+  },
+  {
+    "name": "ceb-1577 as English",
+    "file": "ceb-1577",
+    "lang": "en",
+    "to": "ja",
+    "group": "Bisaya while set to English to Japanese",
+    "said": "Mura og dili gyud kato makataronganon para nako; dili gyud siya patas.",
+    "meaning": "(must be shown as not sure, not translated)"
+  },
+  {
+    "name": "ceb-1554 as English",
+    "file": "ceb-1554",
+    "lang": "en",
+    "to": "ja",
+    "group": "Bisaya while set to English to Japanese",
+    "said": "Naghimo siya og WIFi nga bagtingan sa purtahan, matod niya.",
+    "meaning": "(must be shown as not sure, not translated)"
+  },
+  {
+    "name": "ceb-1648 as English",
+    "file": "ceb-1648",
+    "lang": "en",
+    "to": "ja",
+    "group": "Bisaya while set to English to Japanese",
+    "said": "Walay dagkong mga kalasangan sa yuta sa Kanaan, maong mahal na kaayo ang kahoy.",
+    "meaning": "(must be shown as not sure, not translated)"
+  },
+  {
+    "name": "en-1544 to Bisaya",
+    "file": "en-1544",
+    "lang": "en",
+    "to": "ceb",
+    "group": "English to Bisaya",
+    "said": "Insects were the first animals to take to the air. Their ability to fly helped them evade enemies more easily and find food and mates more efficiently.",
+    "meaning": "Ang mga insekto mao ang unang mga hayop nga nakalupad. Ang ilang abilidad sa paglupad mao ang nakatabang nila aron mas sayon nga makalikay sa mga kaaway ug mao usab kini ang ilahang pamaagi sa pagkuha og pagkaon ug ingon man makakita og mga pares nga mas dali."
+  },
+  {
+    "name": "en-1562 to Bisaya",
+    "file": "en-1562",
+    "lang": "en",
+    "to": "ceb",
+    "group": "English to Bisaya",
+    "said": "This became common practice, but the iron caused more wear on the wooden wheels of the wagons.",
+    "meaning": "Sagad na kini nga buhat, apan hinungdan ang puthaw sa mas pagkadaut sa mga ligid nga kahoy sa mga bagon."
+  },
+  {
+    "name": "en-1638 to Bisaya",
+    "file": "en-1638",
+    "lang": "en",
+    "to": "ceb",
+    "group": "English to Bisaya",
+    "said": "Safaris are perhaps the greatest tourism draw in Africa and the highlight for many visitors.",
+    "meaning": "Ang mga safari tingali ang pinakadakong atraksyon sa turismo sa Aprika ug ang highlight alang sa daghang mga bisita."
+  }
+]

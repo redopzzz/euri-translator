@@ -1,4 +1,4 @@
-// Tells Indonesian and English apart by their everyday words. The two share an alphabet, so letters give no
+// Tells Indonesian or Bisaya and English apart by their everyday words. The two share an alphabet, so letters give no
 // clue. Indonesian speakers often mix in English nouns and verbs ("file-nya udah di-upload"), so only small
 // words that hold a sentence together count, and words used in both, such as "meeting" or "sorry", do not.
 
@@ -30,15 +30,25 @@ const WORDS = {
     need like look looks find found put keep kept leave left don't won't can't isn't gonna wanna gotta because while
     until since so one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty
     hundred thousand first last next new old good great long people time year years day days thing things way`),
+  ceb: list(`
+    ang nga sa og ug kay mga si ni kang ko ka ikaw siya kami kita mi ta mo kamo sila nako nimo niya namo nato ninyo
+    nila akong akoa imong imoha iyang iyaha among atong inyong ilang ako kini kana kadto ni na kani kanang kato dinhi
+    diri dira didto dili di wala walay ayaw aduna adunay naa naay unsa unsay unsaon giunsa kinsa asa diin kanus-a
+    ngano nganong pila oo lagi gyud jud gyod man bitaw diay kuno ba pa ra lang kaayo unta siguro tingali basin kung
+    kon pero apan kaso kay mao maong aron para karon ugma gahapon ganiha unya kagabii buntag udto hapon gabii adlaw
+    semana bulan tuig usa duha tulo upat lima unom pito walo siyam napulo tanan daghan gamay dako dugay paspas
+    maayo nindot lisod sayon tabang palihug salamat pasayloa kuya ate gusto gustong kinahanglan pwede mahimo
+    ingon sulti ingna hatag kuha palit lakaw adto balik human nahuman sugod huwat hulat mura sama usab pud sad`),
 };
 
 // Word shapes that only one of the two has: "bautnya", "di-upload", "mengirim", "kirimkan"; "they'll", "with".
 const SHAPES = {
   id: /^(?:di-.+|.{3,}-?nya|.{4,}kan|(?:meng|meny|peng|peny).{3,}|ber[^aeiou].{3,}an)$/,
   en: /['’](?:s|t|d|m|ll|re|ve)$|th/,
+  ceb: /^(?:gi.{4,}|mag.{4,}|nag.{4,}|ni.{5,}|.{3,}-a)$/,
 };
 
-/** Which of `pair` the words belong to, or null when they give no clear answer. Knows only "id" and "en". */
+/** Which of `pair` the words belong to, or null when they give no clear answer. Knows "id", "ceb" and "en". */
 export function languageOfWords(text, pair) {
   const score = Object.fromEntries(pair.map((language) => [language, 0]));
   for (const word of text.toLowerCase().match(/\p{L}[\p{L}'’-]*/gu) ?? []) {
@@ -47,4 +57,11 @@ export function languageOfWords(text, pair) {
   const [a, b] = pair;
   if (score[a] === score[b]) return null;
   return score[a] > score[b] ? a : b;
+}
+
+/** How many of the words, from 0 to 1, are everyday words of a language of `pair`. */
+export function shareOfWords(text, pair) {
+  const words = text.toLowerCase().match(/\p{L}[\p{L}'’-]*/gu) ?? [];
+  const known = (word) => pair.some((language) => WORDS[language]?.has(word) || SHAPES[language]?.test(word));
+  return words.length ? words.filter(known).length / words.length : 0;
 }

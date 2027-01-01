@@ -34,7 +34,7 @@ const toPcm = (samples) =>
 // Two people and one computer voice take turns. The second and the last are the same person.
 const TALK = { "ja-1530": "A", "ja-1554": "B", "work-12": "C", "ja-1596": "B" };
 
-/** Loads "clips" (read speech, clean and with noise), "casual", "work", "tagalog" and "indonesian" (both ways), "taglish", "tagalog-new" (mistakes found by it, and new sentences), "new" (work sentences written after the word list), "hard" (loud machines, and words that sound alike), "everyday" (short forms, left out words, dialects), "everyday-new" (sentences that no hint was written for), "memory" (words that only older lines explain) or "talk" (several people). */
+/** Loads "clips" (read speech, clean and with noise), "casual", "work", "tagalog", "indonesian" and "bisaya" (both ways), "taglish", "tagalog-new" (mistakes found by it, and new sentences), "new" (work sentences written after the word list), "hard" (loud machines, and words that sound alike), "everyday" (short forms, left out words, dialects), "everyday-new" (sentences that no hint was written for), "memory" (words that only older lines explain) or "talk" (several people). */
 async function loadClips(set) {
   if (set === "talk") {
     const clips = [...(await loadClips("clips")), ...(await loadClips("work"))];
@@ -59,7 +59,7 @@ async function loadClips(set) {
   return clips;
 }
 
-const setButtons = (disabled) => ["all", "run", "casual", "work", "hard", "everyday", "everyday-new", "memory", "tagalog", "taglish", "tagalog-new", "indonesian", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
+const setButtons = (disabled) => ["all", "run", "casual", "work", "hard", "everyday", "everyday-new", "memory", "tagalog", "taglish", "tagalog-new", "indonesian", "bisaya", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
 
 /** Plays one set of recordings, adds its report to the page, and returns false when it had to stop. */
 async function play(set, trial) {
@@ -111,7 +111,7 @@ $("copy").addEventListener("click", async () => {
 });
 
 if (code) {
-  const buttons = { run: "clips", casual: "casual", work: "work", hard: "hard", everyday: "everyday", "everyday-new": "everyday-new", memory: "memory", tagalog: "tagalog", taglish: "taglish", "tagalog-new": "tagalog-new", indonesian: "indonesian", talk: "talk" };
+  const buttons = { run: "clips", casual: "casual", work: "work", hard: "hard", everyday: "everyday", "everyday-new": "everyday-new", memory: "memory", tagalog: "tagalog", taglish: "taglish", "tagalog-new": "tagalog-new", indonesian: "indonesian", bisaya: "bisaya", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
   $("all").addEventListener("click", () => run(...["clips", "new", "work", "casual"].map((set) => [set, $("trial").checked])));
 } else {

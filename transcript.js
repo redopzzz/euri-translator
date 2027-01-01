@@ -2,7 +2,7 @@
 // The model hears everything, so each direction must ignore speech that is
 // already in its own target language.
 
-import { LANGUAGES, detectLanguage, sharesLetters } from "./languages.js";
+import { LANGUAGES, detectLanguage, isForeign, sharesLetters } from "./languages.js";
 
 const SENTENCE_END = /[.!?。！？]["'”」』)]*\s*$/;
 
@@ -13,6 +13,7 @@ const LATE_MS = 5000; // how long after closing a row its last translated words 
 
 export class Transcript {
   heard = null; // language of the latest speech
+  foreign = false; // whether the latest speech was written down in a language that is not in the pair
   row = null;
   wordsAt = undefined; // when the latest words arrived, in any language
   #closed = null; // { row, time } of the latest closed row, until new speech starts
@@ -39,12 +40,13 @@ export class Transcript {
     // A row without speech, heard in the target language, is the model repeating the speaker.
     if (this.heard === this.target && !this.row?.source) this.row = null;
     text = this.#detect(text, code);
+    this.foreign = isForeign((this.row?.source ?? "") + text, code, [this.from, this.target]);
     this.#closed = null;
     const previous = this.wordsAt;
     this.wordsAt = Date.now();
     if (this.heard === null || this.heard === this.target) return;
 
-    this.#append("source", text);
+    this.#append("source", text, { foreign: this.foreign });
     // Kept to find out later who was speaking at that moment.
     this.row.words ??= Object.assign([], { previous });
     this.row.words.push({ time: this.wordsAt, length: text.trim().length, lang: this.heard });
@@ -103,8 +105,9 @@ export class Transcript {
     return !short && SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
   }
 
-  #append(field, text) {
+  #append(field, text, more) {
     this.row ??= { from: this.from, target: this.target, source: "", translation: "" };
+    Object.assign(this.row, more);
     this.row[field] += text;
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => this.close(), this.#patience());

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectLanguage } from "../languages.js";
+import { PAIRS, detectLanguage, findPair, isForeign } from "../languages.js";
 import { Transcript } from "../transcript.js";
 
 function setup(t, target, from = target === "ja" ? "en" : "ja") {
@@ -194,4 +194,39 @@ test("in a talk in both languages, each sentence appears in one direction only",
   }
   assert.deepEqual(english().map(([source]) => source), ["Sudah selesai belum? Oke, saya tunggu."]);
   assert.deepEqual([...rows].map(({ source }) => source), [" Not yet."]);
+});
+
+test("notices speech that was written down in a language outside the pair", () => {
+  for (const [text, code] of [
+    ["Tôi không đói, cảm ơn anh.", "vi"], ["Ngày mai anh đi đâu?", "en"], ["มันไม่ถูกต้อง", "th"], ["안녕하세요", ""],
+    ["Mura og dili gyud kato makataronganon para nako", "id"],
+  ]) assert.equal(isForeign(text, code), true, text);
+  for (const [text, code] of [
+    ["I met Nguyễn in the office yesterday.", "en"], ["The drawing is not ready.", "vi"], ["Okay, sorry", "vi"],
+    ["図面を見て", "zh"], ["SUS304", "vi"], ["…", "vi"],
+  ]) assert.equal(isForeign(text, code), false, text);
+  assert.equal(isForeign("Gambarnya belum direvisi, tolong dicek", "ms", ["id", "en"]), false);
+  assert.equal(isForeign("Sige, i-check ko muna yung drawing", "es", ["ja", "fil"]), false);
+});
+
+test("marks a line in a language nobody chose, and only that line", (t) => {
+  const { transcript, closed, wait } = setup(t, "ja");
+  transcript.addSource("Tôi không đói, cảm ơn.", "vi");
+  transcript.addTranslation("お腹は空いていません。");
+  assert.equal(transcript.foreign, true);
+  wait(20000);
+  transcript.addSource("I am not hungry.", "en");
+  transcript.addTranslation("お腹は空いていません。");
+  wait(20000);
+  assert.deepEqual(closed.map(({ foreign }) => foreign), [true, false]);
+});
+
+test("takes what the live model makes of Bisaya for Bisaya, and keeps the pair out of the menu", () => {
+  const pair = findPair("en", "ceb");
+  assert.deepEqual(pair, ["ceb", "en"]);
+  assert.ok(!PAIRS.includes(pair));
+  for (const [text, code] of [["Wala pa ko gigutom.", "en"], ["Tôi không đói", "vi"], ["Sa balay", "fil"]]) {
+    assert.equal(detectLanguage(text, code, pair), "ceb", text);
+  }
+  assert.equal(detectLanguage("I am not hungry yet.", "fil", pair), "en");
 });
