@@ -1,5 +1,5 @@
 import { SERVICE_URL } from "./config.js";
-import { LANGUAGES, PAIRS, TRIAL_PAIRS } from "./languages.js";
+import { LANGUAGES, PAIRS, TRIAL_PAIRS, isOnlyWritten } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { QUIET } from "./voices/follow.js";
@@ -101,6 +101,14 @@ function showDirections() {
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
   $("face").hidden = !face && !(twoWay && phone.matches);
+  showVoice();
+}
+
+function showVoice() {
+  const none = isOnlyWritten($("direction").value.split("-"));
+  $("voice").disabled = none;
+  $("voice").textContent = none ? "No voice" : voiceOn ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn && !none);
 }
 
 function fillDirections() {
@@ -852,8 +860,7 @@ $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
   if (!voiceOn) hush();
-  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn);
+  showVoice();
   if (running?.connect) connectVoices(running);
 });
 

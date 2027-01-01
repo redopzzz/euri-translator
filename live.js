@@ -15,6 +15,7 @@ const RATE = 16000;
 const CHUNK_MS = 100;
 const RECORDING_CHUNKS = 600; // keep the last minute in memory for the second check
 const LEAD_MS = 6000; // text arrives 3 to 5 s after the sound, so start the clip earlier
+const SHORT_LEAD_MS = 500; // enough when it is known when the sound itself began
 const MAX_CLIP_CHUNKS = 250;
 const NOISE_CHUNKS = 300; // judge the noise by the last 30 s, once there are at least 10 s
 // The loudest moments are this many times stronger than the pauses, or less: speech is about 6 dB above the noise.
@@ -84,10 +85,10 @@ export class Recording {
     return Math.max(...levels.slice(-chunks)) > pauses * LOUD_PLACE;
   }
 
-  /** Returns the sound between two times as a base64 WAV file. */
-  clip(from, to) {
+  /** Returns the sound between two times as a base64 WAV file, with `lead` ms more at the start. */
+  clip(from, to, lead = LEAD_MS) {
     const parts = this.chunks
-      .filter(({ time }) => time >= from - LEAD_MS && time <= to + CHUNK_MS)
+      .filter(({ time }) => time >= from - lead && time <= to + CHUNK_MS)
       .slice(-MAX_CLIP_CHUNKS)
       .map(({ bytes }) => bytes);
     const size = parts.reduce((sum, part) => sum + part.length, 0);
@@ -158,13 +159,19 @@ export class Session {
     }
   }
 
+  #soundFrom; // when the speech that goes on now began
+  #finished; // when the speech before the latest pause began
   #spokenAt; // when somebody was last heard, until the recognizer was told about the pause
 
   /** Google waits long before it calls a sentence finished. Next to machines nothing is noticed, and it waits as usual. */
   #watchPause(recording) {
-    if (recording.isSpeaking(1)) this.transcript.spokenAt = this.#spokenAt = Date.now();
+    if (recording.isSpeaking(1)) {
+      if (!this.#spokenAt) this.#soundFrom = Date.now();
+      this.transcript.spokenAt = this.#spokenAt = Date.now();
+    }
     if (!this.#spokenAt || recording.isSpeaking(PAUSE_CHUNKS) || this.socket?.readyState !== WebSocket.OPEN) return;
     this.#spokenAt = undefined;
+    this.#finished = this.#soundFrom;
     this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
   }
 
@@ -242,6 +249,7 @@ export class Session {
       if (this.onlyWritten && row?.source) {
         row.times = { spoken: this.transcript.spokenAt, words: Date.now() };
         row.live = row.source;
+        row.soundFrom ??= this.#finished;
         this.#translateFirst(row);
       }
       this.on.heard?.(this.transcript.heard, this.transcript.foreign);
@@ -295,7 +303,9 @@ export class Checker {
       const { source, translation, recognized } = await this.service.check({
         from: row.from,
         target: row.target,
-        audio: this.recording.clip(row.startedAt, this.#end(row)),
+        audio: row.soundFrom
+          ? this.recording.clip(row.soundFrom, this.#end(row), SHORT_LEAD_MS) // without the sentence before
+          : this.recording.clip(row.startedAt, this.#end(row)),
         heard: row.source,
         live: row.foreign ? "" : row.translation,
         foreign: row.foreign || undefined,

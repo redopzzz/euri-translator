@@ -138,3 +138,14 @@ test("tells the speech recognizer once when somebody stops talking, so that it d
   assert.deepEqual(await ends("ceb", "en"), [47], "0.8 s after the last sound");
   assert.deepEqual(await ends("ja", "en"), []);
 });
+
+test("gives the second check only the sound of the sentence itself, when it is known where that began", async () => {
+  const sizes = [];
+  const recording = new Recording();
+  for (let i = 0; i < 200; i++) recording.add(new Uint8Array(3200), i * 100);
+  const check = async ({ audio }) => (sizes.push((Buffer.from(audio, "base64").length - 44) / 3200), {});
+  const row = { from: "ceb", target: "en", source: "Okay ra ka?", translation: "", startedAt: 16000, heardAt: 18000 };
+  await new Checker({ check }, recording).improve({ ...row });
+  await new Checker({ check }, recording).improve({ ...row, soundFrom: 15000 });
+  assert.deepEqual(sizes, [82, 37]);
+});
