@@ -14,6 +14,7 @@ import { DIALECTS } from "./dialects.js";
 import { guide } from "./guide.js";
 import { LANGUAGES, findPair, isOnlyWritten } from "../languages.js";
 import { indonesian } from "./indonesian.js";
+import { reader } from "./reader.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
@@ -24,6 +25,9 @@ const API = "https://generativelanguage.googleapis.com/v1beta";
 const LIVE_MODEL = "models/gemini-3.5-live-translate-preview";
 // Newer, and speaks in a chosen voice for the whole connection. Used for the voice (voices/spoken.js), not for the text.
 const VOICE_MODEL = "models/gemini-4-live-translate";
+// Reads finished translations aloud where the live translation has no voice.
+const READER_MODEL = "models/gemini-4-live";
+const READER_VOICE = "Kore";
 const COPY = "copy"; // instead of the name of a voice: sound like the speaker, as the older model does
 // Tried in this order until one answers. Each model has its own free limit, so the next one
 // takes over at once when a limit is used up. Free limits on 2026-12-25: the two Flash-Lite
@@ -93,7 +97,7 @@ const areNames = (names) =>
   names.length <= MAX_NAMES &&
   names.every((name) => typeof name === "string" && name.length <= MAX_NAME);
 
-function passRequest({ from, target, voice, guided }) {
+function passRequest({ from, target, voice, guided, reader: reads }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   const pair = findPair(from, target);
   if (isOnlyWritten(pair)) {
@@ -101,7 +105,14 @@ function passRequest({ from, target, voice, guided }) {
       uses: 1,
       newSessionExpireTime: minutes(1),
       expireTime: minutes(15),
-      bidiGenerateContentSetup: {
+      bidiGenerateContentSetup: reads === true ? {
+        model: READER_MODEL,
+        systemInstruction: { parts: [{ text: reader(target) }] },
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: READER_VOICE } } },
+        },
+      } : {
         model: LIVE_RECOGNIZER,
         generationConfig: { responseModalities: ["TEXT"] },
         inputAudioTranscription: { languageCodes: pair },

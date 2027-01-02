@@ -4,7 +4,7 @@
 import { isOnlyWritten } from "./languages.js";
 import { Transcript } from "./transcript.js";
 
-const SOCKET_URL =
+export const SOCKET_URL =
   "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 const MAX_WAITING = 150; // keep up to 15 s of speech while connecting
 const MAX_FAILURES = 5;
@@ -38,8 +38,8 @@ export class Service {
   }
 
   /** A short-lived pass to the live model, locked to one direction and, if wanted, one voice. */
-  async pass({ from, to, voice, guided }) {
-    return (await this.#post("/pass", { from, target: to, voice, guided }, AbortSignal.timeout(ANSWER_MS))).token;
+  async pass({ from, to, voice, guided, reader }) {
+    return (await this.#post("/pass", { from, target: to, voice, guided, reader }, AbortSignal.timeout(ANSWER_MS))).token;
   }
 
   /** A second, careful translation of one finished row, made from its recording. */

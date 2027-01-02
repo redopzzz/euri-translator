@@ -76,16 +76,18 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     if (request.headers().authorization !== `Bearer ${CODE}`) return route.fulfill({ status: 401, headers, json: {} });
     const body = request.postDataJSON();
     if (request.url().endsWith("/check")) return route.fulfill({ headers, json: check(body) });
-    const name = [body.target, body.voice].filter(Boolean).join("-"); // "en", or "en-Kore" for a chosen voice
+    const name = [body.target, body.voice, body.reader && "reader"].filter(Boolean).join("-"); // "en", or "en-Kore" for a chosen voice
     passes.push(name);
     return route.fulfill({ headers, json: { token: name } });
   });
   await page.routeWebSocket(/generativelanguage/, (socket) => {
     const target = new URL(socket.url()).searchParams.get("access_token");
-    sockets.push({ target, socket });
+    const texts = []; // lines to read aloud
+    sockets.push({ target, socket, texts });
     socket.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.setup) socket.send(JSON.stringify({ setupComplete: {} }));
+      else if (message.realtimeInput?.text) texts.push(message.realtimeInput.text);
       else if (message.realtimeInput?.audio) {
         sound += message.realtimeInput.audio.data.length;
         if (/[^A=]/.test(message.realtimeInput.audio.data)) loud++;
@@ -1129,7 +1131,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
-  test("translates Bisaya: its own words live, the translation from the second check, and no voice", async (t) => {
+  test("translates Bisaya: its own words live, the translation from the second check, and a voice that reads the line once", async (t) => {
     const app = await open(t, {
       path: "?trial",
       check: ({ from, heard, quick }) => (quick ? { translation: from === "ceb" ? "First try." : "Una." } : from === "ceb" ? { source: heard, translation: "I'm not hungry yet." } : { source: heard, translation: "Moadto ko ugma." }),
@@ -1140,24 +1142,29 @@ describe("page", { concurrency: 4 }, () => {
     });
     const { page } = app;
     assert.match(await chosen(page), /Bisaya.*English/);
-    assert.deepEqual([await page.textContent("#voice"), await page.isDisabled("#voice")], ["No voice", true]);
     await app.start();
-    const say = (field, text, languageCode) => app.sockets.at(-1).socket.send(JSON.stringify({ serverContent: { [field]: { text, languageCode } } }));
+    const say = (field, text, languageCode) => app.sockets.findLast(({ target }) => !target.endsWith("-reader")).socket.send(JSON.stringify({ serverContent: { [field]: { text, languageCode } } }));
     say("interimInputTranscription", "Wala pa", "ceb");
     await page.getByText("Wala pa", { exact: true }).waitFor();
     say("inputTranscription", "Wala pa ko gigutom.", "ceb");
     await page.getByText("First try.").waitFor();
     await page.getByText("I'm not hungry yet.").waitFor();
     assert.match((await app.rows())[0], /^Wala pa ko gigutom\.\s+I'm not hungry yet\.$/);
+    await page.click("#voice");
+    await page.waitForTimeout(300);
+    const reader = app.sockets.findLast(({ target }) => target === "en-reader");
+    say("inputTranscription", "Salamat.", "ceb");
+    await waitForRows(page, 2);
+    await page.waitForTimeout(1200);
+    assert.deepEqual(reader.texts, ["«First try.»"], "read once, and not again when the check changes it");
+    await page.click("#voice");
     await page.click("#swap");
     await app.status("Listening for English");
     say("inputTranscription", "I will go tomorrow.", "en");
     await page.getByText("Moadto ko ugma.").waitFor();
     await page.click("#report");
     await app.status("Report copied");
-    assert.match(await page.evaluate(() => window.copied), /1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*2\. en to ceb/);
-    await page.selectOption("#direction", "ja-en");
-    assert.deepEqual([await page.textContent("#voice"), await page.isDisabled("#voice")], ["Voice off", false]);
+    assert.match(await page.evaluate(() => window.copied), /1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*3\. en to ceb/);
     assert.deepEqual(app.errors, []);
   });
 
