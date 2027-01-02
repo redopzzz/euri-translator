@@ -2,10 +2,12 @@ import { SERVICE_URL } from "./config.js";
 import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
+import { Felt } from "./voices/felt.js";
 import { QUIET } from "./voices/follow.js";
 import { Reader } from "./voices/reader.js";
 import { Spoken, canSpeak, toSamples } from "./voices/spoken.js";
 import { Voices } from "./voices/voices.js";
+import { FEELINGS } from "./worker/feelings.js";
 
 const CODE_KEY = "translator-code";
 const DIRECTION_KEY = "translator-direction";
@@ -22,6 +24,8 @@ let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
 let muteUntil = 0; // with Two-way on, the microphone is left out while the voice speaks
 let voiceOn = false;
+let feeling = ""; // what the voice shows in the next lines, "" for calm
+let speaks = "man"; // who was heard last, as far as it is known
 let voices = null; // tells speakers apart, created on the first Start
 let rows = []; // finished and current lines on screen, oldest first
 let face = null; // while the face-to-face view is on: { near, far }, see setFace
@@ -103,6 +107,7 @@ function showDirections() {
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
   $("face").hidden = !face && !(twoWay && phone.matches);
+  showFeelings();
 }
 
 function fillDirections() {
@@ -180,9 +185,12 @@ async function start() {
         row.loud = run.loud = recording.isLoudPlace();
         if (running === run) setStatus(listening());
         if (voices) showSpeakers();
-        row.closed = true;
+        row.closed = Date.now();
         readAloud(row, run);
-        finishRow(row, checker).then(() => readAloud(row, run));
+        finishRow(row, checker).then(() => {
+          readAloud(row, run);
+          readFelt(row, run);
+        });
       },
       ready: run.ready,
       heard: (language, foreign) => running === run && setStatus(listening(language, foreign)),
@@ -197,13 +205,15 @@ async function start() {
         if (kept) return kept;
         const voice = (data) => {
           const samples = toSamples(data);
-          if (!session.spoken?.replaces(samples)) say(session, samples);
+          const replaced = session.spoken?.replaces(samples);
+          if (!replaced && !isFelt(session)) say(session, samples);
         };
         const session = new Session(service, direction, { ...on, voice });
         return session;
       });
       const ended = before.filter((session) => !run.sessions.includes(session));
       for (const session of ended) session.on.voice = () => {}; // its last words still arrive, but are not spoken
+      for (const session of ended) session.felt?.stop();
       stopSessions(ended);
       connectVoices(run);
       run.ready();
@@ -258,6 +268,7 @@ function stopSessions(sessions) {
     session.stop();
     session.spoken?.stop();
     session.reader?.stop();
+    session.felt?.end();
   }
 }
 
@@ -530,7 +541,7 @@ const isQuiet = (samples) => !samples.some((sample) => Math.abs(sample) > QUIET)
  * a translation waits until nobody talks and the one before is over, and the microphone is left out meanwhile.
  */
 function say(session, samples) {
-  if (!voiceOn || !twoWay) return play(samples);
+  if (!voiceOn || !twoWay) return session.felt ? session.felt.between(samples) : play(samples);
   if (!running) return; // the last words after Stop
   if (face && session.direction.to !== face.far) return; // the owner of the phone can read it
   let turn = turns.find((item) => item.session === session);
@@ -602,7 +613,11 @@ function connectVoices(run) {
     // Two-way would need four more, and Google then refuses some for a while.
     const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
     const late = Boolean(session.transcript.row) || (Boolean(session.socket) && run.recording.isSpeaking(LAG_CHUNKS));
-    session.spoken = wanted ? new Spoken(run.service, session.direction, play, late) : null;
+    const speak = (samples) => isFelt(session) || say(session, samples);
+    session.spoken = wanted ? new Spoken(run.service, session.direction, speak, late) : null;
+    session.felt?.stop();
+    session.felt = canFeel() ? new Felt(run.service, session.direction, play) : null;
+    session.felt?.choose(feeling);
   }
 }
 
@@ -615,8 +630,26 @@ function readAloud(row, run) {
   if (text) session.reader.read(text);
 }
 
+const LAST_SOUND_MS = 3000; // the voice still says the end of a line this long after its text is complete
+
+/** True when the line that is spoken now gets a feeling. Then the ordinary voice stays silent, and readFelt reads it. */
+function isFelt({ transcript, felt }) {
+  if (!felt) return false;
+  const last = rows.at(-1);
+  const row = transcript.row?.element ? transcript.row : Date.now() - last?.closed < LAST_SOUND_MS ? last : null;
+  return Boolean(row ? row.feeling : feeling);
+}
+
+/** Reads a line with the feeling that was chosen when it began. It waits for the second check, so that numbers are right. */
+function readFelt(row, run) {
+  const session = run.sessions.find(({ direction: { from, to } }) => from === row.from && to === row.target);
+  const text = row.translation.replace(/\[\[|\]\]|\([笑泣]\)/g, "").trim();
+  if (row.feeling && text && !(row.foreign && !row.checked)) session?.felt?.read(text, row.feeling, speaks);
+}
+
 /** A man (score above 0) or a woman started to speak at `from`. */
 function judged(from, score) {
+  speaks = score > 0 ? "man" : "woman";
   for (const { spoken } of running?.sessions ?? []) spoken?.judged(from, score);
 }
 
@@ -662,6 +695,7 @@ function renderRow(row) {
   keepAtEnd(() => {
     if (!row.element) {
       row.element = newElement(row);
+      row.feeling = canFeel() ? feeling : "";
       rows.push(row);
       $("empty").hidden = true;
       $("ask").hidden = true; // someone is speaking again
@@ -818,7 +852,8 @@ async function finishRow(row, checker) {
 function report() {
   const after = ({ times }, name) => (times.spoken && times[name] ? `${((times[name] - times.spoken) / 1000).toFixed(1)} s` : "-");
   const voice = (latest?.sessions ?? []).map(({ reader, direction: { to } }) => `${to}: ${reader?.state ?? "off"}`).join("; ");
-  const head = `Voice ${voiceOn ? "on" : "off"}, sound ${audio?.state ?? "closed"}, ${voice || "not started"}${running ? "" : ", stopped"}\n`;
+  const felt = (latest?.sessions ?? []).map((session) => session.felt?.state).filter(Boolean).join("; ");
+  const head = `Voice ${voiceOn ? "on" : "off"}, sound ${audio?.state ?? "closed"}, ${voice || "not started"}${felt && `, ${felt}`}${running ? "" : ", stopped"}\n`;
   return head + rows.filter(({ times }) => times).map((row, i) => [
     `${i + 1}. ${row.from} to ${row.target}${row.checked ? "" : ", not checked"}`,
     `  live words   ${row.live} (${after(row, "words")})`,
@@ -883,9 +918,32 @@ $("voice").addEventListener("click", () => {
   if (!voiceOn) hush();
   $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
   $("voice").setAttribute("aria-pressed", voiceOn);
+  showFeelings();
   if (running?.connect) connectVoices(running);
 });
 
+/* ---------- Feelings ---------- */
+
+/** On trial. With Two-way on, two people speak, and a feeling would also be used for the other one. */
+const canFeel = () => TRIAL && voiceOn && !twoWay && canSpeak(directions()[0]);
+
+function showFeelings() {
+  $("feelings").hidden = !canFeel();
+}
+
+for (const name of ["", ...FEELINGS]) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name ? name[0].toUpperCase() + name.slice(1) : "Calm";
+  button.setAttribute("aria-pressed", !name);
+  button.addEventListener("click", () => {
+    feeling = name;
+    for (const other of $("feelings").children) other.setAttribute("aria-pressed", other === button);
+    button.scrollIntoView({ block: "nearest", inline: "center" });
+    for (const { felt } of running?.sessions ?? []) felt?.choose(name);
+  });
+  $("feelings").append(button);
+}
 
 /* ---------- Face to face ---------- */
 

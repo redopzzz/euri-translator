@@ -28,7 +28,8 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - A list of names, saved on the device, so people are recognized and spelled right.
 - Each line shows who is speaking (Person 1, Person 2 …) when several people talk. A voice can be saved with a name, on the device only, and is recognized next time.
 - Optional spoken translation. With Two-way on, it waits for a pause and says one translation after the other. Turning it off or changing the languages silences it at once. Between Japanese and English, in one direction, a man is heard in a man's voice and a woman in a woman's. Not yet tried on a real iPhone.
-- On trial, not in the app: tap a feeling, such as angry or joking, and the translation is read aloud with it, between Japanese and English (`eval/feelings.html`).
+- On trial, not in the app: tap a feeling, such as angry or joking, and the translation is read aloud with it, between Japanese and English (`eval/feelings.html`, and the app with `?trial` at the end of the address while the voice is on).
+- The voice that reads finished lines aloud tries a new connection when one stays silent.
 - Sign-in with a personal access code, with an eye button that shows what was typed.
 - A look of its own: a logo, indigo with a Japanese wave pattern, light and dark. The translation stays on a plain background and the newest line is the largest.
 - The controls can be hidden, so that only the translation shows. On phones they are small also when open.

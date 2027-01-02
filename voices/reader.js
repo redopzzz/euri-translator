@@ -5,6 +5,7 @@ import { SOCKET_URL } from "../live.js";
 
 const MAX_FAILURES = 5;
 const SILENT_MS = 4000; // no sound this long after a line was sent: try the other way to send it
+const MAX_TRIES = 4; // for one line: both ways, then both again with a new connection
 const LONGEST_MS = 20000; // a line that never ends must not hold back the next ones
 
 // Google documents both ways to give the model text. Which one makes it speak is tried out with the first line.
@@ -21,7 +22,7 @@ export class Reader {
   #sent = false;
   #speaking = false;
   #way = 0;
-  #tries = 0;
+  #tries = 0; // of the first line, without any sound
   #timer;
   #failures = 0;
   #stopped = false;
@@ -39,8 +40,12 @@ export class Reader {
   }
 
   get state() {
-    const connection = this.#socket ? "connected" : this.#failures >= MAX_FAILURES ? "gave up" : "not connected";
+    const connection = this.#socket ? "connected" : this.gaveUp ? "gave up" : "not connected";
     return `${connection}, ${this.heard} read, ${this.#lines.length} waiting${this.problem && `, last problem: ${this.problem}`}`;
+  }
+
+  get gaveUp() {
+    return this.#failures >= MAX_FAILURES;
   }
 
   /** One line after the other: a new text would cut off the one being spoken. */
@@ -67,8 +72,18 @@ export class Reader {
     this.problem = `no sound after ${SILENT_MS / 1000} s, way ${this.#way + 1}`;
     this.#way = 1 - this.#way;
     this.#sent = false;
-    if (++this.#tries === WAYS.length) this.#done();
+    if (++this.#tries === MAX_TRIES) return this.#done();
+    if (this.#tries === WAYS.length) this.#renew();
     else this.#next();
+  }
+
+  /** Once a connection was open and said nothing to either way (2027-01-02). */
+  #renew() {
+    const old = this.#socket;
+    this.#socket = undefined;
+    old.onmessage = old.onclose = null;
+    old.close();
+    this.#connect();
   }
 
   /** The first line is over. */
@@ -128,7 +143,10 @@ export class Reader {
   #retry(problem) {
     if (this.#stopped) return;
     this.problem = problem;
-    if (++this.#failures >= MAX_FAILURES) return;
+    if (++this.#failures >= MAX_FAILURES) {
+      for (const _ of this.#lines.splice(0)) this.done(); // nobody should wait for them
+      return;
+    }
     setTimeout(() => this.#stopped || this.#connect(), 1000 * 2 ** (this.#failures - 1));
   }
 }

@@ -70,3 +70,23 @@ test("says when a line is over or cut off", async (t) => {
   sockets[0].onclose({ code: 1006, reason: "" });
   assert.deepEqual(heard, ["AAAA", "done"]);
 });
+
+test("tries a new connection when nothing is heard, then goes on with the next line", async (t) => {
+  let silent = 1; // connections that say nothing
+  const { reader, sent, heard, sockets } = await open(t, (message, reply) => sockets.length > silent && [sound, end].forEach(reply));
+  const silence = async () => {
+    t.mock.timers.tick(4000);
+    for (let i = 0; i < 10; i++) await null;
+  };
+  reader.read("One.");
+  await silence();
+  await silence();
+  assert.deepEqual([sockets.length, sent.length, heard], [2, 3, ["AAAA", "done"]], "read by the new connection");
+  silent = 9;
+  reader.read("Two.");
+  for (let i = 0; i < 4; i++) await silence();
+  assert.deepEqual([sockets.length, sent.length, heard.length], [3, 7, 3], "four tries, and no sound");
+  silent = 0;
+  reader.read("Three.");
+  assert.equal(heard.length, 5);
+});
