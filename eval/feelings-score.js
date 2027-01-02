@@ -2,7 +2,7 @@
 
 /** `results` are { lang, feeling, heard }, with "calm" for no feeling. Returns the numbers for each language. */
 export function scoreFeelings(results) {
-  return [...Map.groupBy(results, ({ lang }) => lang)].map(([lang, set]) => {
+  return [...Map.groupBy(results, ({ group, lang }) => group ?? lang)].map(([lang, set]) => {
     const felt = set.filter(({ feeling }) => feeling !== "calm");
     const calm = set.filter(({ feeling }) => feeling === "calm");
     const labels = felt.filter(({ heard }) => heard !== "calm");

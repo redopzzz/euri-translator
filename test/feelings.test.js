@@ -42,6 +42,22 @@ test("the check names a feeling only when asked, and only a clear one", async (t
   }
 });
 
+test("other ways to hear a feeling: describe the voice first, or ask about the voice alone", async (t) => {
+  const answer = { sounds: "もういい", voice: "loud, tense", feeling: "angry", source: "もういい", translation: "That's enough!" };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
+  const fields = (i) => JSON.parse(fetch.mock.calls[i].arguments[1].body).generationConfig.responseSchema.propertyOrdering;
+  const described = await call("/check", { ...sentence, feelings: "described" });
+  assert.deepEqual([described.feeling, described.voice], ["angry", "loud, tense"]);
+  assert.deepEqual(fields(0), ["sounds", "voice", "feeling", "source", "translation"]);
+
+  assert.equal((await call("/check", { ...sentence, feelings: "alone" })).feeling, "angry");
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.deepEqual([fields(1), fields(2)], [["sounds", "source", "translation"], ["voice", "feeling"]]);
+  assert.doesNotMatch(fetch.mock.calls[2].arguments[1].body, /もういい/, "it is not told the words");
+
+  assert.equal("feeling" in (await call("/check", { ...sentence, feelings: "toString" })), false);
+});
+
 test("the voice with feelings reads, in the chosen voice, and only when asked", async (t) => {
   const asked = google(t, "");
   const setup = async (body) => (await call("/pass", { from: "ja", target: "en", ...body }), asked().bidiGenerateContentSetup);

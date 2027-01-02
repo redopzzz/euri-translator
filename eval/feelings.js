@@ -21,7 +21,7 @@ const other = (lang) => (lang === "ja" ? "en" : "ja");
 const $ = (id) => document.getElementById(id);
 const code = localStorage.getItem("translator-code");
 const service = new Service(SERVICE_URL, code);
-const controls = ["ja", "en", "voice", "samples", "listen", "labels", "facts"];
+const controls = ["ja", "en", "voice", "samples", "listen", "labels", "ways", "facts"];
 const element = (tag, textContent = "", more = {}) => Object.assign(document.createElement(tag), { textContent, ...more });
 const write = (text) => ($("report").textContent += `${text}\n`);
 const say = (text) => ($("progress").textContent = text);
@@ -261,7 +261,7 @@ function reportLabels(title, results) {
     }
     const heard = answer.feeling || "calm";
     write(`${heard === feeling ? "right" : "WRONG"}  ${name}  ${feeling} -> ${heard}  (${answer.model}, ${(answer.ms / 1000).toFixed(1)} s, heard wrong ${Math.round(hearingError(said, answer.source ?? "", lang) * 100)}%)`);
-    write(`       ${answer.source}\n       ${answer.translation}`);
+    write(`       ${answer.voice ? `${answer.voice}\n       ` : ""}${answer.source}\n       ${answer.translation}`);
     if (without) write(`  app  ${without.failed ?? without.translation}`);
   }
 }
@@ -274,8 +274,13 @@ const actions = {
     reportLabels("Samples, heard again", await run("labels", await Promise.all(samples.map(toClip))));
   },
   async labels() {
-    const clips = (await load("feelings")).map((clip) => ({ ...clip, both: clip.lang === "ja" && clip.feeling !== "calm" }));
+    const clips = (await load("feelings")).filter(({ group }) => !group).map((clip) => ({ ...clip, both: clip.lang === "ja" && clip.feeling !== "calm" }));
     reportLabels("Recordings", await run("labels", clips));
+  },
+  /** The same recordings with each way of worker/feelings.js. Only the voice tells the feeling in these. */
+  async ways() {
+    const clips = (await load("feelings")).filter(({ name, group }) => group || name.startsWith("ja-"));
+    for (const way of [true, "described", "alone"]) reportLabels(`Recordings, ${way === true ? "together" : way}`, await run("labels", clips.map((clip) => ({ ...clip, way }))));
   },
   async facts() {
     write("=== Work facts: checked is the app, trial is with feelings ===");

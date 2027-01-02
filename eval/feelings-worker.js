@@ -15,15 +15,15 @@ function wav(pcm) {
 const jobs = {
   /** Asks for the feeling of each clip. With `both`, also asks the check of the app, to compare wording and delay. */
   async labels(service, clips) {
-    for (const { pcm, both, ...clip } of clips) {
+    for (const { pcm, both, way = true, ...clip } of clips) {
       const request = { from: clip.lang, target: clip.lang === "ja" ? "en" : "ja", audio: wav(pcm), heard: clip.said, live: "", context: "" };
       const ask = async (more) => {
         const started = Date.now();
         const answer = await service.check({ ...request, ...more }).catch((error) => ({ failed: error.message }));
         return { ...answer, ms: Date.now() - started };
       };
-      const answer = await ask({ feelings: true });
-      await sleep(EVERY_MS - answer.ms);
+      const answer = await ask({ feelings: way });
+      await sleep((way === "alone" ? 2 : 1) * EVERY_MS - answer.ms);
       const without = both ? await ask() : undefined;
       if (both) await sleep(EVERY_MS - without.ms);
       postMessage({ result: { ...clip, answer, without } });
