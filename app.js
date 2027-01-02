@@ -17,6 +17,7 @@ const TRIAL = new URLSearchParams(location.search).has("trial");
 
 let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
+let latest = null; // the run that is going on, or the last one, for the report
 let running = null; // { sessions, connect, ready, stream, source, mic, lock }
 let playUntil = 0;
 let muteUntil = 0; // with Two-way on, the microphone is left out while the voice speaks
@@ -153,7 +154,7 @@ const MIC_HELP = {
 };
 
 async function start() {
-  const run = (running = { sessions: [] });
+  const run = (latest = running = { sessions: [] });
   setButton();
   setStatus("Starting…");
   try {
@@ -817,8 +818,8 @@ async function finishRow(row, checker) {
 /** What was heard and how long it took, for finding mistakes. Nothing is sent: the person copies it. */
 function report() {
   const after = ({ times }, name) => (times.spoken && times[name] ? `${((times[name] - times.spoken) / 1000).toFixed(1)} s` : "-");
-  const voice = (running?.sessions ?? []).map(({ reader, direction: { to } }) => `${to}: ${reader?.state ?? "off"}`).join("; ");
-  const head = `Voice ${voiceOn ? "on" : "off"}, sound ${audio?.state ?? "closed"}, ${voice || "stopped"}\n`;
+  const voice = (latest?.sessions ?? []).map(({ reader, direction: { to } }) => `${to}: ${reader?.state ?? "off"}`).join("; ");
+  const head = `Voice ${voiceOn ? "on" : "off"}, sound ${audio?.state ?? "closed"}, ${voice || "not started"}${running ? "" : ", stopped"}\n`;
   return head + rows.filter(({ times }) => times).map((row, i) => [
     `${i + 1}. ${row.from} to ${row.target}${row.checked ? "" : ", not checked"}`,
     `  live words   ${row.live} (${after(row, "words")})`,
