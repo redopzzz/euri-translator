@@ -275,6 +275,13 @@ export class Session {
 const CONTEXT_ROWS = 4; // lines just before, for who and what is meant
 const EARLIER_ROWS = 16; // and older ones, for the words and the topic
 
+const isOnlyLaughs = (text) => !/\p{L}/u.test(text.replace(/[笑泣]/g, ""));
+/**
+ * Several words that are not written-out laughs, such as "haha". The speech recognizer used for Bisaya rarely
+ * makes up a sentence, but the check once turned a real "How are you?" into a laugh (2027-01-02).
+ */
+const isSpeech = (text) => (text.match(/\p{L}+/gu) ?? []).filter((word) => !/^([bh]?[aeiou]*h[aeiou]+h?)+$/iu.test(word)).length > 1;
+
 /** Checks finished rows against the recording. Keeps recent rows as context. */
 export class Checker {
   history = [];
@@ -313,6 +320,7 @@ export class Checker {
         earlier,
       });
       if (!source || !translation) return false;
+      if (row.times && isOnlyLaughs(source) && isSpeech(row.source)) return false;
       if (row.times) {
         Object.assign(row, { first: row.translation, recognized });
         row.times.checked = Date.now();
