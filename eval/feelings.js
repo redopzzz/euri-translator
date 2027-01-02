@@ -1,4 +1,4 @@
-// The page that tries feelings as a label, in the wording and in the voice, see feelings.html.
+// The page that tries feelings in the voice, and measures whether they can be heard, see feelings.html.
 // It uses the sign-in from the main page.
 
 import { SERVICE_URL } from "../config.js";
@@ -98,6 +98,21 @@ function addSound(place, text, samples) {
 
 /* ---------- Your own voice ---------- */
 
+let chosen = ""; // the feeling the next line is read with, "" for calm
+
+const choices = ["", ...FEELINGS].map((feeling) => {
+  const button = element("button", feeling || "calm", { type: "button" });
+  button.addEventListener("click", () => choose(feeling));
+  return { feeling, button };
+});
+$("feelings").append(...choices.map(({ button }) => button));
+
+function choose(feeling) {
+  chosen = feeling;
+  for (const choice of choices) choice.button.setAttribute("aria-pressed", choice.feeling === feeling);
+}
+choose(chosen);
+
 let current = null; // the recording that is being made: { button, stop }
 
 /** Records until stop() is called. Resolves to the sound as a base64 WAV file, or "" when there is none. */
@@ -127,46 +142,47 @@ async function record(button) {
   }
 }
 
-/** One answer as the app would show it: the words, the translation and the feeling. */
-function showAnswer({ source, translation, feeling }) {
+/** One answer as the app would show it: the words, the translation and the chosen feeling. */
+function showAnswer({ source, translation }, feeling) {
   const box = element("div", "", { className: "answer" });
   box.append(element("p", source || "(nothing)"), element("p", translation || "(nothing)", { className: "translation" }));
-  box.append(element("p", feeling || "no clear feeling", { className: feeling ? "feeling" : "" }));
+  box.append(element("p", feeling || "calm", { className: "feeling" }));
   $("answers").prepend(box);
   return box;
 }
 
 async function speak(from, button) {
   const to = other(from);
+  const feeling = chosen;
   const text = button.textContent;
   openPlayer();
   hush();
-  let calm;
   let voice;
+  let calm;
   try {
     const audio = record(button);
-    calm = openVoice(to, $("voice").value); // connects while you speak
+    voice = openVoice(to, $("voice").value, feeling); // connects while you speak
     const sound = await audio;
     const stopped = Date.now();
     const seconds = () => `${((Date.now() - stopped) / 1000).toFixed(1)} s`;
     button.textContent = "Translating…";
     button.disabled = true;
     if (!sound) throw new Error("No sound arrived from the microphone. Try again.");
-    const answer = await service.check({ from, target: to, audio: sound, heard: NO_TEXT, live: "", context: "", feelings: true });
-    const box = showAnswer(answer);
+    const answer = await service.check({ from, target: to, audio: sound, heard: NO_TEXT, live: "", context: "" });
+    const box = showAnswer(answer, feeling);
     const times = element("p", `Text after ${seconds()}`);
     box.append(times);
     if (!answer.translation) return;
     let first = true;
     const words = answer.translation.replace(/\[\[|\]\]|\([笑泣]\)/g, "").trim();
-    voice = answer.feeling ? openVoice(to, $("voice").value, answer.feeling) : calm;
-    const withFeeling = await voice.read(words, (samples) => {
+    const sounded = await voice.read(words, (samples) => {
       if (first) times.textContent += `, voice after ${seconds()}`;
       first = false;
       play(samples);
     });
-    addSound(box, answer.feeling ? `Again, ${answer.feeling}` : "Again", withFeeling);
-    if (answer.feeling) {
+    addSound(box, feeling ? `Again, ${feeling}` : "Again", sounded);
+    if (feeling) {
+      calm = openVoice(to, $("voice").value);
       button.textContent = "Making a calm version…";
       addSound(box, "Without the feeling", await calm.read(words));
     }
@@ -287,7 +303,9 @@ const actions = {
   },
 };
 
-const lock = (locked) => controls.forEach((id) => ($(id).disabled = locked));
+const lock = (locked) => {
+  for (const control of [...controls.map($), ...choices.map(({ button }) => button)]) control.disabled = locked;
+};
 
 if (code) {
   for (const [id, action] of Object.entries(actions)) {

@@ -1131,7 +1131,7 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
-  test("the feelings test shows a label, reads the line with and without it, and measures recordings", async (t) => {
+  test("the feelings test reads the line with the tapped feeling and without it, and measures recordings", async (t) => {
     const signedOut = await open(t, { signedIn: false, path: "eval/feelings.html" });
     await signedOut.page.getByText("Sign in first").waitFor();
 
@@ -1153,15 +1153,29 @@ describe("page", { concurrency: 4 }, () => {
         socket.send(JSON.stringify({ serverContent: { turnComplete: true } }));
       });
     });
+    const feeling = (name) => page.locator("#feelings").getByRole("button", { name });
+    assert.equal(await feeling("calm").getAttribute("aria-pressed"), "true");
+    await feeling("angry").click();
+    assert.deepEqual([await feeling("calm").getAttribute("aria-pressed"), await feeling("angry").getAttribute("aria-pressed")], ["false", "true"]);
     await page.click("#ja");
-    await page.getByRole("button", { name: "Stop", exact: true }).click({ delay: 700 });
+    const stop = page.getByRole("button", { name: "Stop", exact: true });
+    await stop.waitFor();
+    assert.ok(await feeling("happy").isDisabled(), "no change in the middle of a line");
+    await stop.click({ delay: 700 });
     await page.getByRole("button", { name: "Without the feeling" }).waitFor();
     assert.equal(await page.locator(".answer .feeling").innerText(), "angry");
     assert.match(await page.locator(".answer").innerText(), /That's enough![^]*voice after/);
-    assert.deepEqual([asked[0].from, asked[0].target, asked[0].feelings], ["ja", "en", true]);
+    assert.deepEqual([asked[0].from, asked[0].target, asked[0].feelings], ["ja", "en", undefined]);
     assert.ok(asked[0].audio.length > 2000);
     assert.deepEqual(lines, ["«That's enough!»", "«That's enough!»"]);
-    assert.deepEqual(app.passes, ["en-Charon-calm", "en-Charon-angry"]);
+    assert.deepEqual(app.passes, ["en-Charon-angry", "en-Charon-calm"]);
+    await feeling("calm").click();
+    await page.click("#en");
+    await stop.click({ delay: 700 });
+    await page.getByRole("button", { name: "▶ Again", exact: true }).waitFor();
+    assert.equal(await page.locator(".answer .feeling").first().innerText(), "calm");
+    assert.deepEqual(app.passes.splice(2), ["ja-Charon-calm"], "a calm line needs one connection");
+    app.passes.length = 0;
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 
     await page.click("#samples");
