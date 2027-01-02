@@ -1282,6 +1282,38 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("translates Korean and English, in one direction, both directions and face to face", async (t) => {
+    const checks = [];
+    const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
+    const app = await open(t, { path: "?trial", check, touch: true });
+    const { page } = app;
+    await page.selectOption("#direction", "ko-en");
+    await app.start();
+    await app.status("Listening for Korean");
+    app.hear("en", "ko", "PDF 파일은 아직 안 보냈어요.", "I haven't sent the PDF file yet.");
+    await page.locator(".row .doubt button").waitFor();
+    assert.deepEqual([checks[0].from, checks[0].target], ["ko", "en"]);
+    assert.equal(await page.locator(".source").getAttribute("lang"), "ko");
+    await page.getByRole("button", { name: "Say it again" }).click();
+    assert.equal(await page.textContent("#againText"), "죄송하지만 다시 한번 말씀해 주시겠어요?");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("againText")).wordBreak), "keep-all");
+    await page.click("#againBox button");
+
+    await page.click("#twoWay");
+    await app.status("Listening…");
+    for (const id of ["nearHint", "farHint"]) assert.ok(await page.isVisible(`#${id}`), id);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-hint.png` });
+    app.hear("ko", "en", "Is the drawing finished already, or do we have to wait until tomorrow?", "도면은 벌써 다 됐나요, 아니면 내일까지 기다려야 하나요?");
+    app.hear("en", "ko", "내일까지 기다려 주세요.", "Please wait until tomorrow.");
+    await page.locator("#far .row:not(.own) .doubt button").waitFor();
+    await page.locator("#log .row:not(.own) .doubt button:visible").first().waitFor();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#far .row:not(.own) .translation")).wordBreak), "keep-all");
+    assert.equal(await page.textContent("#far .row:not(.own) .doubt span"), "확실하지 않아요");
+    for (const half of ["#far", "#log"]) assert.ok(await page.locator(half).evaluate((box) => box.scrollWidth <= box.clientWidth), `${half} fits`);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-talk.png` });
+    assert.deepEqual(app.errors, []);
+  });
+
   test("translates Tagalog, alone and in both directions, and asks a Tagalog speaker in Tagalog", async (t) => {
     const checks = [];
     const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
@@ -1686,6 +1718,10 @@ describe("page", { concurrency: 4 }, () => {
 
     await app.page.click("#indonesian");
     await app.page.getByText("Casual Indonesian: 7 clips").waitFor({ timeout: 90000 });
+
+    await app.page.click("#korean");
+    await app.page.getByText("Korean work words: 8 clips").waitFor({ timeout: 90000 });
+    assert.match(await app.page.textContent("#report"), /Casual Korean: 7 clips/);
 
     await app.page.click("#hard");
     await app.page.getByText("Loud machines, noise filter on: 8 clips").waitFor({ timeout: 90000 });
