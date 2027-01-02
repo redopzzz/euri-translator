@@ -34,17 +34,15 @@ export const PAIRS = [
   ["ja", "en"],
   ["ja", "fil"],
   ["id", "en"],
+  ["ceb", "en"],
 ];
 
-// Only in the menu when the address of the page ends with ?trial. Move a pair to PAIRS once it is proven.
-export const TRIAL_PAIRS = [["ceb", "en"]];
-
 /** The pair these two languages belong to, in either order, or undefined. */
-export const findPair = (from, to) => [...PAIRS, ...TRIAL_PAIRS].find((pair) => from !== to && pair.includes(from) && pair.includes(to));
+export const findPair = (from, to) => PAIRS.find((pair) => from !== to && pair.includes(from) && pair.includes(to));
 
 /**
  * True when the live model cannot translate this pair. Google's live speech recognizer then writes down what is
- * said, and the translation comes only from the second check. There is no voice.
+ * said, and the translation comes only from the second check. The voice comes from voices/reader.js.
  */
 export const isOnlyWritten = (pair) => pair.includes("ceb");
 
