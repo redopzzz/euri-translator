@@ -150,7 +150,10 @@ export class Session {
     this.direction = direction; // { from, to, voice }, such as { from: "ja", to: "en" }
     this.on = on;
     this.onlyWritten = isOnlyWritten([direction.from, direction.to]);
-    this.transcript = new Transcript(direction.from, direction.to, on.row, on.close);
+    this.transcript = new Transcript(direction.from, direction.to, on.row, (row) => {
+      this.#newWords(row); // long speech closes its line as soon as the words are final
+      on.close(row);
+    });
     this.#connect();
   }
 
@@ -181,6 +184,15 @@ export class Session {
     this.#spokenAt = undefined;
     this.#finished = this.#soundFrom;
     this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+  }
+
+  /** Final words arrived for `row`. */
+  #newWords(row) {
+    if (!this.onlyWritten || !row?.source || row.live === row.source) return;
+    row.times = { spoken: this.transcript.spokenAt, words: Date.now() };
+    row.live = row.source;
+    row.soundFrom ??= this.#finished;
+    this.#translateFirst(row);
   }
 
   #quick({ from, target }, heard) {
@@ -272,13 +284,7 @@ export class Session {
     }
     if (heard?.text) {
       this.transcript.addSource(heard.text, heard.languageCode);
-      const { row } = this.transcript;
-      if (this.onlyWritten && row?.source) {
-        row.times = { spoken: this.transcript.spokenAt, words: Date.now() };
-        row.live = row.source;
-        row.soundFrom ??= this.#finished;
-        this.#translateFirst(row);
-      }
+      this.#newWords(this.transcript.row);
       this.on.heard?.(this.transcript.heard, this.transcript.foreign);
     }
     if (translated?.text) this.transcript.addTranslation(translated.text);
