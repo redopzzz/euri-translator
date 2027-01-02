@@ -1406,9 +1406,7 @@ describe("page", { concurrency: 4 }, () => {
   test("translates Tagalog and English, in one direction, both directions and face to face", async (t) => {
     const checks = [];
     const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
-    const hidden = await open(t);
-    assert.equal(await hidden.page.locator("#direction option[value=fil-en]").count(), 0, "not in the normal menu yet");
-    const app = await open(t, { path: "?trial", check, touch: true });
+    const app = await open(t, { check, touch: true });
     const { page } = app;
     await page.selectOption("#direction", "fil-en");
     await app.start();
@@ -1626,7 +1624,7 @@ describe("page", { concurrency: 4 }, () => {
     });
 
     test("works for every pair and direction", async (t) => {
-      const app = await open2(t, { path: "?trial" });
+      const app = await open2(t);
       const { page } = app;
       const hints = () => page.locator("#nearHint, #farHint").evaluateAll((all) => all.map(({ id, lang }) => `${id} ${lang}`).sort());
       for (const pair of ["ja-en", "ja-fil", "id-en", "ceb-en", "ko-en", "fil-en"]) {
@@ -1668,19 +1666,19 @@ describe("page", { concurrency: 4 }, () => {
     const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
     const { page } = app;
     const menu = () => page.locator("#direction option").allTextContents();
-    assert.deepEqual(await menu(), ["Japanese → English", "Japanese → Tagalog", "Indonesian → English", "Bisaya → English", "Korean → English"]);
+    assert.deepEqual(await menu(), ["Japanese → English", "Japanese → Tagalog", "Indonesian → English", "Bisaya → English", "Korean → English", "Tagalog → English"]);
     await app.start();
     app.hear("en", "ja", "おはよう。", "Good morning.");
     await waitForRows(page, 1);
     await page.click("#swap");
-    assert.deepEqual(await menu(), ["English → Japanese", "Tagalog → Japanese", "English → Indonesian", "English → Bisaya", "English → Korean"]);
+    assert.deepEqual(await menu(), ["English → Japanese", "Tagalog → Japanese", "English → Indonesian", "English → Bisaya", "English → Korean", "English → Tagalog"]);
     await app.status("Listening for English");
     assert.deepEqual(app.passes, ["en", "ja"]);
     app.hear("ja", "en", "Good morning.", "おはよう。");
     await waitForRows(page, 2); // the line from before stays
 
     await page.click("#twoWay");
-    assert.deepEqual(await menu(), ["English ↔ Japanese", "Tagalog ↔ Japanese", "English ↔ Indonesian", "English ↔ Bisaya", "English ↔ Korean"]);
+    assert.deepEqual(await menu(), ["English ↔ Japanese", "Tagalog ↔ Japanese", "English ↔ Indonesian", "English ↔ Bisaya", "English ↔ Korean", "English ↔ Tagalog"]);
     assert.ok(await page.isDisabled("#swap"), "nothing to turn around");
     await app.status("Listening…");
     assert.deepEqual(app.passes.slice(2), ["en"]);

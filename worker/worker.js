@@ -325,8 +325,8 @@ async function check(input, env) {
   const verbs = (await Promise.all(questions.map((question) => askModels(question, env, QUICK_CHECKS)))).map(({ answer }) => answer?.gap);
   const rough = withVerbs(heard, verbs);
   // With 10 sentences by a Bisaya speaker the check alone had 2 right, and 8 with the recognizer before it.
-  // Whether that helps Tagalog to English too is being tested with the trial version.
-  const recognizes = input.from === "ceb" || (input.trial && input.from === "fil" && input.target === "en");
+  // Tagalog to English, 33 recordings on 2027-01-02: it also repaired "day" for "die" and "tell them" for "they said".
+  const recognizes = input.from === "ceb" || (input.from === "fil" && input.target === "en");
   const recognized = recognizes ? await recognize(input, env) : "";
   const feelings = isTried(input) && Object.hasOwn(WAYS, String(input.feelings)) && String(input.feelings);
   const [{ answer, status, used }, alone] = await Promise.all([

@@ -228,17 +228,16 @@ test("uses its own notes for Tagalog and English, without anything about Japanes
   assert.deepEqual(last().bidiGenerateContentSetup.inputAudioTranscription.languageCodes, ["fil", "en"]);
 });
 
-test("asks the speech recognizer for Tagalog to English only in the trial version", async (t) => {
+test("asks the speech recognizer for Tagalog to English, but not for other directions of Tagalog", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "Sige", translation: "Okay" }));
   const asked = async (input) => {
     const before = google.mock.callCount();
     await call("johns-long-access-code", { ...row, ...input }, env, "/check");
     return google.mock.callCount() - before;
   };
-  assert.equal(await asked({ from: "fil", target: "en", trial: true }), 2);
-  assert.equal(await asked({ from: "fil", target: "en" }), 1);
-  assert.equal(await asked({ from: "en", target: "fil", trial: true }), 1);
-  assert.equal(await asked({ from: "fil", target: "ja", trial: true }), 1);
+  assert.equal(await asked({ from: "fil", target: "en" }), 2);
+  assert.equal(await asked({ from: "en", target: "fil" }), 1);
+  assert.equal(await asked({ from: "fil", target: "ja" }), 1);
 });
 
 test("uses the Indonesian notes in place of the Japanese ones for Indonesian and English", async (t) => {

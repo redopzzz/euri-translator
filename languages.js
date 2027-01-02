@@ -43,9 +43,6 @@ export const PAIRS = [
   ["fil", "en"],
 ];
 
-/** Pairs that are still being tested: the menu shows them only with ?trial at the end of the address. */
-export const TRIAL_PAIRS = ["fil-en"];
-
 /** The pair these two languages belong to, in either order, or undefined. */
 export const findPair = (from, to) => PAIRS.find((pair) => from !== to && pair.includes(from) && pair.includes(to));
 
