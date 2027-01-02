@@ -82,7 +82,9 @@ eval/prepare.sh 10
 SERVICE_URL=https://… ACCESS_CODE=… node eval/run.js
 ```
 
-The recordings of people reading are from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
+**https://redopzzz.github.io/euri-translator/eval/feelings.html** is a trial between Japanese and English: it guesses how something is said (happy, angry, sad, surprised, joking or unsure), shows that as a small label, and lets wording and voice follow it. You can try it with your own voice, hear samples, and measure it. The guess is often wrong, most of all in ordinary talk, so the translator itself does not use it (`feelings` in [`worker/worker.js`](worker/worker.js)). Tell people before you try it on them.
+
+The recordings with feelings are from the [JVNV corpus](https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus) (Japanese, CC BY-SA 4.0) and [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D) (English, ODbL 1.0), converted to 16 kHz FLAC. The recordings of people reading are from [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0); `eval/run.js` explains how to add dialect recordings.
 
 ## Changing the code
 

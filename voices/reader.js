@@ -26,11 +26,15 @@ export class Reader {
   #failures = 0;
   #stopped = false;
 
-  /** `voice(data)` gets the sound: base64, 24 kHz, 16-bit, mono. */
-  constructor(service, direction, voice) {
+  /**
+   * `voice(data)` gets the sound: base64, 24 kHz, 16-bit, mono. `done()` is called when a line is over.
+   * `direction` may also choose a voice, and `reader: "feelings"` for a voice that shows feelings.
+   */
+  constructor(service, direction, voice, done = () => {}) {
     this.service = service;
     this.direction = direction;
     this.voice = voice;
+    this.done = done;
     this.#connect();
   }
 
@@ -40,8 +44,8 @@ export class Reader {
   }
 
   /** One line after the other: a new text would cut off the one being spoken. */
-  read(text) {
-    this.#lines.push(text);
+  read(text, feeling = "") {
+    this.#lines.push(`${feeling && `(${feeling}) `}«${text}»`);
     this.#next();
   }
 
@@ -55,7 +59,7 @@ export class Reader {
     if (!this.#socket || this.#sent || !this.#lines.length) return;
     this.#sent = true;
     this.#speaking = false;
-    this.#socket.send(JSON.stringify(WAYS[this.#way](`«${this.#lines[0]}»`)));
+    this.#socket.send(JSON.stringify(WAYS[this.#way](this.#lines[0])));
     this.#timer = setTimeout(() => this.#silent(), SILENT_MS);
   }
 
@@ -73,6 +77,7 @@ export class Reader {
     this.#lines.shift();
     this.#sent = false;
     this.#tries = 0;
+    this.done();
     this.#next();
   }
 
@@ -90,7 +95,7 @@ export class Reader {
   async #connect() {
     let token;
     try {
-      token = await this.service.pass({ ...this.direction, reader: true });
+      token = await this.service.pass({ reader: true, ...this.direction });
     } catch (error) {
       return this.#retry(error.message);
     }
@@ -112,8 +117,10 @@ export class Reader {
     socket.onclose = ({ code, reason }) => {
       this.#socket = undefined;
       clearTimeout(this.#timer);
-      if (this.#speaking && this.#sent) this.#lines.shift(); // its start was heard already
+      const cut = this.#speaking && this.#sent; // its start was heard already, so it is not read again
+      if (cut) this.#lines.shift();
       this.#sent = false;
+      if (cut) this.done();
       this.#retry(`connection closed, ${code} ${reason}`.trim());
     };
   }

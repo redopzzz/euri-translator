@@ -1,0 +1,314 @@
+[
+  {
+    "name": "feel-ja-f1-anger",
+    "lang": "ja",
+    "feeling": "angry",
+    "said": "異議を唱えるのはもうやめろ！君が悪いことをしたことは明白だ。"
+  },
+  {
+    "name": "feel-ja-f1-happy",
+    "lang": "ja",
+    "feeling": "happy",
+    "said": "近所の商店街が再開発されて、ますます繁栄しているよ！みんなが幸せそうで、私も嬉しい！"
+  },
+  {
+    "name": "feel-ja-f1-sad",
+    "lang": "ja",
+    "feeling": "sad",
+    "said": "この部活動が廃部になると聞いた時、胸が締め付けられる思いがした。もう二度とこの場所で、友達と一緒に汗をかいたり、笑ったりすることができないんだ。"
+  },
+  {
+    "name": "feel-ja-f1-surprise",
+    "lang": "ja",
+    "feeling": "surprised",
+    "said": "彼女は映画マニアだと聞いていたけど、部屋に入ったら壁一面に映画ポスターが張り付けてあって、びっくりしました！"
+  },
+  {
+    "name": "feel-ja-f2-anger",
+    "lang": "ja",
+    "feeling": "angry",
+    "said": "異議を唱えるのはもうやめろ！君が悪いことをしたことは明白だ。"
+  },
+  {
+    "name": "feel-ja-f2-happy",
+    "lang": "ja",
+    "feeling": "happy",
+    "said": "近所の商店街が再開発されて、ますます繁栄しているよ！みんなが幸せそうで、私も嬉しい！"
+  },
+  {
+    "name": "feel-ja-f2-sad",
+    "lang": "ja",
+    "feeling": "sad",
+    "said": "この部活動が廃部になると聞いた時、胸が締め付けられる思いがした。もう二度とこの場所で、友達と一緒に汗をかいたり、笑ったりすることができないんだ。"
+  },
+  {
+    "name": "feel-ja-f2-surprise",
+    "lang": "ja",
+    "feeling": "surprised",
+    "said": "彼女は映画マニアだと聞いていたけど、部屋に入ったら壁一面に映画ポスターが張り付けてあって、びっくりしました！"
+  },
+  {
+    "name": "feel-ja-m1-anger",
+    "lang": "ja",
+    "feeling": "angry",
+    "said": "異議を唱えるのはもうやめろ！君が悪いことをしたことは明白だ。"
+  },
+  {
+    "name": "feel-ja-m1-happy",
+    "lang": "ja",
+    "feeling": "happy",
+    "said": "近所の商店街が再開発されて、ますます繁栄しているよ！みんなが幸せそうで、私も嬉しい！"
+  },
+  {
+    "name": "feel-ja-m1-sad",
+    "lang": "ja",
+    "feeling": "sad",
+    "said": "この部活動が廃部になると聞いた時、胸が締め付けられる思いがした。もう二度とこの場所で、友達と一緒に汗をかいたり、笑ったりすることができないんだ。"
+  },
+  {
+    "name": "feel-ja-m1-surprise",
+    "lang": "ja",
+    "feeling": "surprised",
+    "said": "彼女は映画マニアだと聞いていたけど、部屋に入ったら壁一面に映画ポスターが張り付けてあって、びっくりしました！"
+  },
+  {
+    "name": "feel-ja-m2-anger",
+    "lang": "ja",
+    "feeling": "angry",
+    "said": "異議を唱えるのはもうやめろ！君が悪いことをしたことは明白だ。"
+  },
+  {
+    "name": "feel-ja-m2-happy",
+    "lang": "ja",
+    "feeling": "happy",
+    "said": "近所の商店街が再開発されて、ますます繁栄しているよ！みんなが幸せそうで、私も嬉しい！"
+  },
+  {
+    "name": "feel-ja-m2-sad",
+    "lang": "ja",
+    "feeling": "sad",
+    "said": "この部活動が廃部になると聞いた時、胸が締め付けられる思いがした。もう二度とこの場所で、友達と一緒に汗をかいたり、笑ったりすることができないんだ。"
+  },
+  {
+    "name": "feel-ja-m2-surprise",
+    "lang": "ja",
+    "feeling": "surprised",
+    "said": "彼女は映画マニアだと聞いていたけど、部屋に入ったら壁一面に映画ポスターが張り付けてあって、びっくりしました！"
+  },
+  {
+    "name": "feel-en-1001-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1001-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1001-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1001-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1002-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1002-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1002-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1002-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1007-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1007-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1007-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1007-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1012-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1012-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1012-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1012-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "That is exactly what happened."
+  },
+  {
+    "name": "feel-en-1023-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1023-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1023-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1023-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "I'm on my way to the meeting."
+  },
+  {
+    "name": "feel-en-1044-ang",
+    "lang": "en",
+    "feeling": "angry",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1044-hap",
+    "lang": "en",
+    "feeling": "happy",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1044-sad",
+    "lang": "en",
+    "feeling": "sad",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "feel-en-1044-neu",
+    "lang": "en",
+    "feeling": "calm",
+    "said": "I think I've seen this before."
+  },
+  {
+    "name": "ja-1530",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "ここは火曜日に伐採される予定だったが、裁判所による緊急判決によって救われました。"
+  },
+  {
+    "name": "ja-1554",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "彼はWi-Fiで鳴るドアベルを作ったそうです。"
+  },
+  {
+    "name": "ja-1596",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "自然主義者や哲学者たちは、古典書、特にラテン語で書かれた聖書に注目していました。"
+  },
+  {
+    "name": "ja-1619",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "しかし、カタルーニャ語が第一公用語として法律で定められているため、ほとんどの標識がカタルーニャ語のみで表示されています。"
+  },
+  {
+    "name": "feel-ja-calm-1578",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "その後、ラッカ・シンが先頭に立ってバジャンを歌いました。"
+  },
+  {
+    "name": "feel-ja-calm-1586",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "最初のレースはスラロームでしたが、彼女は最初の滑走でリタイア（Did Not Finish）となりました。このレースでは116人の選手のうち36人が同じ結果となりました。"
+  },
+  {
+    "name": "feel-ja-calm-1630",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "メキシコのアーリー・ベラスケスは、男子シッティングスーパーGで15位に終わりました。ニュージーランドのアダム・ホールは、男子スタンディング・スーパーGで9位に入賞しました。"
+  },
+  {
+    "name": "feel-ja-calm-1591",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "ニュート・ジングリッチ元下院議長、リック・ペリーテキサス州知事、ミケーレ・バックマン下院議員がそれぞれ4位、5位、6位に入りました。"
+  },
+  {
+    "name": "feel-ja-calm-1510",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "また、国連では、地球温暖化の影響を被っている国々がその影響に対処できるように支援するための基金について最終決定したいと考えています。"
+  },
+  {
+    "name": "feel-ja-calm-1587",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "今シーズン最初の発病例が報告されたのは7月下旬でした。"
+  },
+  {
+    "name": "feel-ja-calm-1565",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "科学の主な目的は、科学的方法によって世界の仕組みを解明することです。実際、この方法はほとんどの科学研究の指針となっています。"
+  },
+  {
+    "name": "feel-ja-calm-1527",
+    "lang": "ja",
+    "feeling": "calm",
+    "said": "ポーランドの視覚障害者スキーヤー、マキエイ・クレツェルとガイドのアンナ・オガルジンスカはスーパーＧで13位に入賞した。韓国のパク・ジョンソークは、男子シッティング・スーパーＧで２４位に終わった。"
+  }
+]
