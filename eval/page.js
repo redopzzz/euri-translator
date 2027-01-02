@@ -4,7 +4,7 @@ import { SERVICE_URL } from "../config.js";
 import { details, summary } from "./measure.js";
 
 const RATE = 16000;
-const NOISY = ["ja-1530", "ja-1596", "en-1562", "id-casual-04", "id-work-03", "en-id-02", "ko-casual-04", "ko-work-03"]; // played a second time with noise
+const NOISY = ["ja-1530", "ja-1596", "en-1562", "id-casual-04", "id-work-03", "en-id-02", "ko-casual-04", "ko-work-03", "tl-09b to English"]; // played a second time with noise
 const SPEECH_TO_NOISE = 2; // speech is twice as strong as the noise (6 dB): a loud street or café
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +34,7 @@ const toPcm = (samples) =>
 // Two people and one computer voice take turns. The second and the last are the same person.
 const TALK = { "ja-1530": "A", "ja-1554": "B", "work-12": "C", "ja-1596": "B" };
 
-/** Loads "clips" (read speech, clean and with noise), "casual", "work", "tagalog", "indonesian", "bisaya" and "korean" (both ways), "taglish", "tagalog-new" (mistakes found by it, and new sentences), "new" (work sentences written after the word list), "hard" (loud machines, and words that sound alike), "everyday" (short forms, left out words, dialects), "everyday-new" (sentences that no hint was written for), "memory" (words that only older lines explain) or "talk" (several people). */
+/** Loads "clips" (read speech, clean and with noise), "casual", "work", "tagalog", "indonesian", "bisaya", "korean" and "tagalog-english" (both ways), "taglish", "tagalog-new" (mistakes found by it, and new sentences), "new" (work sentences written after the word list), "hard" (loud machines, and words that sound alike), "everyday" (short forms, left out words, dialects), "everyday-new" (sentences that no hint was written for), "memory" (words that only older lines explain) or "talk" (several people). */
 async function loadClips(set) {
   if (set === "talk") {
     const clips = [...(await loadClips("clips")), ...(await loadClips("work"))];
@@ -59,7 +59,7 @@ async function loadClips(set) {
   return clips;
 }
 
-const setButtons = (disabled) => ["all", "run", "casual", "work", "hard", "everyday", "everyday-new", "memory", "tagalog", "taglish", "tagalog-new", "indonesian", "bisaya", "korean", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
+const setButtons = (disabled) => ["all", "run", "casual", "work", "hard", "everyday", "everyday-new", "memory", "tagalog", "taglish", "tagalog-new", "indonesian", "bisaya", "korean", "tagalog-english", "talk", "trial"].forEach((id) => ($(id).disabled = disabled));
 
 /** Plays one set of recordings, adds its report to the page, and returns false when it had to stop. */
 async function play(set, trial) {
@@ -111,7 +111,7 @@ $("copy").addEventListener("click", async () => {
 });
 
 if (code) {
-  const buttons = { run: "clips", casual: "casual", work: "work", hard: "hard", everyday: "everyday", "everyday-new": "everyday-new", memory: "memory", tagalog: "tagalog", taglish: "taglish", "tagalog-new": "tagalog-new", indonesian: "indonesian", bisaya: "bisaya", korean: "korean", talk: "talk" };
+  const buttons = { run: "clips", casual: "casual", work: "work", hard: "hard", everyday: "everyday", "everyday-new": "everyday-new", memory: "memory", tagalog: "tagalog", taglish: "taglish", "tagalog-new": "tagalog-new", indonesian: "indonesian", bisaya: "bisaya", korean: "korean", "tagalog-english": "tagalog-english", talk: "talk" };
   for (const [id, set] of Object.entries(buttons)) $(id).addEventListener("click", () => run([set, $("trial").checked]));
   $("all").addEventListener("click", () => run(...["clips", "new", "work", "casual"].map((set) => [set, $("trial").checked])));
 } else {

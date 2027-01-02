@@ -18,7 +18,7 @@ import { indonesian } from "./indonesian.js";
 import { korean } from "./korean.js";
 import { reader } from "./reader.js";
 import { SLANG } from "./slang.js";
-import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
+import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG, tagalog } from "./tagalog.js";
 import { FACTS, WORK } from "./work.js";
 import { VERB, markAlike, soundsAlike, verbQuestions, withVerbs } from "./listening.js";
 
@@ -168,6 +168,7 @@ Casual speech: people talk in short, unfinished sentences. In Japanese they leav
 /** The same for the other languages paired with English. */
 function notes(pair, spoken, target) {
   if (pair.includes("ceb")) return bisaya(spoken, target);
+  if (pair.includes("fil")) return tagalog(spoken);
   return pair.includes("ko") ? korean(target) : indonesian(target);
 }
 
@@ -198,7 +199,7 @@ ${proven ? `
 Dialect words that look like ordinary words. Use the dialect meaning only when the ordinary one does not fit the sentence, or when the speaker clearly uses that dialect:
 ${DIALECTS}
 ` : ""}
-${pair.includes("fil") ? `${TAGALOG}${spoken === "fil" ? `\n${HEARING_TAGALOG}` : ""}
+${pair.includes("fil") && pair.includes("ja") ? `${TAGALOG}${spoken === "fil" ? `\n${HEARING_TAGALOG}` : ""}
 
 ` : ""}${older ? `Older lines: the message also shows older lines of the same conversation, by anyone. They serve one purpose: when the recording fits several words that sound the same, such as 機械 and 機会, and this sentence alone leaves both possible, choose the one that fits the older lines. If only one of them makes sense with the other words of this sentence, take that one, whatever the older lines are about: people change the subject. Never copy content from older lines that was not said now.
 
@@ -263,8 +264,8 @@ async function pass(input, env) {
 // The model sometimes writes these in English or with wide brackets.
 const withKanji = (text) =>
   text
-    .replace(/[(（]\s*(?:笑い?|laugh(?:s|ing|ter)?|웃음|chuckles?|giggles?)\s*[)）]/gi, "(笑)")
-    .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|울음|sobbing)\s*[)）]/gi, "(泣)");
+    .replace(/[(（]\s*(?:笑い?|laugh(?:s|ing|ter)?|웃음|tawa|tumatawa|chuckles?|giggles?)\s*[)）]/gi, "(笑)")
+    .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|울음|umiiyak|sobbing)\s*[)）]/gi, "(泣)");
 
 /** Asks the models in turn until one answers. `answer` is null when its text is not readable. */
 async function askModels(body, env, models = CHECKS) {
@@ -324,7 +325,9 @@ async function check(input, env) {
   const verbs = (await Promise.all(questions.map((question) => askModels(question, env, QUICK_CHECKS)))).map(({ answer }) => answer?.gap);
   const rough = withVerbs(heard, verbs);
   // With 10 sentences by a Bisaya speaker the check alone had 2 right, and 8 with the recognizer before it.
-  const recognized = input.from === "ceb" ? await recognize(input, env) : "";
+  // Whether that helps Tagalog to English too is being tested with the trial version.
+  const recognizes = input.from === "ceb" || (input.trial && input.from === "fil" && input.target === "en");
+  const recognized = recognizes ? await recognize(input, env) : "";
   const feelings = input.feelings === true && isTried(input);
   const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "", recognized, feelings }), env);
   if (status) return refused(status);

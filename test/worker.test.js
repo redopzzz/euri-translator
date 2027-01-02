@@ -186,7 +186,7 @@ test("accepts only the pairs the app translates, and a page from before there we
   assert.equal((await call("johns-long-access-code", { from: "fil", target: "ja" })).status, 200);
   assert.equal((await call("johns-long-access-code", { target: "ja" })).status, 200);
   assert.deepEqual([0, 1, 2].map(heardIn), [["ja", "fil"], ["ja", "fil"], ["ja", "en"]]);
-  for (const [from, target] of [["en", "fil"], ["ja", "ja"], ["constructor", "en"], [["ja"], "en"]]) {
+  for (const [from, target] of [["ko", "fil"], ["ja", "ja"], ["constructor", "en"], [["ja"], "en"]]) {
     assert.equal((await call("johns-long-access-code", { from, target })).status, 400, `${from} ${target}`);
   }
   assert.equal((await call("johns-long-access-code", null)).status, 400);
@@ -205,6 +205,40 @@ test("uses the Tagalog notes only for Tagalog, and its slang only from Tagalog",
   assert.deepEqual(sent.map((text) => text.includes(SLANG)), [false, true, true, false]);
   assert.deepEqual(sent.map((text) => text.includes(HEARING_TAGALOG)), [true, false, false, false]);
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
+});
+
+test("uses its own notes for Tagalog and English, without anything about Japanese", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "Charot lang! (tumatawa)", translation: "Just kidding! (laughs)" }));
+  const last = () => JSON.parse(google.mock.calls.at(-1).arguments[1].body);
+  const sent = [];
+  for (const [from, target] of [["fil", "en"], ["en", "fil"], ["fil", "ja"], ["id", "en"]]) {
+    const response = await call("johns-long-access-code", { ...row, from, target }, env, "/check");
+    sent.push(last().systemInstruction.parts[0].text);
+    if (sent.length === 1) assert.equal((await response.json()).source, "Charot lang! (笑)");
+  }
+  assert.match(sent[0], /^You are an expert Tagalog to English interpreter/);
+  assert.match(sent[1], /^You are an expert English to Tagalog interpreter/);
+  assert.deepEqual(sent.map((text) => text.includes("kapal: thickness")), [true, true, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes("petmalu: amazing")), [true, false, true, false]);
+  assert.deepEqual(sent.map((text) => text.includes("Into Tagalog, write")), [false, true, true, false]);
+  for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
+  for (const text of sent.slice(0, 2)) assert.doesNotMatch(text, /板厚|left out of Japanese|です・ます/);
+  await call("johns-long-access-code", { from: "en", target: "fil" });
+  assert.equal(last().bidiGenerateContentSetup.model, "models/gemini-3.5-live-translate-preview");
+  assert.deepEqual(last().bidiGenerateContentSetup.inputAudioTranscription.languageCodes, ["fil", "en"]);
+});
+
+test("asks the speech recognizer for Tagalog to English only in the trial version", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "Sige", translation: "Okay" }));
+  const asked = async (input) => {
+    const before = google.mock.callCount();
+    await call("johns-long-access-code", { ...row, ...input }, env, "/check");
+    return google.mock.callCount() - before;
+  };
+  assert.equal(await asked({ from: "fil", target: "en", trial: true }), 2);
+  assert.equal(await asked({ from: "fil", target: "en" }), 1);
+  assert.equal(await asked({ from: "en", target: "fil", trial: true }), 1);
+  assert.equal(await asked({ from: "fil", target: "ja", trial: true }), 1);
 });
 
 test("uses the Indonesian notes in place of the Japanese ones for Indonesian and English", async (t) => {
