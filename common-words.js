@@ -1,4 +1,4 @@
-// Tells Indonesian or Bisaya and English apart by their everyday words. The two share an alphabet, so letters give no
+// Tells Indonesian, Bisaya or Tagalog and English apart by their everyday words. The two share an alphabet, so letters give no
 // clue. Indonesian speakers often mix in English nouns and verbs ("file-nya udah di-upload"), so only small
 // words that hold a sentence together count, and words used in both, such as "meeting" or "sorry", do not.
 
@@ -30,6 +30,21 @@ const WORDS = {
     need like look looks find found put keep kept leave left don't won't can't isn't gonna wanna gotta because while
     until since so one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty
     hundred thousand first last next new old good great long people time year years day days thing things way`),
+  // Without those that also appear in English speech, such as "at", "may", "ate", "noon", "to", "ng" (NG parts) or "san".
+  fil: list(`
+    ang nga mga sa ni kay sina nina ay na pa ba po opo oho ko ka mo ako ikaw kayo siya sila kami tayo kita
+    niya nila namin natin ninyo nyo akin iyo kaniya kanya kanila amin atin inyo ito iyan yan iyon yun yung iyong nito
+    niyan nyan nung dito diyan dyan doon dun rito riyan roon ganito ganyan ganun ganoon heto eto ayan ayun
+    hindi di wala walang wag huwag ayaw ayoko meron mayroon mayroong kailangan kelangan pwede puwede pwedeng
+    gusto gustong dapat ano anong sino sinong saan kailan kelan bakit paano pano magkano ilan ilang alin
+    oo sige salamat pasensya paumanhin lang lamang naman din rin daw raw pala yata kasi sana muna nalang parang
+    kaya kung kapag pag pero kahit dahil para habang bago pagkatapos tapos saka tsaka hanggang mula galing tungkol
+    ngayon bukas kahapon kanina mamaya kagabi araw gabi umaga tanghali hapon linggo buwan taon oras
+    isa isang dalawa dalawang tatlo tatlong apat limang anim pito walo siyam sampu sampung daan libo
+    lahat marami maraming konti konting kaunti masyado sobrang talaga talagang medyo ulit uli palagi lagi minsan
+    maganda magandang mabuti masama mali tama totoo bagong luma malaki maliit mahal mura mainit malamig pangit
+    sabi sabihin sinabi gawa gawin ginawa bigay kuha kunin tingnan pakitingnan alam alis uwi punta dumating
+    naku grabe charot kuya tol sayang bahala nandito nandyan nasa ibig ibang iba kulang`),
   ceb: list(`
     ang nga sa og ug kay mga si ni kang ko ka ikaw siya kami kita mi ta mo kamo sila nako nimo niya namo nato ninyo
     nila akong akoa imong imoha iyang iyaha among atong inyong ilang ako kini kana kadto ni na kani kanang kato dinhi
@@ -45,14 +60,20 @@ const WORDS = {
 const SHAPES = {
   id: /^(?:di-.+|.{3,}-?nya|.{4,}kan|(?:meng|meny|peng|peny).{3,}|ber[^aeiou].{3,}an)$/,
   en: /['’](?:s|t|d|m|ll|re|ve)$|th/,
+  // "i-check", "na-send", "nagpadala", "makakapunta", but not "magnet", "magazine" or "nagging".
+  fil: /^(?:(?:i|ma|na|mag|nag|pag|naka|maka|paki|ipa|pina|ni)-.{2,}|(?:mag|nag)(?![nai]|g).{4,}|(?:naka|maka|paki(?!s)|pinag|ipina|nagka|magka).{3,})$/,
   ceb: /^(?:gi.{4,}|mag.{4,}|nag.{4,}|ni.{5,}|.{3,}-a)$/,
 };
 
-/** Which of `pair` the words belong to, or null when they give no clear answer. Knows "id", "ceb" and "en". */
+// Filipinos put whole English phrases into a Tagalog sentence, but English speakers use no Tagalog words.
+// So a Tagalog word says more than an English one: "Can you send me the file kasi may meeting ako".
+const WEIGHT = { fil: 5 };
+
+/** Which of `pair` the words belong to, or null when they give no clear answer. Knows "id", "ceb", "fil" and "en". */
 export function languageOfWords(text, pair) {
   const score = Object.fromEntries(pair.map((language) => [language, 0]));
   for (const word of text.toLowerCase().match(/\p{L}[\p{L}'’-]*/gu) ?? []) {
-    for (const language of pair) if (WORDS[language]?.has(word) || SHAPES[language]?.test(word)) score[language]++;
+    for (const language of pair) if (WORDS[language]?.has(word) || SHAPES[language]?.test(word)) score[language] += WEIGHT[language] ?? 1;
   }
   const [a, b] = pair;
   if (score[a] === score[b]) return null;

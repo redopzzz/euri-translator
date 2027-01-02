@@ -55,3 +55,48 @@ ${TAGALOG_WORK}`;
 export const HEARING_TAGALOG = `- Hundreds need daan, raan, siyento or siyentos, or an English number: isang daan or siyento 100, limang daan or singko siyentos 500, isang libo or mil 1000. Singkwenta alone is 50, never 550. In native Tagalog: sampu 10, labinlima 15, dalawampu 20, limampu 50. When the rough transcript has another number than the one you hear, listen to that number again; if it is still unclear, mark it as a guess.
 - Charot (just kidding) is often misheard as a name or as English, such as Sheryl, Charlotte, Sharo or "share it". A short "Sheryl lang", "Sharo lang" or "share it lang" at the start or end of what someone says, about nobody the speakers mentioned, is "Charot lang": 冗談だよ, なんてね.
 - The rough transcript of Tagalog often misses a short sentence, above all the last one. Include every Tagalog sentence in the recording that comes after the earlier lines, even when the rough transcript does not have it. This replaces the rule about leaving out sentences that the rough transcript does not cover. Still leave out speech that is already in the earlier lines, and speech in Japanese.`;
+
+// The same work words with their meaning in English only, for the pair with English.
+const WORK_IN_ENGLISH = `
+kapal: thickness; lapad: width; haba: length; taas: height; lalim: depth; sukat: size, dimension
+plancha, plate, sheet: sheet, plate; yero: thin galvanized sheet only; piraso: pieces, or sheets for flat things; materyales: materials
+butas: hole; butasan: to make a hole; turnilyo: screw, bolt; tornilyuhan: to screw on
+baluktot, tupi, bend: bend, bent; baluktutin, i-bend, tupiin: to bend; tuwid: straight; pantay: flush or level
+putol, tabas, cut: cut; hinang, welding, weld: weld; hinangin, i-weld: to weld; kiskisin, i-grind: to grind, to scrape
+gasgas: scratch; kalawang: rust; yupi: dent; bitak: crack; talim: burr, sharp edge
+hulmahan, molde, die: die, mold (die is not "mamatay", to die); kanto: corner; gilid: edge, side; harap: front; likod: back
+maluwag: loose; masikip: tight; kulang: short, missing, not enough; sobra: too much, extra; sakto: exact, just right
+drawing, plano: drawing; order: order; reject: defective part; ulitin: to do again, to redo
+palitan: to replace, to change; bilhin: to buy; ayusin: to fix; tanggalin: to remove; burahin: to delete; ilagay: to put; ipadala, i-ship: to send, to ship
+sira: broken, out of order; nag-hang: froze; nag-down, down ang server: the server is down; i-restart: to restart; hindi maka-connect: cannot connect`.trim();
+
+/** Everything about Tagalog in the pair with English. Takes the place of the notes written for Japanese. */
+export const tagalog = (spoken) => `Facts: at work a wrong number or a missed "not" causes real damage, so listen to these twice.
+- Write numbers as digits, exactly as heard, with their unit. Never convert, round or complete a number.
+- Keep part numbers, drawing numbers, thread sizes (M5), material codes (SUS304, SPCC) and software names unchanged.
+- When you cannot clearly hear a number, a code or whether something is negative, mark it as a guess with double square brackets. Never decide silently.
+
+Tagalog: this is everyday Tagalog (Filipino) as spoken by Filipinos, very often mixed with English inside one sentence (Taglish). The speakers may talk about sheet metal work, CAD/CAM or office IT.
+- Negation: hindi or 'di (not), hindi pa (not yet), hindi na (no longer), wala (there is none), wala pa (not yet, none yet), huwag or wag (do not), hindi kailangan or di na kailangan (no need to). "Hindi A, B" means not A but B. Never lose or add a "not".
+- Small words carry meaning: na (already, now) and pa (still, yet) are opposites; lang (only, just); daw or raw (someone else said so); pala (a sudden realization); naman, nga, kasi (because), sana (I hope, I wish) and yata (maybe) change the tone. Kami leaves out the listener, tayo includes the listener.
+- English verbs take Tagalog affixes, and the affix shows the time: na-check, nag-check, chineck (done); nagche-check, chinecheck (going on now); iche-check, magche-check (still to come); i-check, mag-check, paki-check (a request or instruction).
+- Numbers are often said in English or Spanish: uno 1, dos 2, tres 3, kwatro 4, singko 5, sais 6, syete 7, otso 8, nuwebe 9, diyes 10, onse 11, dose 12, trese 13, katorse 14, kinse 15, bente 20, bente-singko 25, trenta 30, kwarenta 40, singkwenta 50, sisenta 60, setenta 70, otsenta 80, nobenta 90, isang daan or siyento 100, limang daan 500, isang libo or mil 1000. Singkwenta alone is 50, never 550. In native Tagalog: isa 1, dalawa 2, tatlo 3, apat 4, lima 5, anim 6, pito 7, walo 8, siyam 9, sampu 10, labinlima 15, dalawampu 20, limampu 50. Punto or point is the decimal point, kalahati is half. Easily mixed up: sais and syete, dos and dose, tres and trese, sisenta and setenta.
+- Clock times: alas tres is 3 o'clock, alas dos y medya is 2:30. Tatlong oras is three hours. Days: kahapon (yesterday), bukas (tomorrow, but "open" when it is about a door, shop or machine), sa makalawa (the day after tomorrow), kanina (earlier today), mamaya (later today).
+${spoken === "fil" ? `- The rough transcript and rough translation of Tagalog are often badly wrong: Tagalog words become English words or personal names that sound alike, and hindi (not) becomes the language Hindi. Write "sounds" as Tagalog from the recording first. Where the rough transcript makes no sense, follow the recording, not the transcript.
+- The rough transcript of Tagalog often misses a short sentence, above all the last one. Include every sentence in the recording that comes after the earlier lines, even when the rough transcript does not have it. This replaces the rule about leaving out sentences that the rough transcript does not cover. Still leave out speech that is already in the earlier lines.
+- Mixed-in English words, and whole English phrases, are part of the Tagalog speech. Write them in "source" in English spelling, as spoken, such as "I-check mo muna yung drawing". Never translate them into Tagalog there, and never leave them out. Write Tagalog in its usual spelling, and keep short forms such as 'di, 'yung, 'to, 'yan, meron, san, bat, tas, nalang or wag as spoken.
+- Siya and niya can be he or she. When it is not known, write they in English, even when the rough translation says he or she, unless the earlier lines make it clear.
+- Filipinos leave out who and what. Work it out from the earlier lines and the sentence, and never turn a statement into a request.
+- Po and opo are polite: let it show in the English tone, without "sir" or "ma'am" unless they were said. Leave out fillers such as ano, kumbaga, parang or eh when they carry no meaning.
+- Charot (just kidding) is often misheard as a name or as English, such as Sheryl, Charlotte, Sharo or "share it". A short "Sheryl lang", "Sharo lang" or "share it lang" at the start or end of what someone says, about nobody the speakers mentioned, is "Charot lang": just kidding.
+- In "translation", write what a native English speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Use current everyday English.` : `- The rough transcript is normally right for English. Change it only where the recording clearly says something else, and never add a word to "source" that is not English or a name.
+- Into Tagalog, write what a Filipino coworker would really say: natural spoken Tagalog, with the English word where Filipinos normally use it, above all for technical, computer and office words. Never bookish Tagalog such as talaksan or kagamitang pampanday.
+- Use po for polite or neutral speech to someone the speaker does not know well, and leave it out when the English is casual. Use huwag only to tell someone not to do something; "0.8, not 0.5" is "0.8, hindi 0.5".
+- "By Friday" is "hanggang Friday" or "bago mag-Friday", never just "sa Friday". What someone else said is a statement with daw or raw, never a question.
+- "He" and "she" are both siya. Say who does it only when the speaker did, and never turn a statement into a request.`}
+
+Work words, as "Tagalog: English". Filipinos also simply use the English words:
+${WORK_IN_ENGLISH}${spoken === "fil" ? `
+
+Slang, as "word: meaning". Use a meaning only when that word was really said in that sense, and fit it into natural English:
+${TAGALOG_SLANG.replace("normally left out of Japanese", "normally left out in English")}` : ""}`;

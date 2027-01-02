@@ -22,7 +22,7 @@ export const LANGUAGES = {
     face: { hint: "お話しください。翻訳がここに出ます。", unsure: "不確かです", loud: "騒音のため、間違いの可能性あり", unchecked: "未確認", repeat: "もう一度聞く" } },
   en: { name: "English", script: LATIN, short: 40, long: 130, pace: 65, again: "Could you say that again, please?", laughs: "laughs", cries: "cries",
     face: { hint: "Just speak. The translation appears here.", unsure: "Not sure", loud: "Loud here, may be wrong", unchecked: "Not checked", repeat: "Say it again" } },
-  fil: { name: "Tagalog", script: LATIN, short: 40, long: 130, pace: 65, again: "Puwede po bang pakiulit?",
+  fil: { name: "Tagalog", script: LATIN, short: 40, long: 130, pace: 65, again: "Puwede po bang pakiulit?", laughs: "tumatawa", cries: "umiiyak",
     face: { hint: "Magsalita lang po. Dito lalabas ang salin.", unsure: "Hindi sigurado", loud: "Maingay dito, baka mali", unchecked: "Hindi pa nasusuri", repeat: "Ipaulit" } },
   id: { name: "Indonesian", script: LATIN, short: 40, long: 130, pace: 65, again: "Maaf, bisa tolong diulang sekali lagi?", laughs: "tertawa", cries: "menangis",
     face: { hint: "Silakan bicara. Terjemahannya muncul di sini.", unsure: "Kurang yakin", loud: "Berisik di sini, mungkin salah", unchecked: "Belum diperiksa", repeat: "Minta ulangi" } },
@@ -40,7 +40,11 @@ export const PAIRS = [
   ["id", "en"],
   ["ceb", "en"],
   ["ko", "en"],
+  ["fil", "en"],
 ];
+
+/** Pairs that are still being tested: the menu shows them only with ?trial at the end of the address. */
+export const TRIAL_PAIRS = ["fil-en"];
 
 /** The pair these two languages belong to, in either order, or undefined. */
 export const findPair = (from, to) => PAIRS.find((pair) => from !== to && pair.includes(from) && pair.includes(to));
@@ -68,8 +72,11 @@ export function detectLanguage(text, code = "", pair = PAIRS[0]) {
   if (spoken) return spoken;
   const named = pair.find((language) => code.split("-")[0] === language);
   if (named) return named;
-  // Bisaya is sometimes taken for a language that sounds alike.
-  if (pair.includes("ceb") && code) return "ceb";
+  // Bisaya and Tagalog are sometimes taken for a language that sounds alike.
+  if (code && sharesLetters(pair)) {
+    const mistaken = pair.find((language) => language === "ceb" || language === "fil");
+    if (mistaken) return mistaken;
+  }
   // Without a usable code, letters decide, unless both languages are written with the same ones.
   const possible = pair.filter((language) => LANGUAGES[language].script.test(text));
   return possible.length === 1 ? possible[0] : null;
