@@ -4,10 +4,25 @@
 import { SOCKET_URL } from "../live.js";
 
 const MAX_FAILURES = 5;
+const SILENT_MS = 4000; // no sound this long after a line was sent: try the other way to send it
+const LONGEST_MS = 20000; // a line that never ends must not hold back the next ones
+
+// Google documents both ways to give the model text. Which one makes it speak is tried out with the first line.
+const WAYS = [
+  (text) => ({ realtimeInput: { text } }),
+  (text) => ({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }),
+];
 
 export class Reader {
+  problem = ""; // why nothing is heard, for the report
+  heard = 0; // lines that were read
   #socket; // set only while it can read
-  #waiting = []; // lines that came before the connection was ready
+  #lines = []; // the first one is being read, once `#sent` is set
+  #sent = false;
+  #speaking = false;
+  #way = 0;
+  #tries = 0;
+  #timer;
   #failures = 0;
   #stopped = false;
 
@@ -19,42 +34,94 @@ export class Reader {
     this.#connect();
   }
 
+  get state() {
+    const connection = this.#socket ? "connected" : this.#failures >= MAX_FAILURES ? "gave up" : "not connected";
+    return `${connection}, ${this.heard} read, ${this.#lines.length} waiting${this.problem && `, last problem: ${this.problem}`}`;
+  }
+
+  /** One line after the other: a new text would cut off the one being spoken. */
   read(text) {
-    if (!this.#socket) return this.#waiting.push(text);
-    this.#socket.send(JSON.stringify({ realtimeInput: { text: `«${text}»` } }));
+    this.#lines.push(text);
+    this.#next();
   }
 
   stop() {
     this.#stopped = true;
+    clearTimeout(this.#timer);
     this.#socket?.close();
   }
 
+  #next() {
+    if (!this.#socket || this.#sent || !this.#lines.length) return;
+    this.#sent = true;
+    this.#speaking = false;
+    this.#socket.send(JSON.stringify(WAYS[this.#way](`«${this.#lines[0]}»`)));
+    this.#timer = setTimeout(() => this.#silent(), SILENT_MS);
+  }
+
+  #silent() {
+    this.problem = `no sound after ${SILENT_MS / 1000} s, way ${this.#way + 1}`;
+    this.#way = 1 - this.#way;
+    this.#sent = false;
+    if (++this.#tries === WAYS.length) this.#done();
+    else this.#next();
+  }
+
+  /** The first line is over. */
+  #done() {
+    clearTimeout(this.#timer);
+    this.#lines.shift();
+    this.#sent = false;
+    this.#tries = 0;
+    this.#next();
+  }
+
+  #sound(data) {
+    if (this.#sent && !this.#speaking) {
+      this.#speaking = true;
+      this.heard++;
+      this.#failures = 0;
+      clearTimeout(this.#timer);
+      this.#timer = setTimeout(() => this.#done(), LONGEST_MS);
+    }
+    this.voice(data);
+  }
+
   async #connect() {
-    const token = await this.service.pass({ ...this.direction, reader: true }).catch(() => null);
+    let token;
+    try {
+      token = await this.service.pass({ ...this.direction, reader: true });
+    } catch (error) {
+      return this.#retry(error.message);
+    }
     if (this.#stopped) return;
-    if (!token) return this.#retry();
     const socket = new WebSocket(`${SOCKET_URL}?access_token=${encodeURIComponent(token)}`);
     socket.binaryType = "arraybuffer";
     socket.onopen = () => socket.send(JSON.stringify({ setup: {} }));
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data));
+      if (this.#stopped) return socket.close();
       if (message.setupComplete) {
-        if (this.#stopped) return socket.close();
         this.#socket = socket;
-        this.#failures = 0;
-        for (const text of this.#waiting.splice(0)) this.read(text);
+        this.#next();
       }
-      if (this.#stopped) return;
-      for (const { inlineData } of message.serverContent?.modelTurn?.parts ?? []) if (inlineData) this.voice(inlineData.data);
+      const content = message.serverContent;
+      for (const { inlineData } of content?.modelTurn?.parts ?? []) if (inlineData) this.#sound(inlineData.data);
+      if (content?.turnComplete && this.#speaking && this.#sent) this.#done();
     };
-    socket.onclose = () => {
+    socket.onclose = ({ code, reason }) => {
       this.#socket = undefined;
-      this.#retry();
+      clearTimeout(this.#timer);
+      if (this.#speaking && this.#sent) this.#lines.shift(); // its start was heard already
+      this.#sent = false;
+      this.#retry(`connection closed, ${code} ${reason}`.trim());
     };
   }
 
-  #retry() {
-    if (this.#stopped || ++this.#failures >= MAX_FAILURES) return;
+  #retry(problem) {
+    if (this.#stopped) return;
+    this.problem = problem;
+    if (++this.#failures >= MAX_FAILURES) return;
     setTimeout(() => this.#stopped || this.#connect(), 1000 * 2 ** (this.#failures - 1));
   }
 }

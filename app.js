@@ -1,5 +1,5 @@
 import { SERVICE_URL } from "./config.js";
-import { LANGUAGES, PAIRS, TRIAL_PAIRS } from "./languages.js";
+import { LANGUAGES, PAIRS, isOnlyWritten } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { QUIET } from "./voices/follow.js";
@@ -12,8 +12,8 @@ const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
+// With ?trial at the end of the address: the voice for Bisaya, until John has approved how it sounds, and the report.
 const TRIAL = new URLSearchParams(location.search).has("trial");
-const MENU = TRIAL ? [...PAIRS, ...TRIAL_PAIRS] : PAIRS;
 
 let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
@@ -96,20 +96,30 @@ function directions() {
 /** Writes every pair in the menu the way it would be translated now. */
 function showDirections() {
   [...$("direction").options].forEach((option, i) => {
-    const [from, to] = (swapped ? [...MENU[i]].reverse() : MENU[i]).map((language) => LANGUAGES[language].name);
+    const [from, to] = (swapped ? [...PAIRS[i]].reverse() : PAIRS[i]).map((language) => LANGUAGES[language].name);
     option.textContent = `${from} ${twoWay ? "↔" : "→"} ${to}`;
   });
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
   $("face").hidden = !face && !(twoWay && phone.matches);
+  showVoice();
+}
+
+/** Bisaya has no voice yet, except for trying it out. */
+const hasVoice = () => TRIAL || !isOnlyWritten($("direction").value.split("-"));
+
+function showVoice() {
+  $("voice").disabled = !hasVoice();
+  $("voice").textContent = !hasVoice() ? "No voice" : voiceOn ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn && hasVoice());
 }
 
 function fillDirections() {
-  $("direction").replaceChildren(...MENU.map((pair) => new Option("", pair.join("-"))));
+  $("direction").replaceChildren(...PAIRS.map((pair) => new Option("", pair.join("-"))));
   const saved = localStorage.getItem(DIRECTION_KEY);
   const [first = "", second] = (OLD_CHOICES[saved] ?? saved ?? "").split(","); // such as "ja-en" or "ja-en,en-ja"
   const languages = first.split("-");
-  const pair = MENU.find(([a, b]) => languages.includes(a) && languages.includes(b));
+  const pair = PAIRS.find(([a, b]) => languages.includes(a) && languages.includes(b));
   if (pair) {
     $("direction").value = pair.join("-");
     swapped = pair[0] !== languages[0];
@@ -597,7 +607,7 @@ function connectVoices(run) {
   for (const session of run.sessions) {
     session.spoken?.stop();
     session.reader?.stop();
-    session.reader = voiceOn && session.onlyWritten ? new Reader(run.service, session.direction, (data) => say(session, toSamples(data))) : null;
+    session.reader = TRIAL && voiceOn && session.onlyWritten ? new Reader(run.service, session.direction, (data) => say(session, toSamples(data))) : null;
     // Two-way would need four more, and Google then refuses some for a while.
     const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
     const late = Boolean(session.transcript.row) || (Boolean(session.socket) && run.recording.isSpeaking(LAG_CHUNKS));
@@ -807,7 +817,9 @@ async function finishRow(row, checker) {
 /** What was heard and how long it took, for finding mistakes. Nothing is sent: the person copies it. */
 function report() {
   const after = ({ times }, name) => (times.spoken && times[name] ? `${((times[name] - times.spoken) / 1000).toFixed(1)} s` : "-");
-  return rows.filter(({ times }) => times).map((row, i) => [
+  const voice = (running?.sessions ?? []).map(({ reader, direction: { to } }) => `${to}: ${reader?.state ?? "off"}`).join("; ");
+  const head = `Voice ${voiceOn ? "on" : "off"}, sound ${audio?.state ?? "closed"}, ${voice || "stopped"}\n`;
+  return head + rows.filter(({ times }) => times).map((row, i) => [
     `${i + 1}. ${row.from} to ${row.target}${row.checked ? "" : ", not checked"}`,
     `  live words   ${row.live} (${after(row, "words")})`,
     `  first        ${row.first ?? row.translation} (${after(row, "first")})`,
@@ -818,7 +830,7 @@ function report() {
 }
 $("report").hidden = !TRIAL;
 $("report").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(report() || "No Bisaya lines yet.");
+  await navigator.clipboard.writeText(report());
   setStatus("Report copied.");
 });
 
@@ -869,8 +881,7 @@ $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
   if (!voiceOn) hush();
-  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn);
+  showVoice();
   if (running?.connect) connectVoices(running);
 });
 
