@@ -5,7 +5,7 @@
 import { Session } from "../live.js";
 import { Follow, KINDS, QUIET } from "./follow.js";
 
-const NAMES = { man: "Charon", woman: "Kore" }; // Google's names. John listened to both
+export const NAMES = { man: "Charon", woman: "Kore" }; // Google's names. John listened to both
 const PAUSE_MS = 1500; // longer than these voices wait (HOLD), so that they do not repeat the end of a sentence
 const MISSING_MS = 1500; // the voice of the text speaks this long, or is done, before these voices count as missing
 const DONE_MS = 500; // quiet for this long: the sentence is over

@@ -709,6 +709,75 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("reads a line with the feeling that was tapped, on trial", async (t) => {
+    const init = () => {
+      window.played = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer.sampleRate === 24000) window.played.push(Math.round(this.buffer.getChannelData(0)[0] * 32768));
+        return start.apply(this, args);
+      };
+    };
+    const normal = await open(t);
+    await normal.page.click("#voice");
+    assert.ok(await normal.page.locator("#feelings").isHidden(), "not in the app yet");
+
+    const app = await open(t, { path: "?trial", init, check: ({ heard }) => ({ source: heard, translation: heard === "遅い。" ? "You're late!" : "All right." }) });
+    const { page } = app;
+    const tap = (name) => page.locator("#feelings").getByRole("button", { name }).click();
+    const speak = (target, value) => {
+      const data = Buffer.from(new Int16Array(2400).fill(value).buffer).toString("base64");
+      app.sockets.findLast((item) => item.target === target).socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+    };
+    const over = (target) => app.sockets.findLast((item) => item.target === target).socket.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+    const played = () => page.evaluate(() => window.played.splice(0));
+    assert.ok(await page.locator("#feelings").isHidden(), "the voice is off");
+    await page.click("#voice");
+    await app.start();
+    assert.ok(!app.passes.some((name) => /-.*-/.test(name)), "calm needs no connection of its own");
+    await tap("Angry");
+    while (!app.sockets.some(({ target }) => target === "en-Kore-angry")) await page.waitForTimeout(50);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-start.png` });
+
+    app.hear("en", "ja", "遅い。", "Late.");
+    await waitForRows(page, 1);
+    speak("en", 500);
+    await tap("Calm"); // the line that has begun stays angry
+    await page.getByText("You're late!").waitFor();
+    const reader = app.sockets.findLast(({ target }) => target === "en-Charon-angry");
+    while (!reader.texts.length) await page.waitForTimeout(50);
+    assert.deepEqual(reader.texts, ["«You're late!»"], "the checked words, once");
+    speak("en-Charon-angry", 700);
+    app.hear("en", "ja", "はい。", "Yes.");
+    await waitForRows(page, 2);
+    speak("en", 500);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await played(), [700], "not the ordinary voice as well, and nothing in the middle of the line");
+    speak("en-Charon-angry", 701);
+    over("en-Charon-angry");
+    await page.waitForTimeout(300);
+    assert.deepEqual(await played(), [701, 500], "then the calm line in the ordinary voice");
+    await page.getByText("All right.").waitFor();
+    assert.equal(reader.texts.length, 1, "a calm line is not read again");
+
+    // Stop, before the last line was checked.
+    await tap("Sad");
+    app.hear("en", "ja", "遅い。", "Late.");
+    await waitForRows(page, 3);
+    await page.click("#start");
+    while (!app.sockets.findLast(({ target }) => target === "en-Charon-sad")?.texts.length) await page.waitForTimeout(50);
+
+    const buttons = await page.locator("#feelings button").evaluateAll((all) => all.map((button) => button.getBoundingClientRect().height));
+    assert.ok(buttons.length === 7 && buttons.every((height) => height >= 44), "big enough to tap");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing sticks out at the side");
+    await page.click("#twoWay");
+    assert.ok(await page.locator("#feelings").isHidden(), "not for two people at once");
+    await page.click("#twoWay");
+    await page.selectOption("#direction", { label: "Japanese → Tagalog" });
+    assert.ok(await page.locator("#feelings").isHidden(), "only tried between Japanese and English");
+    assert.deepEqual(app.errors, []);
+  });
+
   test("translates as before when voices cannot be told apart on this device", async (t) => {
     const app = await open(t, { check: ({ heard, live }) => ({ source: heard, translation: live }) });
     await app.page.route("**/voiceprint.onnx", (route) => route.abort());
