@@ -1,5 +1,5 @@
 import { SERVICE_URL } from "./config.js";
-import { LANGUAGES, PAIRS, isOnlyWritten } from "./languages.js";
+import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { QUIET } from "./voices/follow.js";
@@ -12,7 +12,7 @@ const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
-// With ?trial at the end of the address: the voice for Bisaya, until John has approved how it sounds, and the report.
+// With ?trial at the end of the address: the report of what was heard, for finding mistakes.
 const TRIAL = new URLSearchParams(location.search).has("trial");
 
 let audio = null; // AudioContext, a new one for each opened microphone
@@ -103,16 +103,6 @@ function showDirections() {
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
   $("face").hidden = !face && !(twoWay && phone.matches);
-  showVoice();
-}
-
-/** Bisaya has no voice yet, except for trying it out. */
-const hasVoice = () => TRIAL || !isOnlyWritten($("direction").value.split("-"));
-
-function showVoice() {
-  $("voice").disabled = !hasVoice();
-  $("voice").textContent = !hasVoice() ? "No voice" : voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn && hasVoice());
 }
 
 function fillDirections() {
@@ -608,7 +598,7 @@ function connectVoices(run) {
   for (const session of run.sessions) {
     session.spoken?.stop();
     session.reader?.stop();
-    session.reader = TRIAL && voiceOn && session.onlyWritten ? new Reader(run.service, session.direction, (data) => say(session, toSamples(data))) : null;
+    session.reader = voiceOn && session.onlyWritten ? new Reader(run.service, session.direction, (data) => say(session, toSamples(data))) : null;
     // Two-way would need four more, and Google then refuses some for a while.
     const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
     const late = Boolean(session.transcript.row) || (Boolean(session.socket) && run.recording.isSpeaking(LAG_CHUNKS));
@@ -882,7 +872,8 @@ $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
   if (!voiceOn) hush();
-  showVoice();
+  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn);
   if (running?.connect) connectVoices(running);
 });
 

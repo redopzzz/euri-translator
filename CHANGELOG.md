@@ -20,7 +20,7 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - Japanese to English: dialect words that look like ordinary words, such as なおす (put away) and こわい (exhausted), are translated by their dialect meaning.
 - Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
 - Speech in a language outside the chosen pair, such as Vietnamese, is marked "Not sure" instead of being shown and translated.
-- Bisaya (Cebuano) to English, English to Bisaya, or both at once. Without a voice for now: one is being tried out when the address ends with `?trial`.
+- Bisaya (Cebuano) to English, English to Bisaya, or both at once. The voice reads each finished line once.
 - Doubtful lines are marked "Not sure" or "Not checked", with a button that asks the speaker to say it again.
 - A notice when a new version of the page is ready.
 - A list of names, saved on the device, so people are recognized and spelled right.

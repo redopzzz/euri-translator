@@ -1142,9 +1142,6 @@ describe("page", { concurrency: 4 }, () => {
     });
     const { page } = app;
     assert.match(await chosen(page), /Bisaya.*English/);
-    await page.goto(page.url().replace("?trial", ""));
-    assert.deepEqual([await page.textContent("#voice"), await page.isDisabled("#voice")], ["No voice", true], "only in the trial until the voice is approved");
-    await page.goBack();
     await app.start();
     const say = (field, text, languageCode) => app.sockets.findLast(({ target }) => !target.endsWith("-reader")).socket.send(JSON.stringify({ serverContent: { [field]: { text, languageCode } } }));
     say("interimInputTranscription", "Wala pa", "ceb");
