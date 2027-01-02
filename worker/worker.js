@@ -11,7 +11,7 @@
 
 import { bisaya } from "./bisaya.js";
 import { DIALECTS } from "./dialects.js";
-import { WAYS, SPEAK, isTried, shown, voiceRequest } from "./feelings.js";
+import { WAYS, canSound, isTried, shown, speak, voiceRequest } from "./feelings.js";
 import { guide } from "./guide.js";
 import { LANGUAGES, findPair, isOnlyWritten } from "../languages.js";
 import { indonesian } from "./indonesian.js";
@@ -102,7 +102,7 @@ const areNames = (names) =>
 function passRequest({ from, target, voice, guided, reader: reads }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   const pair = findPair(from, target);
-  const feelings = reads === "feelings" && isTried({ from, target });
+  const feelings = canSound(reads) && isTried({ from, target });
   if (isOnlyWritten(pair) || feelings) {
     return {
       uses: 1,
@@ -110,7 +110,7 @@ function passRequest({ from, target, voice, guided, reader: reads }) {
       expireTime: minutes(15),
       bidiGenerateContentSetup: reads === true || feelings ? {
         model: READER_MODEL,
-        systemInstruction: { parts: [{ text: reader(target) + (feelings ? SPEAK : "") }] },
+        systemInstruction: { parts: [{ text: reader(target) + (feelings ? speak(reads) : "") }] },
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: (feelings && voice) || READER_VOICE } } },

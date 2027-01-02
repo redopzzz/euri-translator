@@ -54,24 +54,24 @@ function hush() {
   playUntil = 0;
 }
 
-/** A voice that is connected in advance. read() resolves to all its sound, and calls `piece` with each part. */
-function openVoice(to, voice) {
+/** A voice with one feeling. read() resolves to all its sound, and calls `piece` with each part. */
+function openVoice(to, voice, feeling) {
   let pieces = [];
   let onPiece;
   let finish;
-  const reader = new Reader(service, { from: other(to), to, voice, reader: "feelings" }, (data) => {
+  const reader = new Reader(service, { from: other(to), to, voice, reader: feeling || "calm" }, (data) => {
     const samples = toSamples(data);
     pieces.push(samples);
     onPiece?.(samples);
   }, () => finish?.());
   return {
-    async read(text, feeling, piece) {
+    async read(text, piece) {
       pieces = [];
       onPiece = piece;
       await new Promise((done) => {
         finish = done;
         setTimeout(done, LINE_MS);
-        reader.read(text, feeling);
+        reader.read(text);
       });
       if (!pieces.length) throw new Error(`The voice said nothing (${reader.state}).`);
       const all = new Int16Array(pieces.reduce((sum, { length }) => sum + length, 0));
@@ -141,10 +141,11 @@ async function speak(from, button) {
   const text = button.textContent;
   openPlayer();
   hush();
+  let calm;
   let voice;
   try {
     const audio = record(button);
-    voice = openVoice(to, $("voice").value); // connects while you speak
+    calm = openVoice(to, $("voice").value); // connects while you speak
     const sound = await audio;
     const stopped = Date.now();
     const seconds = () => `${((Date.now() - stopped) / 1000).toFixed(1)} s`;
@@ -158,7 +159,8 @@ async function speak(from, button) {
     if (!answer.translation) return;
     let first = true;
     const words = answer.translation.replace(/\[\[|\]\]|\([笑泣]\)/g, "").trim();
-    const withFeeling = await voice.read(words, answer.feeling, (samples) => {
+    voice = answer.feeling ? openVoice(to, $("voice").value, answer.feeling) : calm;
+    const withFeeling = await voice.read(words, (samples) => {
       if (first) times.textContent += `, voice after ${seconds()}`;
       first = false;
       play(samples);
@@ -166,9 +168,10 @@ async function speak(from, button) {
     addSound(box, answer.feeling ? `Again, ${answer.feeling}` : "Again", withFeeling);
     if (answer.feeling) {
       button.textContent = "Making a calm version…";
-      addSound(box, "Without the feeling", await voice.read(words, ""));
+      addSound(box, "Without the feeling", await calm.read(words));
     }
   } finally {
+    calm?.stop();
     voice?.stop();
     button.textContent = text;
     current = null;
@@ -186,16 +189,12 @@ async function makeSamples() {
   for (const to of Object.keys(SAMPLE)) {
     for (const [name, person] of Object.entries(VOICES)) {
       $("sounds").append(element("h3", `${LANGUAGE[to]}, ${person}`));
-      const voice = openVoice(to, name);
-      try {
-        for (const feeling of ["", ...FEELINGS]) {
-          say(`${samples.length} of ${total} made`);
-          const sound = await voice.read(SAMPLE[to], feeling);
-          samples.push({ to, voice: name, feeling, sound });
-          addSound($("sounds"), feeling || "calm", sound);
-        }
-      } finally {
-        voice.stop();
+      for (const feeling of ["", ...FEELINGS]) {
+        say(`${samples.length} of ${total} made`);
+        const voice = openVoice(to, name, feeling);
+        const sound = await voice.read(SAMPLE[to]).finally(() => voice.stop());
+        samples.push({ to, voice: name, feeling, sound });
+        addSound($("sounds"), feeling || "calm", sound);
       }
     }
   }
@@ -209,7 +208,7 @@ async function toClip({ to, voice, feeling, sound }) {
   node.connect(context.destination);
   node.start();
   const samples = (await context.startRendering()).getChannelData(0);
-  return { name: `${to} ${voice}`, lang: to, feeling: feeling || "calm", said: SAMPLE[to], pcm: toPcm(samples) };
+  return { way: "alone", name: `${to} ${voice}, ${(sound.length / 24000).toFixed(1)} s`, lang: to, feeling: feeling || "calm", said: SAMPLE[to], pcm: toPcm(samples) };
 }
 
 const toPcm = (samples) => new Uint8Array(Int16Array.from(samples, (sample) => Math.max(-1, Math.min(1, sample)) * 32767).buffer);

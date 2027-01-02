@@ -61,14 +61,15 @@ test("other ways to hear a feeling: describe the voice first, or ask about the v
 test("the voice with feelings reads, in the chosen voice, and only when asked", async (t) => {
   const asked = google(t, "");
   const setup = async (body) => (await call("/pass", { from: "ja", target: "en", ...body }), asked().bidiGenerateContentSetup);
-  const reading = await setup({ reader: "feelings", voice: "Charon" });
+  const reading = await setup({ reader: "angry", voice: "Charon" });
   assert.equal(reading.model, "models/gemini-4-live");
   assert.equal(reading.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
-  assert.match(reading.systemInstruction.parts[0].text, /in English[^]*\(angry\)/);
+  assert.match(reading.systemInstruction.parts[0].text, /in English[^]*angry voice/);
+  assert.match((await setup({ reader: "constructor" })).model, /live-translate/);
   assert.match((await setup({ voice: "Charon" })).model, /live-translate/);
   assert.match((await setup({ reader: true })).model, /live-translate/, "Japanese has a live translation");
   const bisaya = await setup({ from: "ceb", reader: true });
-  assert.doesNotMatch(bisaya.systemInstruction.parts[0].text, /round brackets/);
+  assert.doesNotMatch(bisaya.systemInstruction.parts[0].text, /Read every line/);
 });
 
 test("scores labels: right, missed, wrong, and false alarms on calm speech", () => {

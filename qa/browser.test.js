@@ -76,7 +76,7 @@ async function open(t, { screen = "phone", signedIn = true, path = "", check = (
     if (request.headers().authorization !== `Bearer ${CODE}`) return route.fulfill({ status: 401, headers, json: {} });
     const body = request.postDataJSON();
     if (request.url().endsWith("/check")) return route.fulfill({ headers, json: check(body) });
-    const name = [body.target, body.voice, body.reader && "reader"].filter(Boolean).join("-"); // "en", or "en-Kore" for a chosen voice
+    const name = [body.target, body.voice, body.reader && (body.reader === true ? "reader" : body.reader)].filter(Boolean).join("-"); // "en", or "en-Kore" for a chosen voice
     passes.push(name);
     return route.fulfill({ headers, json: { token: name } });
   });
@@ -1160,13 +1160,14 @@ describe("page", { concurrency: 4 }, () => {
     assert.match(await page.locator(".answer").innerText(), /That's enough![^]*voice after/);
     assert.deepEqual([asked[0].from, asked[0].target, asked[0].feelings], ["ja", "en", true]);
     assert.ok(asked[0].audio.length > 2000);
-    assert.deepEqual(lines, ["(angry) «That's enough!»", "«That's enough!»"]);
+    assert.deepEqual(lines, ["«That's enough!»", "«That's enough!»"]);
+    assert.deepEqual(app.passes, ["en-Charon-calm", "en-Charon-angry"]);
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 
     await page.click("#samples");
     await page.getByText("Finished.").waitFor();
     assert.equal(await page.locator("#sounds button").count(), 28);
-    assert.deepEqual(app.passes, ["en-Charon-reader", "en-Charon-reader", "en-Kore-reader", "ja-Charon-reader", "ja-Kore-reader"]);
+    assert.equal(new Set(app.passes).size, 28, "one connection for each language, voice and feeling");
 
     // Two clips are enough to see that the page and its worker agree.
     const clips = [{ name: "feel-ja-f1-anger", lang: "ja", feeling: "angry", said: "もういい。" }, { name: "feel-en-1001-neu", lang: "en", feeling: "calm", said: "That is exactly what happened." }];
