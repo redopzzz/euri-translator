@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { detectLanguage, findPair, isForeign } from "../languages.js";
 import { Transcript } from "../transcript.js";
+import { readFile } from "node:fs/promises";
+
+const clips = JSON.parse(await readFile(new URL("../eval/clips/tagalog-english.json", import.meta.url)));
 
 function setup(t, target, from = target === "ja" ? "en" : "ja") {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
@@ -242,6 +245,32 @@ test("in a talk in Korean and English, each sentence appears in one direction on
     for (const transcript of [toEnglish, toKorean]) transcript.addSource(text, code);
   }
   assert.deepEqual(shown().map(([source]) => source), ["다 됐어요?"]);
+  assert.deepEqual([...rows].map(({ source }) => source), [" Not yet."]);
+});
+
+test("tells Tagalog and English apart, also when a Tagalog sentence is mostly English", () => {
+  const pair = findPair("en", "fil");
+  assert.deepEqual(pair, ["fil", "en"]);
+  for (const [text, code] of [
+    ["Can you send me the file today kasi may meeting ako", "en"], ["I-check mo muna yung drawing bago mo i-bend.", "en-US"],
+    ["Na-send ko na.", "en"],
+    ["The drawing is not yet approved daw so we have to wait na lang for the email", "en"], ["Tapos na po yung drawing.", "id"], ["Gutom", "ms"], ["Share it lang", "en"],
+  ]) assert.equal(detectLanguage(text, code, pair), "fil", text);
+  for (const [text, code] of [
+    ["The drawing is not ready.", "fil"], ["Please finish the welding by Friday, and don't grind it.", "fil"], ["Two of the parts are NG.", "en"], ["There are 15 sheets left, not 50.", "es"],
+    ["The magnetic machine is naturally loud.", ""], ["She ate at noon, and may come at two.", "fil"],
+  ]) assert.equal(detectLanguage(text, code, pair), "en", text);
+  for (const { lang, said } of clips.filter(({ said }) => said)) assert.equal(detectLanguage(said, "", pair), lang, said);
+});
+
+test("in a talk in Tagalog and English, each sentence appears in one direction only", (t) => {
+  const { transcript: toEnglish, shown } = setup(t, "en", "fil");
+  const rows = new Set();
+  const toTagalog = new Transcript("en", "fil", (row) => rows.add(row), () => {});
+  for (const [text, code] of [["Tapos na ba yung drawing?", "fil"], [" Not yet.", "en"]]) {
+    for (const transcript of [toEnglish, toTagalog]) transcript.addSource(text, code);
+  }
+  assert.deepEqual(shown().map(([source]) => source), ["Tapos na ba yung drawing?"]);
   assert.deepEqual([...rows].map(({ source }) => source), [" Not yet."]);
 });
 

@@ -1353,6 +1353,36 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("translates Tagalog and English, in one direction, both directions and face to face", async (t) => {
+    const checks = [];
+    const check = (body) => (checks.push(body), { source: body.heard, translation: `[[${body.live}]]` });
+    const hidden = await open(t);
+    assert.equal(await hidden.page.locator("#direction option[value=fil-en]").count(), 0, "not in the normal menu yet");
+    const app = await open(t, { path: "?trial", check, touch: true });
+    const { page } = app;
+    await page.selectOption("#direction", "fil-en");
+    await app.start();
+    await app.status("Listening for Tagalog");
+    assert.deepEqual(app.passes, ["en"]);
+    app.hear("en", "en", "Can you send yung file kasi kailangan ko na. (笑)", "Can you send the file? I need it now. (笑)"); // Google may call it English
+    await page.locator(".row .doubt button").waitFor();
+    assert.deepEqual([checks[0].from, checks[0].target], ["fil", "en"]);
+    assert.equal(await page.locator(".source").getAttribute("lang"), "fil");
+    assert.match(await page.textContent(".source"), /\(tumatawa\)/);
+    await page.getByRole("button", { name: "Say it again" }).click();
+    assert.equal(await page.textContent("#againText"), "Puwede po bang pakiulit?");
+    await page.click("#againBox button");
+
+    await page.click("#twoWay");
+    await app.status("Listening…");
+    app.hear("fil", "en", "Is the drawing finished already?", "Tapos na ba yung drawing?");
+    app.hear("en", "fil", "Hindi pa po, bukas pa.", "Not yet, tomorrow.");
+    await page.locator("#far .row:not(.own) .doubt button").waitFor();
+    await page.locator("#log .row:not(.own) .doubt button:visible").first().waitFor();
+    assert.equal(await page.textContent("#far .row:not(.own) .doubt span"), "Hindi sigurado");
+    assert.deepEqual(app.errors, []);
+  });
+
   describe("face to face", () => {
     const echo = ({ heard, live }) => ({ source: heard, translation: live });
     const open2 = (t, options) => open(t, { touch: true, check: echo, ...options });
@@ -1546,10 +1576,10 @@ describe("page", { concurrency: 4 }, () => {
     });
 
     test("works for every pair and direction", async (t) => {
-      const app = await open2(t);
+      const app = await open2(t, { path: "?trial" });
       const { page } = app;
       const hints = () => page.locator("#nearHint, #farHint").evaluateAll((all) => all.map(({ id, lang }) => `${id} ${lang}`).sort());
-      for (const pair of ["ja-en", "ja-fil", "id-en", "ceb-en", "ko-en"]) {
+      for (const pair of ["ja-en", "ja-fil", "id-en", "ceb-en", "ko-en", "fil-en"]) {
         await page.selectOption("#direction", pair);
         const [far, near] = pair.split("-");
         for (const arrow of ["as listed", "turned around"]) {
@@ -1562,7 +1592,7 @@ describe("page", { concurrency: 4 }, () => {
       }
       await page.click("#twoWay");
       await page.reload();
-      assert.equal(await chosen(page), "Korean ↔ English");
+      assert.equal(await chosen(page), "Tagalog ↔ English");
       await app.start();
       const { length } = app.passes;
       await page.click("#face");
@@ -1729,6 +1759,10 @@ describe("page", { concurrency: 4 }, () => {
     await app.page.click("#korean");
     await app.page.getByText("Korean work words: 8 clips").waitFor({ timeout: 90000 });
     assert.match(await app.page.textContent("#report"), /Casual Korean: 7 clips/);
+
+    await app.page.click("#tagalog-english");
+    await app.page.getByText("Tagalog at work, second computer voice: 9 clips").waitFor({ timeout: 90000 });
+    assert.match(await app.page.textContent("#report"), /English to Tagalog: 7 clips/);
 
     await app.page.click("#hard");
     await app.page.getByText("Loud machines, noise filter on: 8 clips").waitFor({ timeout: 90000 });
