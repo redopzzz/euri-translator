@@ -1,8 +1,9 @@
 import { SERVICE_URL } from "./config.js";
-import { LANGUAGES, PAIRS, TRIAL_PAIRS, isOnlyWritten } from "./languages.js";
+import { LANGUAGES, PAIRS, TRIAL_PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { QUIET } from "./voices/follow.js";
+import { Reader } from "./voices/reader.js";
 import { Spoken, canSpeak, toSamples } from "./voices/spoken.js";
 import { Voices } from "./voices/voices.js";
 
@@ -101,14 +102,6 @@ function showDirections() {
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
   $("twoWay").setAttribute("aria-checked", twoWay);
   $("face").hidden = !face && !(twoWay && phone.matches);
-  showVoice();
-}
-
-function showVoice() {
-  const none = isOnlyWritten($("direction").value.split("-"));
-  $("voice").disabled = none;
-  $("voice").textContent = none ? "No voice" : voiceOn ? "Voice on" : "Voice off";
-  $("voice").setAttribute("aria-pressed", voiceOn && !none);
 }
 
 function fillDirections() {
@@ -177,13 +170,18 @@ async function start() {
     // Needs a 17 MB download the first time, so not when the phone is set to save data.
     if (!navigator.connection?.saveData) voices ??= new Voices(showSpeakers, judged);
     const on = {
-      row: renderRow,
+      row: (row) => {
+        renderRow(row);
+        readAloud(row, run);
+      },
       close: (row) => {
         voices?.measure(row);
         row.loud = run.loud = recording.isLoudPlace();
         if (running === run) setStatus(listening());
         if (voices) showSpeakers();
-        finishRow(row, checker);
+        row.closed = true;
+        readAloud(row, run);
+        finishRow(row, checker).then(() => readAloud(row, run));
       },
       ready: run.ready,
       heard: (language, foreign) => running === run && setStatus(listening(language, foreign)),
@@ -258,6 +256,7 @@ function stopSessions(sessions) {
   for (const session of sessions) {
     session.stop();
     session.spoken?.stop();
+    session.reader?.stop();
   }
 }
 
@@ -597,11 +596,21 @@ const LAG_CHUNKS = 40; // 4 s: this long after somebody spoke, the translation m
 function connectVoices(run) {
   for (const session of run.sessions) {
     session.spoken?.stop();
+    session.reader?.stop();
+    session.reader = voiceOn && session.onlyWritten ? new Reader(run.service, session.direction, (data) => say(session, toSamples(data))) : null;
     // Two-way would need four more, and Google then refuses some for a while.
     const wanted = voiceOn && !twoWay && voices?.worker && canSpeak(session.direction);
     const late = Boolean(session.transcript.row) || (Boolean(session.socket) && run.recording.isSpeaking(LAG_CHUNKS));
     session.spoken = wanted ? new Spoken(run.service, session.direction, play, late) : null;
   }
+}
+
+/** Where only words are translated, reads a finished line once, as soon as it has a translation. */
+function readAloud(row, run) {
+  const session = run.sessions.find(({ direction: { from, to } }) => from === row.from && to === row.target);
+  if (!session?.reader || !row.closed || row.read || !row.translation || (row.foreign && !row.checked)) return;
+  row.read = true;
+  session.reader.read(row.translation.replace(/\[\[|\]\]/g, ""));
 }
 
 /** A man (score above 0) or a woman started to speak at `from`. */
@@ -860,7 +869,8 @@ $("signOut").addEventListener("click", () => signOut());
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
   if (!voiceOn) hush();
-  showVoice();
+  $("voice").textContent = voiceOn ? "Voice on" : "Voice off";
+  $("voice").setAttribute("aria-pressed", voiceOn);
   if (running?.connect) connectVoices(running);
 });
 

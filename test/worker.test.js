@@ -249,6 +249,12 @@ test("for Bisaya, uses the speech recognizers that know it, and its own notes", 
     inputAudioTranscription: { languageCodes: ["ceb", "en"] },
   });
 
+  await call("johns-long-access-code", { from: "ceb", target: "en", reader: true });
+  assert.equal(sent().bidiGenerateContentSetup.model, "models/gemini-4-live");
+  assert.match(sent().bidiGenerateContentSetup.systemInstruction.parts[0].text, /in English\. Say exactly/);
+  await call("johns-long-access-code", { from: "ja", target: "en", reader: true });
+  assert.equal(sent().bidiGenerateContentSetup.model, "models/gemini-3.5-live-translate-preview", "only where there is no voice");
+
   const check = (more) => call("johns-long-access-code", { ...row, from: "ceb", target: "en", ...more }, env, "/check");
   google.mock.resetCalls();
   assert.equal((await (await check({ trial: true })).json()).recognized, "Wala pa ko gigutom.");

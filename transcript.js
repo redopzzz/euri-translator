@@ -121,7 +121,7 @@ export class Transcript {
   #patience() {
     const { source, translation } = this.row;
     const short = source.trim().length <= LANGUAGES[this.from].short;
-    if (isOnlyWritten([this.from, this.target])) return !short && SENTENCE_END.test(source) ? DONE_MS : QUIET_MS;
+    if (isOnlyWritten([this.from, this.target])) return SENTENCE_END.test(source) ? DONE_MS : QUIET_MS;
     if (!translation) return WAIT_MS;
     return !short && SENTENCE_END.test(source) && SENTENCE_END.test(translation) ? DONE_MS : QUIET_MS;
   }
