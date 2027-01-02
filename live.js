@@ -23,6 +23,12 @@ const NOISE_CHUNKS = 300; // judge the noise by the last 30 s, once there are at
 const LOUD_PLACE = 4;
 const NOW_CHUNKS = 10; // the last second tells whether somebody is talking
 const PAUSE_CHUNKS = 8; // quiet for this long: the speech recognizer may finish the sentence
+// Somebody who talks without such a pause, as in a video: then a short breath is enough. Google writes down
+// 17 s of speech as one piece otherwise, and its translation came only after that (measured 2027-01-02).
+const BREATHS = [
+  { after: 10000, chunks: 2 },
+  { after: 5000, chunks: 3 },
+];
 const HISS = 30; // of 32768: a microphone is never quieter than this next to people
 
 export class SignInError extends Error {}
@@ -169,18 +175,36 @@ export class Session {
       if (!this.#spokenAt) this.#soundFrom = Date.now();
       this.transcript.spokenAt = this.#spokenAt = Date.now();
     }
-    if (!this.#spokenAt || recording.isSpeaking(PAUSE_CHUNKS) || this.socket?.readyState !== WebSocket.OPEN) return;
+    const talking = Date.now() - this.#soundFrom;
+    const pause = BREATHS.find(({ after }) => talking > after)?.chunks ?? PAUSE_CHUNKS;
+    if (!this.#spokenAt || recording.isSpeaking(pause) || this.socket?.readyState !== WebSocket.OPEN) return;
     this.#spokenAt = undefined;
     this.#finished = this.#soundFrom;
     this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
   }
 
+  #quick({ from, target }, heard) {
+    return this.service.check({ from, target, heard, audio: "", context: "", quick: true }).then(({ translation }) => translation, () => "");
+  }
+
+  /** While somebody goes on talking, translates the sentences that are over. Each new sentence asks once. */
+  async #translateSoFar(row) {
+    const [sentences = ""] = (row.source + row.interim).match(/^.*[.!?]["'”’)]*(?=\s+\S)/s) ?? [];
+    if (sentences.length <= (row.soFar ?? 0)) return;
+    row.soFar = sentences.length;
+    const translation = await this.#quick(row, sentences);
+    // Once the words are final, all of them are translated together.
+    if (!translation || !row.interim || row.soFar !== sentences.length) return;
+    Object.assign(row, { translation, partial: true });
+    this.on.row(row);
+  }
+
   /** A first translation from the words alone, in about a second. The second check replaces it. */
   async #translateFirst(row) {
-    const { from, target, source } = row;
-    const answer = await this.service.check({ from, target, heard: source, audio: "", context: "", quick: true }).catch(() => null);
-    if (!answer?.translation || row.checked || row.source !== source) return;
-    row.translation = answer.translation;
+    const { source } = row;
+    const translation = await this.#quick(row, source);
+    if (!translation || row.checked || row.source !== source || row.interim) return;
+    Object.assign(row, { translation, partial: false });
     row.times.first = Date.now();
     this.on.row(row);
   }
@@ -242,7 +266,10 @@ export class Session {
     const content = message.serverContent;
     if (!content) return;
     const { inputTranscription: heard, interimInputTranscription: interim, outputTranscription: translated } = content;
-    if (interim?.text) this.transcript.addInterim(interim.text, interim.languageCode);
+    if (interim?.text) {
+      this.transcript.addInterim(interim.text, interim.languageCode);
+      if (this.onlyWritten && this.transcript.row?.interim) this.#translateSoFar(this.transcript.row);
+    }
     if (heard?.text) {
       this.transcript.addSource(heard.text, heard.languageCode);
       const { row } = this.transcript;
@@ -314,7 +341,7 @@ export class Checker {
           ? this.recording.clip(row.soundFrom, this.#end(row), SHORT_LEAD_MS) // without the sentence before
           : this.recording.clip(row.startedAt, this.#end(row)),
         heard: row.source,
-        live: row.foreign ? "" : row.translation,
+        live: row.foreign || row.partial ? "" : row.translation,
         foreign: row.foreign || undefined,
         context,
         earlier,
@@ -325,7 +352,7 @@ export class Checker {
         Object.assign(row, { first: row.translation, recognized });
         row.times.checked = Date.now();
       }
-      Object.assign(row, { source, translation, checked: true });
+      Object.assign(row, { source, translation, partial: false, checked: true });
       if (row.foreign) remember();
       return true;
     } catch {

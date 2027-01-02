@@ -1134,7 +1134,7 @@ describe("page", { concurrency: 4 }, () => {
   test("translates Bisaya: its own words live, the translation from the second check, and a voice that reads the line once", async (t) => {
     const app = await open(t, {
       path: "?trial",
-      check: ({ from, heard, quick }) => (quick ? { translation: from === "ceb" ? "First try." : "Una." } : from === "ceb" ? { source: heard, translation: "I'm not hungry yet." } : { source: heard, translation: "Moadto ko ugma." }),
+      check: ({ from, heard, quick }) => (quick ? { translation: from === "ceb" ? "First try." : "Una." } : heard === "Hahaha." ? { source: "(笑)", translation: "(笑)" } : from === "ceb" ? { source: heard, translation: "I'm not hungry yet." } : { source: heard, translation: "Moadto ko ugma." }),
       init: () => {
         localStorage.setItem("translator-direction", "ceb-en");
         navigator.clipboard.writeText = async (text) => (window.copied = text);
@@ -1157,6 +1157,12 @@ describe("page", { concurrency: 4 }, () => {
     await waitForRows(page, 2);
     await page.waitForTimeout(1200);
     assert.deepEqual(reader.texts, ["«First try.»"], "read once, and not again when the check changes it");
+    say("interimInputTranscription", "Kapoy na ko. Mouli", "ceb");
+    await page.getByText("First try. …").waitFor(); // the sentence that is over, while the next one is spoken
+    say("inputTranscription", "Hahaha.", "ceb");
+    await page.getByText("(laughs)").waitFor();
+    await page.getByText("(nikatawa)").waitFor();
+    assert.equal(reader.texts.length, 1, "a laugh is not read aloud");
     await page.click("#voice");
     await page.click("#swap");
     await app.status("Listening for English");
@@ -1164,7 +1170,7 @@ describe("page", { concurrency: 4 }, () => {
     await page.getByText("Moadto ko ugma.").waitFor();
     await page.click("#report");
     await app.status("Report copied");
-    assert.match(await page.evaluate(() => window.copied), /^Voice off[^]*1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*3\. en to ceb/);
+    assert.match(await page.evaluate(() => window.copied), /^Voice off[^]*1\. ceb to en\n[^]*first +First try\.[^]*final +I'm not hungry yet\.[^]*4\. en to ceb/);
     assert.deepEqual(app.errors, []);
   });
 
