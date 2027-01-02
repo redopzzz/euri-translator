@@ -12,11 +12,12 @@
 <body>
   <main id="eval">
     <h1>Feelings test</h1>
-    <p>Tries to hear how something is said, not only the words. The normal translator does not do this yet. Nothing is saved here; the recordings go to Google for the translation.</p>
+    <p>You tap a feeling, and the translation is read aloud with it. The normal translator does not do this yet. Nothing is saved here; the recordings go to Google for the translation.</p>
     <p id="progress" role="status"></p>
 
     <h2>Try it with your voice</h2>
-    <p>Say the same sentence calmly, then happily, angrily or as a joke. Press <b>Stop</b> after each one. The feeling is a guess and can be wrong.</p>
+    <p>Tap a feeling, press <b>Speak</b>, say one sentence, then press <b>Stop</b>. Only the voice changes, not the words. The feeling stays on until you tap another one.</p>
+    <div id="feelings" role="group" aria-label="Feeling of the voice"></div>
     <p><label>Translation is read by <select id="voice"><option value="Charon">a man</option><option value="Kore">a woman</option></select></label></p>
     <button id="ja" type="button">Speak Japanese</button>
     <button id="en" type="button">Speak English</button>
@@ -28,6 +29,7 @@
     <div id="sounds"></div>
 
     <h2>Measure</h2>
+    <p>These test whether Google can hear the feeling by itself. It was wrong too often, so the buttons above do not use it.</p>
     <button id="labels" type="button">Test the labels with recordings (5 minutes)</button>
     <button id="ways" type="button">Compare three ways to hear the feeling (9 minutes)</button>
     <button id="facts" type="button">Test that work facts stay right (8 minutes)</button>
