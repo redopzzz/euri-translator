@@ -609,9 +609,10 @@ function connectVoices(run) {
 /** Where only words are translated, reads a finished line once, as soon as it has a translation. */
 function readAloud(row, run) {
   const session = run.sessions.find(({ direction: { from, to } }) => from === row.from && to === row.target);
-  if (!session?.reader || !row.closed || row.read || !row.translation || (row.foreign && !row.checked)) return;
+  if (!session?.reader || !row.closed || row.read || !row.translation || row.partial || (row.foreign && !row.checked)) return;
   row.read = true;
-  session.reader.read(row.translation.replace(/\[\[|\]\]/g, ""));
+  const text = row.translation.replace(/\[\[|\]\]|\([笑泣]\)/g, "").trim();
+  if (text) session.reader.read(text);
 }
 
 /** A man (score above 0) or a woman started to speak at `from`. */
@@ -677,10 +678,18 @@ function renderRow(row) {
     for (const { children } of elementsOf(row)) {
       // Text in a language nobody chose is nonsense, and so is its translation.
       const nonsense = row.foreign && !row.checked;
-      fillLine(children[0], nonsense ? "" : row.source + (row.interim ?? ""));
-      fillLine(children[1], nonsense ? "…" : row.translation || (row.done ? "" : "…"));
+      fillLine(children[0], nonsense ? "" : inWords(row.source + (row.interim ?? ""), row.from, row));
+      const more = row.partial || !row.translation ? " …" : ""; // more is still to be translated
+      fillLine(children[1], nonsense ? "…" : inWords(row.translation, row.target, row) + (row.done && !row.partial ? "" : more));
     }
   });
+}
+
+/** Laughs and cries are written as (笑) and (泣), which people without Japanese cannot read. */
+function inWords(text, language, { from, target }) {
+  if (from === "ja" || target === "ja") return text;
+  const { laughs, cries } = LANGUAGES[language];
+  return text.replaceAll("(笑)", `(${laughs})`).replaceAll("(泣)", `(${cries})`);
 }
 
 // The second check wraps words it had to guess in [[ ]]. Show those as guesses.

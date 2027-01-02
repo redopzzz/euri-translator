@@ -160,3 +160,50 @@ test("keeps words the Bisaya recognizer heard when the check hears only a laugh"
   assert.deepEqual(await improve("Hahaha, haha.", {}), [true, "(笑)", "(笑)"]);
   assert.deepEqual(await improve("そうそう そうそう"), [true, "(笑)", "(笑)"], "other languages stay as they were");
 });
+
+test("somebody who talks without a pause: a short breath is enough, and sentences are translated meanwhile", async (t) => {
+  const real = globalThis.WebSocket;
+  t.after(() => (globalThis.WebSocket = real));
+  const sent = [];
+  let socket;
+  globalThis.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() { socket = this; }
+    send(text) { sent.push(JSON.parse(text)); }
+    close() {}
+  };
+  const asked = [];
+  const shown = [];
+  const ignore = () => {};
+  const on = { row: ({ translation, partial }) => shown.push([translation, partial]), close: ignore, voice: ignore, ready: ignore, reconnecting: ignore, fail: ignore };
+  const service = { pass: async () => "token", check: async ({ heard }) => (asked.push(heard), { translation: `<${heard}>` }) };
+  const session = new Session(service, { from: "en", to: "ceb" }, on);
+  await new Promise(setImmediate);
+  const receive = (message) => socket.onmessage({ data: JSON.stringify(message) });
+  receive({ setupComplete: {} });
+
+  let now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  const recording = new Recording();
+  sent.length = 0;
+  // 3 s of speech, a breath of 0.3 s, 3 s of speech, and another breath.
+  for (const level of [...Array(20).fill(5), ...Array(30).fill(3000), 5, 5, 5, ...Array(30).fill(3000), 5, 5, 5]) {
+    recording.add(new Uint8Array(new Int16Array(1600).fill(level).buffer));
+    session.send("AA", recording);
+    now += 100;
+  }
+  const ends = sent.flatMap(({ realtimeInput }, i) => (realtimeInput.audioStreamEnd ? [i] : []));
+  assert.deepEqual(ends, [85], "not at the first breath, after only 3 s");
+
+  const hear = async (field, text) => {
+    receive({ serverContent: { [field]: { text, languageCode: "en" } } });
+    await new Promise(setImmediate);
+  };
+  for (const text of ["We are late.", "We are late. They", "We are late. They are", "We are late. They are here. So"]) await hear("interimInputTranscription", text);
+  assert.deepEqual(asked, ["We are late.", "We are late. They are here."], "once for each sentence, when the next one begins");
+  assert.deepEqual(shown.at(-1), ["<We are late. They are here.>", true]);
+  await hear("inputTranscription", "We are late. They are here. So go.");
+  assert.deepEqual(shown.at(-1), ["<We are late. They are here. So go.>", false]);
+  session.stop(true);
+});
