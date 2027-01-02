@@ -1,5 +1,5 @@
 import { SERVICE_URL } from "./config.js";
-import { LANGUAGES, PAIRS, TRIAL_PAIRS } from "./languages.js";
+import { LANGUAGES, PAIRS } from "./languages.js";
 import { Checker, Recording, Service, Session, SignInError, toBase64 } from "./live.js";
 import { watchVersion } from "./version.js";
 import { QUIET } from "./voices/follow.js";
@@ -12,9 +12,8 @@ const DIRECTION_KEY = "translator-direction";
 const NAMES_KEY = "translator-names"; // one per line
 const MIC_KEY = "translator-mic"; // { id, label }, nothing for "Automatic"
 const $ = (id) => document.getElementById(id);
-// With ?trial at the end of the address: the report of what was heard, for finding mistakes, and pairs still being tested.
+// With ?trial at the end of the address: the report of what was heard, for finding mistakes.
 const TRIAL = new URLSearchParams(location.search).has("trial");
-const MENU = PAIRS.filter((pair) => TRIAL || !TRIAL_PAIRS.includes(pair.join("-")));
 
 let audio = null; // AudioContext, a new one for each opened microphone
 let closing; // done when the sound of the microphone before has ended
@@ -98,7 +97,7 @@ function directions() {
 /** Writes every pair in the menu the way it would be translated now. */
 function showDirections() {
   [...$("direction").options].forEach((option, i) => {
-    const [from, to] = (swapped ? [...MENU[i]].reverse() : MENU[i]).map((language) => LANGUAGES[language].name);
+    const [from, to] = (swapped ? [...PAIRS[i]].reverse() : PAIRS[i]).map((language) => LANGUAGES[language].name);
     option.textContent = `${from} ${twoWay ? "↔" : "→"} ${to}`;
   });
   $("swap").disabled = twoWay; // both directions are on, so there is nothing to turn around
@@ -107,11 +106,11 @@ function showDirections() {
 }
 
 function fillDirections() {
-  $("direction").replaceChildren(...MENU.map((pair) => new Option("", pair.join("-"))));
+  $("direction").replaceChildren(...PAIRS.map((pair) => new Option("", pair.join("-"))));
   const saved = localStorage.getItem(DIRECTION_KEY);
   const [first = "", second] = (OLD_CHOICES[saved] ?? saved ?? "").split(","); // such as "ja-en" or "ja-en,en-ja"
   const languages = first.split("-");
-  const pair = MENU.find(([a, b]) => languages.includes(a) && languages.includes(b));
+  const pair = PAIRS.find(([a, b]) => languages.includes(a) && languages.includes(b));
   if (pair) {
     $("direction").value = pair.join("-");
     swapped = pair[0] !== languages[0];
