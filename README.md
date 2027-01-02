@@ -2,7 +2,7 @@
 
 Live Japanese ⇄ English, Japanese ⇄ Tagalog, Indonesian ⇄ English and Bisaya ⇄ English translation in the browser, on phone, laptop and PC.
 
-Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), Japanese and Tagalog, or Indonesian and English, Bisaya and English. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
+Open **https://redopzzz.github.io/euri-translator/**, enter your access code, press **Start** and talk. The menu above the buttons sets the languages: Japanese and English (the default), Japanese and Tagalog, Indonesian and English, or Bisaya and English. The button with two arrows turns the direction around, and **Two-way** translates both directions at once. Tagalog and Indonesian may be mixed with English. With one direction, speech in the other language is ignored. The choice is remembered on that device. Text appears while the person talks. When a sentence ends, it is checked against the recording once more and corrected.
 
 - **Loud here, may be wrong**: machines or other steady noise were nearly as loud as the speaker. Hold the microphone close to the person who speaks. People talking nearby are not noticed.
 - **Not sure**: part of the line was unclear. Guessed words have a <ins>dotted underline and `?`</ins>.
