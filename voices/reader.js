@@ -28,7 +28,7 @@ export class Reader {
 
   /**
    * `voice(data)` gets the sound: base64, 24 kHz, 16-bit, mono. `done()` is called when a line is over.
-   * `direction` may also choose a voice, and `reader: "feelings"` for a voice that shows feelings.
+   * `direction` may also choose a voice, and `reader: "angry"` or another feeling of worker/feelings.js.
    */
   constructor(service, direction, voice, done = () => {}) {
     this.service = service;
@@ -44,8 +44,8 @@ export class Reader {
   }
 
   /** One line after the other: a new text would cut off the one being spoken. */
-  read(text, feeling = "") {
-    this.#lines.push(`${feeling && `(${feeling}) `}«${text}»`);
+  read(text) {
+    this.#lines.push(text);
     this.#next();
   }
 
@@ -59,7 +59,7 @@ export class Reader {
     if (!this.#socket || this.#sent || !this.#lines.length) return;
     this.#sent = true;
     this.#speaking = false;
-    this.#socket.send(JSON.stringify(WAYS[this.#way](this.#lines[0])));
+    this.#socket.send(JSON.stringify(WAYS[this.#way](`«${this.#lines[0]}»`)));
     this.#timer = setTimeout(() => this.#silent(), SILENT_MS);
   }
 

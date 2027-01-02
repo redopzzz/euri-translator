@@ -62,10 +62,9 @@ test("says why it cannot read, and gives up after a while", async (t) => {
   assert.match(reader.state, /^gave up, 0 read, 0 waiting, last problem: connection closed, 1011 You exceeded your quota/);
 });
 
-test("says how the speaker sounded before the line, and says when a line is over or cut off", async (t) => {
-  const { reader, sent, heard, sockets } = await open(t);
-  reader.read("Stop that.", "angry");
-  assert.equal(sent[0].realtimeInput.text, "(angry) «Stop that.»");
+test("says when a line is over or cut off", async (t) => {
+  const { reader, heard, sockets } = await open(t);
+  reader.read("Stop that.");
   sockets[0].reply(sound);
   assert.deepEqual(heard, ["AAAA"]);
   sockets[0].onclose({ code: 1006, reason: "" });
