@@ -149,3 +149,14 @@ test("gives the second check only the sound of the sentence itself, when it is k
   await new Checker({ check }, recording).improve({ ...row, soundFrom: 15000 });
   assert.deepEqual(sizes, [82, 37]);
 });
+
+test("keeps words the Bisaya recognizer heard when the check hears only a laugh", async () => {
+  const improve = async (source, times) => {
+    const row = { from: "en", target: "ceb", source, translation: "first", startedAt: 0, heardAt: 1, times };
+    const improved = await checker({ source: "(笑)", translation: "(笑)" }).improve(row);
+    return [improved, row.source, row.translation];
+  };
+  assert.deepEqual(await improve("How are you?", {}), [false, "How are you?", "first"]);
+  assert.deepEqual(await improve("Hahaha, haha.", {}), [true, "(笑)", "(笑)"]);
+  assert.deepEqual(await improve("そうそう そうそう"), [true, "(笑)", "(笑)"], "other languages stay as they were");
+});
