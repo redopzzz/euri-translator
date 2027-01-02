@@ -1,6 +1,7 @@
 // Feelings: how something is said, as one word. On trial in eval/feelings.html, between Japanese and English only.
 // The app does not ask for it. First test on 2027-01-02: judging the feeling together with the words (true) followed
-// the words, not the voice: 16 of 16 when the words told it, 0 of 18 when they did not. The two other ways are to hear more.
+// the words, not the voice: 16 of 16 when the words told it, 0 of 18 when they did not. The two other ways are to hear more. With strong
+// feelings and the same words, on the backup model: together 2 of 18 right, described 3, alone 5.
 
 export const CALM = "calm"; // also when it is not clear
 export const FEELINGS = ["happy", "angry", "sad", "surprised", "joking", "unsure"];

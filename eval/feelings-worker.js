@@ -20,7 +20,7 @@ const jobs = {
       const ask = async (more) => {
         const started = Date.now();
         const answer = await service.check({ ...request, ...more }).catch((error) => ({ failed: error.message }));
-        return { ...answer, ms: Date.now() - started };
+        return { ...answer, ...(answer.unheard && { failed: "no answer about the feeling" }), ms: Date.now() - started };
       };
       const answer = await ask({ feelings: way });
       await sleep((way === "alone" ? 2 : 1) * EVERY_MS - answer.ms);

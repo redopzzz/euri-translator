@@ -56,6 +56,10 @@ test("other ways to hear a feeling: describe the voice first, or ask about the v
   assert.doesNotMatch(fetch.mock.calls[2].arguments[1].body, /もういい/, "it is not told the words");
 
   assert.equal("feeling" in (await call("/check", { ...sentence, feelings: "toString" })), false);
+
+  fetch.mock.mockImplementation(async (url, { body }) => (body.includes("You judge how a voice sounds") ? Response.json({}, { status: 503 }) : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] })));
+  const unheard = await call("/check", { ...sentence, feelings: "alone" });
+  assert.deepEqual([unheard.translation, unheard.feeling, unheard.unheard], ["That's enough!", "", true], "no answer is not the same as calm");
 });
 
 test("the voice with feelings reads, in the chosen voice, and only when asked", async (t) => {
