@@ -205,5 +205,10 @@ test("somebody who talks without a pause: a short breath is enough, and sentence
   assert.deepEqual(shown.at(-1), ["<We are late. They are here.>", true]);
   await hear("inputTranscription", "We are late. They are here. So go.");
   assert.deepEqual(shown.at(-1), ["<We are late. They are here. So go.>", false]);
+  session.transcript.close();
+  const long = `We talked for a long time${" and we went on talking".repeat(6)}.`;
+  await hear("inputTranscription", long);
+  assert.equal(session.transcript.row, null, "long speech closes its line at once");
+  assert.deepEqual(shown.at(-1), [`<${long}>`, false], "and is translated first all the same");
   session.stop(true);
 });
