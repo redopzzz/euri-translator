@@ -24,7 +24,7 @@ async function open(t, answer) {
   const sockets = [];
   const heard = [];
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const reader = new Reader({ pass: async () => "token" }, { from: "ceb", to: "en" }, (data) => heard.push(data));
+  const reader = new Reader({ pass: async () => "token" }, { from: "ceb", to: "en" }, (data) => heard.push(data), () => heard.push("done"));
   for (let i = 0; i < 10; i++) await null;
   return { reader, sent, heard, sockets };
 }
@@ -38,7 +38,7 @@ test("reads one line after the other", async (t) => {
   assert.deepEqual(sent, [{ realtimeInput: { text: "«One.»" } }]);
   sockets[0].reply(sound);
   sockets[0].reply(end);
-  assert.deepEqual([sent.length, sent[1].realtimeInput.text, heard.length], [2, "«Two.»", 1]);
+  assert.deepEqual([sent.length, sent[1].realtimeInput.text, heard.length], [2, "«Two.»", 2]);
 });
 
 test("sends a line the other way when no sound comes, and keeps the way that works", async (t) => {
@@ -60,4 +60,14 @@ test("says why it cannot read, and gives up after a while", async (t) => {
   }
   assert.equal(sockets.length, 5);
   assert.match(reader.state, /^gave up, 0 read, 0 waiting, last problem: connection closed, 1011 You exceeded your quota/);
+});
+
+test("says how the speaker sounded before the line, and says when a line is over or cut off", async (t) => {
+  const { reader, sent, heard, sockets } = await open(t);
+  reader.read("Stop that.", "angry");
+  assert.equal(sent[0].realtimeInput.text, "(angry) «Stop that.»");
+  sockets[0].reply(sound);
+  assert.deepEqual(heard, ["AAAA"]);
+  sockets[0].onclose({ code: 1006, reason: "" });
+  assert.deepEqual(heard, ["AAAA", "done"]);
 });

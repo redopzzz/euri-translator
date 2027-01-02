@@ -1131,6 +1131,55 @@ describe("page", { concurrency: 4 }, () => {
     assert.deepEqual(app.errors, []);
   });
 
+  test("the feelings test shows a label, reads the line with and without it, and measures recordings", async (t) => {
+    const signedOut = await open(t, { signedIn: false, path: "eval/feelings.html" });
+    await signedOut.page.getByText("Sign in first").waitFor();
+
+    const asked = [];
+    const app = await open(t, {
+      path: "eval/feelings.html",
+      check: (body) => (asked.push(body), { source: "もういい。", translation: "That's enough!", model: "m", ...(body.feelings && { feeling: "angry" }) }),
+    });
+    const { page } = app;
+    // This Google reads every line with half a second of sound.
+    const data = Buffer.from(new Int16Array(12000).fill(900).buffer).toString("base64");
+    const lines = [];
+    await page.routeWebSocket(/generativelanguage/, (socket) => {
+      socket.onMessage((text) => {
+        const { setup, realtimeInput } = JSON.parse(text);
+        if (setup) return socket.send(JSON.stringify({ setupComplete: {} }));
+        lines.push(realtimeInput.text);
+        socket.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data } }] } } }));
+        socket.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+      });
+    });
+    await page.click("#ja");
+    await page.getByRole("button", { name: "Stop", exact: true }).click({ delay: 700 });
+    await page.getByRole("button", { name: "Without the feeling" }).waitFor();
+    assert.equal(await page.locator(".answer .feeling").innerText(), "angry");
+    assert.match(await page.locator(".answer").innerText(), /That's enough![^]*voice after/);
+    assert.deepEqual([asked[0].from, asked[0].target, asked[0].feelings], ["ja", "en", true]);
+    assert.ok(asked[0].audio.length > 2000);
+    assert.deepEqual(lines, ["(angry) «That's enough!»", "«That's enough!»"]);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+
+    await page.click("#samples");
+    await page.getByText("Finished.").waitFor();
+    assert.equal(await page.locator("#sounds button").count(), 28);
+    assert.deepEqual(app.passes, ["en-Charon-reader", "en-Charon-reader", "en-Kore-reader", "ja-Charon-reader", "ja-Kore-reader"]);
+
+    // Two clips are enough to see that the page and its worker agree.
+    const clips = [{ name: "feel-ja-f1-anger", lang: "ja", feeling: "angry", said: "もういい。" }, { name: "feel-en-1001-neu", lang: "en", feeling: "calm", said: "That is exactly what happened." }];
+    await page.context().route("**/clips/feelings.json", (route) => route.fulfill({ json: clips }));
+    await page.click("#labels");
+    await page.getByText("Finished.").waitFor({ timeout: 40000 });
+    const report = await page.textContent("#report");
+    assert.match(report, /ja: with feeling 1 of 1 right/);
+    assert.match(report, /en: [^]*Calm: 1 of 1 with a label/);
+    assert.match(report, /Delay of the check, middle of 1/);
+    assert.deepEqual(app.errors, []);
+  });
+
   test("translates Bisaya: its own words live, the translation from the second check, and a voice that reads the line once", async (t) => {
     const app = await open(t, {
       path: "?trial",

@@ -11,6 +11,7 @@
 
 import { bisaya } from "./bisaya.js";
 import { DIALECTS } from "./dialects.js";
+import { FEELING, SPEAK, isTried, shown } from "./feelings.js";
 import { guide } from "./guide.js";
 import { LANGUAGES, findPair, isOnlyWritten } from "../languages.js";
 import { indonesian } from "./indonesian.js";
@@ -101,17 +102,18 @@ const areNames = (names) =>
 function passRequest({ from, target, voice, guided, reader: reads }) {
   const minutes = (count) => new Date(Date.now() + count * 60_000).toISOString();
   const pair = findPair(from, target);
-  if (isOnlyWritten(pair)) {
+  const feelings = reads === "feelings" && isTried({ from, target });
+  if (isOnlyWritten(pair) || feelings) {
     return {
       uses: 1,
       newSessionExpireTime: minutes(1),
       expireTime: minutes(15),
-      bidiGenerateContentSetup: reads === true ? {
+      bidiGenerateContentSetup: reads === true || feelings ? {
         model: READER_MODEL,
-        systemInstruction: { parts: [{ text: reader(target) }] },
+        systemInstruction: { parts: [{ text: reader(target) + (feelings ? SPEAK : "") }] },
         generationConfig: {
           responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: READER_VOICE } } },
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: (feelings && voice) || READER_VOICE } } },
         },
       } : {
         model: LIVE_RECOGNIZER,
@@ -174,20 +176,21 @@ function notes(pair, spoken, target) {
 const isProven = ({ from, target }) => from === "ja" && target === "en";
 const usesHints = ({ from, target, heard }) => isProven({ from, target }) && soundsAlike(heard);
 
-function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], earlier = "", foreign, recognized }) {
+function checkRequest({ from: spoken, target, audio, heard, live, context, names = [], earlier = "", foreign, recognized, feelings }) {
   const to = LANGUAGES[target].name;
   const from = LANGUAGES[spoken].name;
   const pair = findPair(spoken, target);
   const proven = isProven({ from: spoken, target });
   const older = proven && earlier;
   const hints = usesHints({ from: spoken, target, heard });
-  const fields = [...(hints ? ["verb"] : []), "sounds", "source", "translation"];
+  const fields = [...(hints ? ["verb"] : []), "sounds", ...(feelings ? ["feeling"] : []), "source", "translation"];
   const instructions = `You are an expert ${from} to ${to} interpreter. You get a short recording of live speech, a rough automatic transcript of the part to translate, a rough translation, and the lines just before it. The rough transcript and the rough translation were made separately and both contain mistakes. Where they disagree, listen again to decide.
 
 Return, in this order:
 ${hints ? `- ${VERB}
 ` : ""}- "sounds": what you hear from start to end, from the recording alone, before looking at the rough transcript. Write spoken words as they are and every laugh as (笑), every cry as (泣). People laughing together, or a laugh that sounds like ははは, ふふ, haha or そうそう, is (笑), not words.
-- "source": exactly what was said in ${from}, correcting the rough transcript by listening. Leave out other sentences in the recording that the rough transcript does not cover.
+${feelings ? `- ${FEELING}
+` : ""}- "source": exactly what was said in ${from}, correcting the rough transcript by listening. Leave out other sentences in the recording that the rough transcript does not cover.
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
 ${pair.includes("ja") ? japanese(spoken, target) : notes(pair, spoken, target)}
@@ -205,7 +208,7 @@ Names: the list of names shows people who are often mentioned, as "Japanese = En
 
 Laughter: the rough transcript often turns a laugh into words nobody said, such as そうそう, はい, うん, yeah or right, and the rough translation repeats the mistake. A word of this kind belongs in "source" only if it is also in "sounds". Where "sounds" has (笑) instead, write (笑) in its place in "source" and "translation". If the part to translate is only a laugh, both are exactly (笑). If someone says words and laughs, keep the words and put (笑) where the laugh is. Keep そうそう and similar words when they are really spoken. Write (泣) in the same way for crying.
 
-Feelings: listen to how it is said, not only to the words. Let the translation carry the same feeling, such as joy, surprise, anger, sadness, worry, teasing or sarcasm, through natural word choice and punctuation. Do not describe the feeling and do not exaggerate it.
+Feelings: listen to how it is said, not only to the words. Let the translation carry the same feeling, such as joy, surprise, anger, sadness, worry, teasing or sarcasm, through natural word choice and punctuation. Do not describe the feeling and do not exaggerate it.${feelings ? ` Where "feeling" is not calm, a reader who cannot hear the speaker should notice it from "translation" alone, with the same facts.` : ""}
 
 Noise: use only people. Ignore music, traffic, machines, animals, coughs and other sounds, and leave out words in the rough transcript that came from such a sound. Quiet, distant or unclear speech is still speech. Only when the recording has no speech, laughter or crying at all, return empty strings.
 
@@ -322,13 +325,14 @@ async function check(input, env) {
   const rough = withVerbs(heard, verbs);
   // With 10 sentences by a Bisaya speaker the check alone had 2 right, and 8 with the recognizer before it.
   const recognized = input.from === "ceb" ? await recognize(input, env) : "";
-  const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "", recognized }), env);
+  const feelings = input.feelings === true && isTried(input);
+  const { answer, status, used } = await askModels(checkRequest({ ...input, heard: rough, live: rough === heard ? live : "", recognized, feelings }), env);
   if (status) return refused(status);
   try {
-    const { verb, sounds, source, translation } = answer;
+    const { verb, sounds, feeling, source, translation } = answer;
     // The separate question was right in every sentence with one of these words, but not in one with two.
     const marked = usesHints(input) ? markAlike(rough, source, verbs.length > 1) : source;
-    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(input.trial && { sounds, recognized, verb: [...verbs, verb].join(" ") }) });
+    return reply(200, { source: withKanji(marked), translation: withKanji(translation), model: used, ...(feelings && { feeling: shown(feeling) }), ...(input.trial && { sounds, recognized, verb: [...verbs, verb].join(" ") }) });
   } catch {
     return reply(502, { error: "Google sent an unreadable answer." });
   }
