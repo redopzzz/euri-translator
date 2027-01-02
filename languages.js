@@ -7,6 +7,7 @@
 import { languageOfWords, shareOfWords } from "./common-words.js";
 
 const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+const KOREAN = /\p{Script=Hangul}/u;
 const LATIN = /\p{Script=Latin}/u;
 
 // Codes are the ones Google's live model uses; "fil" is Filipino, the standard form of Tagalog.
@@ -28,6 +29,8 @@ export const LANGUAGES = {
   // Cebuano. Google's live translation does not know it, see isOnlyWritten.
   ceb: { name: "Bisaya", script: LATIN, short: 40, long: 130, pace: 65, again: "Palihug usba og sulti?", laughs: "nikatawa", cries: "nihilak",
     face: { hint: "Sulti lang. Dinhi mugawas ang hubad.", unsure: "Dili sigurado", loud: "Saba dinhi, basin sayop", unchecked: "Wala pa masusi", repeat: "Ipausab" } },
+  ko: { name: "Korean", script: KOREAN, short: 18, long: 60, pace: 130, again: "죄송하지만 다시 한번 말씀해 주시겠어요?", laughs: "웃음", cries: "울음",
+    face: { hint: "편하게 말씀하세요. 번역이 여기에 나와요.", unsure: "확실하지 않아요", loud: "주변이 시끄러워 틀릴 수 있어요", unchecked: "확인 안 됨", repeat: "다시 말해 달라고 하기" } },
 };
 
 // In the face-to-face view, the half at the bottom of the phone is always in the second language of a pair.
@@ -36,7 +39,11 @@ export const PAIRS = [
   ["ja", "fil"],
   ["id", "en"],
   ["ceb", "en"],
+  ["ko", "en"],
 ];
+
+/** Pairs that are still being tested: the menu shows them only with ?trial at the end of the address. */
+export const TRIAL_PAIRS = ["ko-en"];
 
 /** The pair these two languages belong to, in either order, or undefined. */
 export const findPair = (from, to) => PAIRS.find((pair) => from !== to && pair.includes(from) && pair.includes(to));
@@ -56,7 +63,9 @@ export const sharesLetters = ([a, b]) => LANGUAGES[a].script === LANGUAGES[b].sc
  */
 export function detectLanguage(text, code = "", pair = PAIRS[0]) {
   if (!/[\p{L}\p{N}]/u.test(text)) return null; // only punctuation
-  if (pair.includes("ja") && JAPANESE.test(text)) return "ja";
+  // People mix English words into Japanese and Korean, so one letter of their own is enough.
+  const own = pair.find((language) => LANGUAGES[language].script !== LATIN && LANGUAGES[language].script.test(text));
+  if (own) return own;
   // The live model's code names the wrong one more easily when speakers mix the two, so words come first.
   const spoken = sharesLetters(pair) ? languageOfWords(text, pair) : null;
   if (spoken) return spoken;
@@ -87,6 +96,6 @@ export function isForeign(text, code = "", pair = PAIRS[0]) {
   // Without such letters, both the code and the words must say so: the code alone is wrong too often.
   // Tagalog and Bisaya are often written down as nonsense, which the second check repairs.
   if (!code || pair.includes(code.split("-")[0]) || pair.includes("fil") || pair.includes("ceb")) return false;
-  if (pair.includes("ja") && JAPANESE.test(text)) return false;
+  if (pair.some((language) => LANGUAGES[language].script !== LATIN && LANGUAGES[language].script.test(text))) return false;
   return words.length >= MIN_WORDS && shareOfWords(text, pair) < MIN_SHARE;
 }

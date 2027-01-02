@@ -14,6 +14,7 @@ import { DIALECTS } from "./dialects.js";
 import { guide } from "./guide.js";
 import { LANGUAGES, findPair, isOnlyWritten } from "../languages.js";
 import { indonesian } from "./indonesian.js";
+import { korean } from "./korean.js";
 import { reader } from "./reader.js";
 import { SLANG } from "./slang.js";
 import { TAGALOG, TAGALOG_SLANG, HEARING_TAGALOG } from "./tagalog.js";
@@ -162,6 +163,12 @@ Dialects: the speaker may use any regional variety, such as Kansai, Hakata, Toho
 
 Casual speech: people talk in short, unfinished sentences. In Japanese they leave out who and what, drop particles, run words together, such as てか, 〜とく, 〜ちゃう, 〜なきゃ, じゃね or っしょ, and use fillers such as えっと, なんか, まあ or ほら. Keep this in "source" as spoken. Work out who and what from the earlier lines and the sentence. In "translation", write what a native speaker would say in the same moment, not a word-for-word version: casual for casual, polite for polite. Leave out fillers that carry no meaning. Words such as やばい, 大丈夫, いい, 結構, 無理 or エグい can be good or bad, yes or no: decide from the situation and the voice.${manner(spoken, target)}`;
 
+/** The same for the other languages paired with English. */
+function notes(pair, spoken, target) {
+  if (pair.includes("ceb")) return bisaya(spoken, target);
+  return pair.includes("ko") ? korean(target) : indonesian(target);
+}
+
 // Older lines of the conversation, the dialect list (dialects.js) and listening again to words that sound alike
 // (listening.js) were proven better with recordings of Japanese to English only, so they are used only there.
 const isProven = ({ from, target }) => from === "ja" && target === "en";
@@ -183,7 +190,7 @@ ${hints ? `- ${VERB}
 - "source": exactly what was said in ${from}, correcting the rough transcript by listening. Leave out other sentences in the recording that the rough transcript does not cover.
 - "translation": natural, complete ${to} with the same meaning, tone and politeness. Keep every name, number, date and negation. Add no information.
 
-${pair.includes("ja") ? japanese(spoken, target) : pair.includes("ceb") ? bisaya(spoken, target) : indonesian(target)}
+${pair.includes("ja") ? japanese(spoken, target) : notes(pair, spoken, target)}
 ${proven ? `
 Dialect words that look like ordinary words. Use the dialect meaning only when the ordinary one does not fit the sentence, or when the speaker clearly uses that dialect:
 ${DIALECTS}
@@ -253,8 +260,8 @@ async function pass(input, env) {
 // The model sometimes writes these in English or with wide brackets.
 const withKanji = (text) =>
   text
-    .replace(/[(（]\s*(?:笑い?|laugh(?:s|ing|ter)?|chuckles?|giggles?)\s*[)）]/gi, "(笑)")
-    .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|sobbing)\s*[)）]/gi, "(泣)");
+    .replace(/[(（]\s*(?:笑い?|laugh(?:s|ing|ter)?|웃음|chuckles?|giggles?)\s*[)）]/gi, "(笑)")
+    .replace(/[(（]\s*(?:泣き?|cry(?:ing)?|cries|sobs?|울음|sobbing)\s*[)）]/gi, "(泣)");
 
 /** Asks the models in turn until one answers. `answer` is null when its text is not readable. */
 async function askModels(body, env, models = CHECKS) {

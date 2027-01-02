@@ -221,6 +221,30 @@ test("marks a line in a language nobody chose, and only that line", (t) => {
   assert.deepEqual(closed.map(({ foreign }) => foreign), [true, false]);
 });
 
+test("tells Korean and English apart, also with English words in it, and notices other languages", () => {
+  const pair = findPair("en", "ko");
+  assert.deepEqual(pair, ["ko", "en"]);
+  for (const [text, code] of [["PDF 파일은 서버에 있어요.", "en"], ["네", ""], ["OK, 알겠어요", "ja"], ["15", "ko-KR"]]) {
+    assert.equal(detectLanguage(text, code, pair), "ko", text);
+    assert.equal(isForeign(text, code, pair), false, text);
+  }
+  assert.equal(detectLanguage("The drawing is not ready.", "en", pair), "en");
+  assert.equal(detectLanguage("…", "", pair), null);
+  assert.equal(isForeign("図面を見てください", "ja", pair), true);
+  assert.equal(isForeign("안녕하세요", "ko", findPair("ja", "en")), true, "Korean is still foreign in the other pairs");
+});
+
+test("in a talk in Korean and English, each sentence appears in one direction only", (t) => {
+  const { transcript: toEnglish, shown } = setup(t, "en", "ko");
+  const rows = new Set();
+  const toKorean = new Transcript("en", "ko", (row) => rows.add(row), () => {});
+  for (const [text, code] of [["다 됐어요?", "ko"], [" Not yet.", "en"]]) {
+    for (const transcript of [toEnglish, toKorean]) transcript.addSource(text, code);
+  }
+  assert.deepEqual(shown().map(([source]) => source), ["다 됐어요?"]);
+  assert.deepEqual([...rows].map(({ source }) => source), [" Not yet."]);
+});
+
 test("tells Bisaya and English apart", () => {
   const pair = findPair("en", "ceb");
   assert.deepEqual(pair, ["ceb", "en"]);

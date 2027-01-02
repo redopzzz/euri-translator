@@ -221,6 +221,27 @@ test("uses the Indonesian notes in place of the Japanese ones for Indonesian and
   for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
 });
 
+test("uses the Korean notes only for Korean and English, and its slang only from Korean", async (t) => {
+  const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "안 됐어 (웃음)", translation: "Not done (laughs)" }));
+  const pairs = [["ko", "en"], ["en", "ko"], ["ja", "en"], ["id", "en"], ["ceb", "en"]];
+  const last = () => JSON.parse(google.mock.calls.at(-1).arguments[1].body);
+  const sent = [];
+  for (const [from, target] of pairs) {
+    const response = await call("johns-long-access-code", { ...row, from, target }, env, "/check");
+    sent.push(last().systemInstruction.parts[0].text);
+    if (from === "ko") assert.equal((await response.json()).source, "안 됐어 (笑)");
+  }
+  assert.match(sent[0], /^You are an expert Korean to English interpreter/);
+  assert.match(sent[1], /^You are an expert English to Korean interpreter/);
+  assert.deepEqual(sent.map((text) => text.includes("두 시 반 is 2:30")), [true, true, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes("칼퇴: leaving")), [true, false, false, false, false]);
+  assert.deepEqual(sent.map((text) => text.includes("never 당신")), [false, true, false, false, false]);
+  for (const text of sent) assert.doesNotMatch(text, /undefined|\[object/);
+  await call("johns-long-access-code", { from: "ko", target: "en" });
+  assert.equal(last().bidiGenerateContentSetup.model, "models/gemini-3.5-live-translate-preview");
+  assert.deepEqual(last().bidiGenerateContentSetup.inputAudioTranscription.languageCodes, ["ko", "en"]);
+});
+
 test("tells the check when the rough transcript is in another language, and only then", async (t) => {
   const google = t.mock.method(globalThis, "fetch", async () => answer({ source: "", translation: "" }));
   const send = async (more) => {
