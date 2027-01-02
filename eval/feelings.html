@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.workers.dev wss://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Feelings test - euri-translator</title>
+  <link rel="icon" href="../look/tab-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main id="eval">
+    <h1>Feelings test</h1>
+    <p>Tries to hear how something is said, not only the words. The normal translator does not do this yet. Nothing is saved here; the recordings go to Google for the translation.</p>
+    <p id="progress" role="status"></p>
+
+    <h2>Try it with your voice</h2>
+    <p>Say the same sentence calmly, then happily, angrily or as a joke. Press <b>Stop</b> after each one. The feeling is a guess and can be wrong.</p>
+    <p><label>Translation is read by <select id="voice"><option value="Charon">a man</option><option value="Kore">a woman</option></select></label></p>
+    <button id="ja" type="button">Speak Japanese</button>
+    <button id="en" type="button">Speak English</button>
+    <div id="answers"></div>
+
+    <h2>Hear the voices</h2>
+    <button id="samples" type="button">Make voice samples (3 minutes)</button>
+    <button id="listen" type="button" hidden>Check the samples by listening to them again (3 minutes)</button>
+    <div id="sounds"></div>
+
+    <h2>Measure</h2>
+    <button id="labels" type="button">Test the labels with recordings (5 minutes)</button>
+    <button id="facts" type="button">Test that work facts stay right (8 minutes)</button>
+    <pre id="report"></pre>
+
+    <p>Recordings: Japanese with feelings from the <a href="https://sites.google.com/site/shinnosuketakamichi/research-topics/jvnv_corpus">JVNV corpus</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, in the <a href="https://huggingface.co/datasets/litagin/jvnv_corpus_v1_no_nv">version without cries and laughs</a>; English from <a href="https://github.com/CheyneyComputerScience/CREMA-D">CREMA-D</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>; calm Japanese from <a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a> by Google, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. All were converted to 16 kHz FLAC. Work sentences: HTS Voice "Mei" by the <a href="http://www.mmdagent.jp/">MMDAgent Project Team</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. The voices that read the translations are made by a computer at Google.</p>
+  </main>
+  <script type="module" src="feelings.js"></script>
+</body>
+</html>
