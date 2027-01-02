@@ -18,9 +18,9 @@ To release: add an entry here, change `version` in `package.json`, merge to `mai
 - 変える (change) and 買う (buy) sound alike: the second check first listens to that word alone, and marks it as not sure when it heard two different ones, or when a sentence has two such words.
 - Japanese to English: the second check sees up to 20 earlier lines, by anyone, to choose between words that sound the same, such as 帰社 (return to the office) and 記者 (reporter). They are not saved.
 - Japanese to English: dialect words that look like ordinary words, such as なおす (put away) and こわい (exhausted), are translated by their dialect meaning.
-- Laughs are shown as (笑), and the translation keeps the feeling of the speaker.
+- Laughs are shown as (笑), or in words such as (laughs) when neither language is Japanese, and the translation keeps the feeling of the speaker.
 - Speech in a language outside the chosen pair, such as Vietnamese, is marked "Not sure" instead of being shown and translated.
-- Bisaya (Cebuano) to English, English to Bisaya, or both at once. The voice reads each finished line once.
+- Bisaya (Cebuano) to English, English to Bisaya, or both at once. The voice reads each finished line once. While somebody goes on talking, as in a video, each finished sentence is translated at once.
 - Korean to English, English to Korean, or both at once, as a trial: in the menu only when the address ends with `?trial`.
 - Doubtful lines are marked "Not sure" or "Not checked", with a button that asks the speaker to say it again.
 - A notice when a new version of the page is ready.
